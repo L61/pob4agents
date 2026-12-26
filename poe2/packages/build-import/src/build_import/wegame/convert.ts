@@ -9,19 +9,24 @@ import {
   readOptionalString,
 } from "@pob4agents/core";
 import {
+  isPaleSovereignItem,
   isSquireSkillGemIdentity,
   SQUIRE_ASCENDANCY_NODE_ID,
   SQUIRE_SKILL_NAME,
   validateBuildXml,
 } from "@pob4agents/game-data";
 import { MAX_CHARACTER_LEVEL } from "@pob4agents/schema";
+import type { WeGameBaseItemProfile } from "./base_disambig.js";
+import { buildWeGameCompletionChecklist, type WeGameCompletionChecklistItem } from "./checklist.js";
 import { formatWeGamePob2Xml } from "./convert_xml.js";
 import { extractEquipmentJewelBindings } from "./equipment_jewels.js";
+import type { FixedUniqueTagMap } from "./fixed_unique_tags.js";
 import {
   extractWeGameItemGrantedSkills,
   renderWeGameItemText,
   resolveWeGameItemDisplayName,
   type WeGameModFidelityCounter,
+  type WeGameTagRestoreCounter,
 } from "./item_render.js";
 import {
   parseJewelDataString,
@@ -60,6 +65,7 @@ export interface WeGameImportResult {
   readonly ascendancyName: string;
   readonly level: number;
   readonly warnings: readonly string[];
+  readonly checklist: readonly WeGameCompletionChecklistItem[];
   readonly stats: Readonly<Record<string, number>>;
 }
 
@@ -76,6 +82,8 @@ export interface WeGameConvertOptions {
   readonly questRewards?: readonly QuestRewardSpecInput[] | undefined;
   readonly treeGrantedSkills?: readonly TreeGrantedSkillRef[] | undefined;
   readonly treeGrantedSkillsVersion?: string | undefined;
+  readonly fixedUniqueTags?: FixedUniqueTagMap | undefined;
+  readonly baseProfiles?: ReadonlyMap<string, WeGameBaseItemProfile> | undefined;
   readonly existingNotes?: string | undefined;
 }
 
@@ -102,6 +110,7 @@ interface CollectedWeGameGear {
   readonly hasWs3Weapon: boolean;
   readonly hasSwapWeapon: boolean;
   readonly resolvedRawRunes: ReadonlySet<string>;
+  readonly ambiguousBases: readonly string[];
 }
 
 function collectWeGameGear(
@@ -113,6 +122,9 @@ function collectWeGameGear(
   isShaman: boolean,
   treeVersion: string,
   fidelity: WeGameModFidelityCounter,
+  fixedUniqueTags?: FixedUniqueTagMap | undefined,
+  tagRestoreCounter?: WeGameTagRestoreCounter | undefined,
+  baseProfiles?: ReadonlyMap<string, WeGameBaseItemProfile> | undefined,
 ): CollectedWeGameGear {
   const items: Array<readonly [number, string]> = [];
   const slotBindings: Array<readonly [string, number]> = [];
@@ -123,6 +135,7 @@ function collectWeGameGear(
   }> = [];
   const equippedGrantedSkills: EquippedGrantedSkillRef[] = [];
   const resolvedRawRunes = new Set<string>();
+  const ambiguousBases: string[] = [];
   let nextItemId = 1;
   let equippedItemsCount = 0;
   let hasWs2Weapon = false;
@@ -172,11 +185,22 @@ function collectWeGameGear(
     const itemId = nextItemId;
     items.push([
       itemId,
-      renderWeGameItemText(rawItem, translator, warnings, isShaman, fidelity, resolvedRawRunes),
+      renderWeGameItemText(
+        rawItem,
+        translator,
+        warnings,
+        isShaman,
+        fidelity,
+        resolvedRawRunes,
+        fixedUniqueTags,
+        tagRestoreCounter,
+        baseProfiles,
+        ambiguousBases,
+      ),
     ]);
     slotBindings.push([slotName, itemId]);
     equippedItemsCount += 1;
-    const itemDisplayName = resolveWeGameItemDisplayName(rawItem, translator);
+    const itemDisplayName = resolveWeGameItemDisplayName(rawItem, translator, baseProfiles);
     for (const gs of extractWeGameItemGrantedSkills(rawItem, translator)) {
       equippedGrantedSkills.push({
         itemId,
@@ -202,6 +226,8 @@ function collectWeGameGear(
           isShaman,
           fidelity,
           resolvedRawRunes,
+          fixedUniqueTags,
+          tagRestoreCounter,
         ),
       ]);
       slotBindings.push([eqJewel.slotName, jewelId]);
@@ -235,6 +261,8 @@ function collectWeGameGear(
       isShaman,
       fidelity,
       resolvedRawRunes,
+      fixedUniqueTags,
+      tagRestoreCounter,
     );
     const rawDisp = (readOptionalString(entry.jewel, "display_name") ?? "").trim();
     const enDisp = rawDisp.length > 0 ? translator.translateItemName(rawDisp, true).translated : "";
@@ -275,6 +303,7 @@ function collectWeGameGear(
     hasWs3Weapon,
     hasSwapWeapon,
     resolvedRawRunes,
+    ambiguousBases,
   };
 }
 
@@ -333,15 +362,52 @@ function appendWeGameConversionWarnings(params: {
   return unresolvedRate;
 }
 
-/**
- * Pure converter transforming a sanitized v1 WeGame bundle into validated `<PathOfBuilding2>` XML,
- * mapping `quest_stats` onto `QuestRewards.lua` config keys when metadata is provided and binding
- * item/tree-granted skills with PoB2 `source`/`slot` semantics.
- */
-export function convertWeGameBundleToPob2Xml(
+function buildWeGameImportStats(params: {
+  readonly gear: CollectedWeGameGear;
+  readonly skillGroupsCount: number;
+  readonly totalGems: number;
+  readonly tree: ReturnType<typeof parseWeGameTreeSection>;
+  readonly fidelity: WeGameModFidelityCounter;
+  readonly unresolvedRate: number;
+  readonly fixedUniqueTagsRestored: number;
+}): Readonly<Record<string, number>> {
+  const { gear, tree, fidelity } = params;
+  return {
+    equipments: gear.slotBindings.length,
+    equippedItemsCount: gear.equippedItemsCount,
+    jewels: gear.jewelSockets.length,
+    skillGroups: params.skillGroupsCount,
+    gems: params.totalGems,
+    passiveNodes: tree.nodes.length,
+    weaponSet1Nodes: tree.ws1.length,
+    weaponSet2Nodes: tree.ws2.length,
+    weaponSet3Nodes: tree.ws3.length,
+    attributeOverrides:
+      tree.attrNodes.str.length + tree.attrNodes.dex.length + tree.attrNodes.int.length,
+    variantOverrides: tree.variantOverrides.length,
+    questStats: tree.questMods.length,
+    questPassives: tree.questPassiveCount,
+    totalMods: fidelity.totalMods,
+    untranslatedMods: fidelity.untranslatedMods,
+    unresolvedRate: params.unresolvedRate,
+    fixedUniqueTagsRestored: params.fixedUniqueTagsRestored,
+  };
+}
+
+interface ParsedWeGameBundleHeader {
+  readonly bundle: Readonly<Record<string, unknown>>;
+  readonly level: number;
+  readonly treeObj: Readonly<Record<string, unknown>>;
+  readonly classSpec: ClassSpec;
+  readonly explicitTreeVersion: string;
+  readonly isPatch10Class: boolean;
+  readonly effTreeVersion: string;
+}
+
+function parseWeGameBundleHeader(
   rawBundle: unknown,
-  options: WeGameConvertOptions = {},
-): WeGameImportResult {
+  options: WeGameConvertOptions,
+): ParsedWeGameBundleHeader {
   if (
     !isRecord(rawBundle) ||
     readOptionalString(rawBundle, "format") !== "wegame" ||
@@ -360,9 +426,7 @@ export function convertWeGameBundleToPob2Xml(
       "POE2-IMPORT-ERROR",
       "ImportError",
       "WeGame bundle is missing role metadata.",
-      {
-        exitCode: EXIT_CODES.INVALID_ARGS,
-      },
+      { exitCode: EXIT_CODES.INVALID_ARGS },
     );
   }
   const level = readOptionalNumber(role, "level");
@@ -371,12 +435,9 @@ export function convertWeGameBundleToPob2Xml(
       "POE2-IMPORT-ERROR",
       "ImportError",
       `Unsupported WeGame character level: ${String(level)}.`,
-      {
-        exitCode: EXIT_CODES.INVALID_ARGS,
-      },
+      { exitCode: EXIT_CODES.INVALID_ARGS },
     );
   }
-
   const treeObj = isRecord(rawBundle.talent_tree) ? rawBundle.talent_tree : {};
   const classSpec = resolveClassSpecPure(
     readOptionalString(role, "class_name") ?? "",
@@ -392,12 +453,33 @@ export function convertWeGameBundleToPob2Xml(
   }
   const explicitTreeVersion = options.treeVersion?.trim() ?? "";
   const isPatch10Class = classSpec.classId === 3 || classSpec.classId === 4;
-  const defaultTreeVersion = isPatch10Class ? "1_0" : "0_5";
   const effTreeVersion =
     explicitTreeVersion ||
     readOptionalString(treeObj, "tree_version")?.trim() ||
     readOptionalString(rawBundle, "tree_version")?.trim() ||
-    defaultTreeVersion;
+    (isPatch10Class ? "1_0" : "0_5");
+  return {
+    bundle: rawBundle,
+    level,
+    treeObj,
+    classSpec,
+    explicitTreeVersion,
+    isPatch10Class,
+    effTreeVersion,
+  };
+}
+
+/**
+ * Pure converter transforming a sanitized v1 WeGame bundle into validated `<PathOfBuilding2>` XML,
+ * mapping `quest_stats` onto `QuestRewards.lua` config keys when metadata is provided and binding
+ * item/tree-granted skills with PoB2 `source`/`slot` semantics.
+ */
+export function convertWeGameBundleToPob2Xml(
+  rawBundle: unknown,
+  options: WeGameConvertOptions = {},
+): WeGameImportResult {
+  const { bundle, level, treeObj, classSpec, explicitTreeVersion, isPatch10Class, effTreeVersion } =
+    parseWeGameBundleHeader(rawBundle, options);
 
   const translator = options.translator ?? new WeGameTranslator();
   const isShaman = classSpec.ascendancyName === "Shaman";
@@ -421,8 +503,9 @@ export function convertWeGameBundleToPob2Xml(
     options.jewelSlots ??
     (effTreeVersion === "1_0" ? PASSIVE_JEWEL_SLOTS_1_0 : PASSIVE_JEWEL_SLOTS);
   const fidelity: WeGameModFidelityCounter = { totalMods: 0, untranslatedMods: 0 };
+  const tagRestoreCounter: WeGameTagRestoreCounter = { restored: 0 };
   const gear = collectWeGameGear(
-    rawBundle,
+    bundle,
     treeObj,
     jewelSlots,
     translator,
@@ -430,6 +513,9 @@ export function convertWeGameBundleToPob2Xml(
     isShaman,
     effTreeVersion,
     fidelity,
+    options.fixedUniqueTags,
+    tagRestoreCounter,
+    options.baseProfiles,
   );
 
   const allocatedNodeSet = new Set(tree.nodes);
@@ -448,8 +534,8 @@ export function convertWeGameBundleToPob2Xml(
           { nodeId: SQUIRE_ASCENDANCY_NODE_ID, skillName: SQUIRE_SKILL_NAME, level: 1 },
         ]
       : allocatedTreeGrantedSkills;
-  const rawSkills = Array.isArray(rawBundle.skills)
-    ? rawBundle.skills.filter((s): s is Record<string, unknown> => isRecord(s))
+  const rawSkills = Array.isArray(bundle.skills)
+    ? bundle.skills.filter((s): s is Record<string, unknown> => isRecord(s))
     : [];
   const preservedSkillNotes: string[] = [];
   const skillGroups = buildBoundWeGameSkillGroups(
@@ -483,8 +569,19 @@ export function convertWeGameBundleToPob2Xml(
     hasSquire,
   });
 
+  const hasPaleSovereign = gear.items.some(([, body]) => isPaleSovereignItem(body));
+  const checklist = buildWeGameCompletionChecklist({
+    level,
+    questModLines: [...tree.questMods, ...questCfg.customMods],
+    hasSwapWeaponOrTreeWs: gear.hasSwapWeapon || tree.ws2.length > 0 || tree.ws3.length > 0,
+    skillGroupsCount: skillGroups.length,
+    hasPaleSovereign,
+    fixedUniqueTagsRestored: tagRestoreCounter.restored,
+    ambiguousCnBases: gear.ambiguousBases,
+  });
+
   const sortedWarnings = [...warnings].sort();
-  const existingNotes = options.existingNotes ?? readOptionalString(rawBundle, "notes");
+  const existingNotes = options.existingNotes ?? readOptionalString(bundle, "notes");
   const xml = formatWeGamePob2Xml({
     spec: classSpec,
     level,
@@ -499,6 +596,7 @@ export function convertWeGameBundleToPob2Xml(
     questOptEntries: questCfg.questOptEntries,
     customMods: questCfg.customMods,
     warnings: sortedWarnings,
+    checklist,
     existingNotes,
     preservedSkillNotes,
     resolvedRawRunes: gear.resolvedRawRunes,
@@ -512,24 +610,15 @@ export function convertWeGameBundleToPob2Xml(
     ascendancyName: classSpec.ascendancyName,
     level,
     warnings: sortedWarnings,
-    stats: {
-      equipments: gear.slotBindings.length,
-      equippedItemsCount: gear.equippedItemsCount,
-      jewels: gear.jewelSockets.length,
-      skillGroups: skillGroups.length,
-      gems: skillGroups.reduce((acc, g) => acc + g.gems.length, 0),
-      passiveNodes: tree.nodes.length,
-      weaponSet1Nodes: tree.ws1.length,
-      weaponSet2Nodes: tree.ws2.length,
-      weaponSet3Nodes: tree.ws3.length,
-      attributeOverrides:
-        tree.attrNodes.str.length + tree.attrNodes.dex.length + tree.attrNodes.int.length,
-      variantOverrides: tree.variantOverrides.length,
-      questStats: tree.questMods.length,
-      questPassives: tree.questPassiveCount,
-      totalMods: fidelity.totalMods,
-      untranslatedMods: fidelity.untranslatedMods,
+    checklist,
+    stats: buildWeGameImportStats({
+      gear,
+      skillGroupsCount: skillGroups.length,
+      totalGems: skillGroups.reduce((acc, g) => acc + g.gems.length, 0),
+      tree,
+      fidelity,
       unresolvedRate,
-    },
+      fixedUniqueTagsRestored: tagRestoreCounter.restored,
+    }),
   };
 }

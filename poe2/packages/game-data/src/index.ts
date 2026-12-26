@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 export {
+  type AbyssalNotableI18nEntry,
+  POE2_ABYSSAL_NOTABLES_I18N,
+} from "./catalog/abyssal_notables_i18n.js";
+export {
   parseGemsFromWegamePayload,
   parseModsViewSummary,
   parseRuneInstillJson,
@@ -64,6 +68,10 @@ export {
   unescapeLuaString,
 } from "./catalog/lua_parsers.js";
 export {
+  POE2_NON_ANOINTABLE_NOTABLES_I18N,
+  type Poe2NonAnointableNotableI18n,
+} from "./catalog/non_anointable_notables_i18n.js";
+export {
   classifySupportObtainability,
   evaluatePatch10SupportGuard,
   getPatch10UnobtainableActiveNote,
@@ -95,6 +103,7 @@ export {
   searchPoe2ClassOrAscendancyI18n,
   translatePoe2ClassOrAscendancy,
 } from "./classes/class_i18n.js";
+export { POE2_CLASS_SPECS, type Poe2ClassSpec } from "./classes/class_specs.js";
 export {
   buildPoe2ClassNameToIdMap,
   getValidPoe2ClassNames,
@@ -156,6 +165,10 @@ export {
   type UniqueOnlyBaseInfo,
 } from "./guardrails/unique_only_bases.js";
 export {
+  ensurePoe2XmlSkeletonSections,
+  type XmlSkeletonCompletionResult,
+} from "./guardrails/xml_skeleton.js";
+export {
   evaluateFactCardAssertionValue,
   FACT_CARD_PROBE_ASSERTIONS,
   type FactCardProbeAssertion,
@@ -173,6 +186,7 @@ export {
   type FactCardIndex,
   parseFactCards,
   queryFactCards,
+  type RelatedFactCandidate,
 } from "./knowledge/fact_cards.js";
 export {
   GROUND_1_0_RISK_SLUGS,

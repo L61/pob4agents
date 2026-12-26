@@ -2,8 +2,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
-  buildPoe2DbWeaponSet3Warning,
-  inspectBuildXmlWeaponSets,
   normalizePinnedIntakeWarning,
   prioritizeIntakeWarnings,
   stripWeaponSetFromBuildXml,
@@ -271,6 +269,7 @@ async function handleLoadCommand(ctx: CliCommandContext): Promise<number> {
           ? { red_text_ack: ctx.flags.redTextAck }
           : {}),
         ...(intake && ctx.flags.autonomous ? { autonomous: true } : {}),
+        ...(intake && ctx.flags.json ? { consume_soft_banner: false } : {}),
       },
       { runtimeDir: ctx.runtimeDir, env: ctx.env, platform: ctx.options.platform },
     );
@@ -393,13 +392,6 @@ async function handleExportCommand(ctx: CliCommandContext): Promise<number> {
       );
     }
     const shareWarnings: string[] = [];
-    const uploadXml = resolveEffectiveXml();
-    if (uploadXml.trim().length > 0) {
-      const wsInfo = inspectBuildXmlWeaponSets(uploadXml);
-      if (wsInfo.hasWeaponSet3) {
-        shareWarnings.push(buildPoe2DbWeaponSet3Warning(wsInfo.totalWs3Count));
-      }
-    }
     const shareLang: Poe2DbPageLang = explicitLang ?? resolveDisplayLang(ctx);
     const share = await shareBuildToPoe2Db(effectiveCode, {
       lang: shareLang,

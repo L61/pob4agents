@@ -40,6 +40,7 @@ export {
   validatePoe2XmlRoot,
   validateRpcMethod,
 } from "./guards.js";
+export { classifyInvalidItemBaseError } from "./item_base_guard.js";
 export { findUpDir, isRunningAsSea, resolveRealExecPath, toPosixPath } from "./paths.js";
 export {
   type HistoryDirection,
@@ -86,6 +87,7 @@ export {
   type TreeLuaNode,
   type TreeNodeSwitchContext,
 } from "./tree/nodes.js";
+export { probeTree10OverlayAvailability } from "./tree/overlay.js";
 export {
   detectLatestTreeVersion,
   discoverLatestTreeVersion,

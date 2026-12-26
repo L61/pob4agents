@@ -10,8 +10,13 @@ import {
   readOptionalNumber,
   readOptionalString,
 } from "@pob4agents/core";
+import { disambiguateCnBaseCandidates, type WeGameBaseItemProfile } from "./base_disambig.js";
 import { partitionEquipmentSockets } from "./equipment_jewels.js";
 import { trimTrailingColons } from "./fallback_matchers.js";
+import {
+  type FixedUniqueTagMap,
+  restoreDeterministicFixedUniqueTags,
+} from "./fixed_unique_tags.js";
 import {
   collectWeGameExplicitMods,
   extractWeGameItemMods,
@@ -196,73 +201,40 @@ export function extractWeGameItemGrantedSkills(
 export function resolveWeGameItemDisplayName(
   item: Readonly<Record<string, unknown>>,
   translator: WeGameTranslator,
+  baseProfiles?: ReadonlyMap<string, WeGameBaseItemProfile> | undefined,
 ): string {
   const frameType = readOptionalNumber(item, "frameType") ?? 2;
   const rarity = RARITY_MAP[Math.trunc(frameType)] ?? "RARE";
   const rawBaseType = readNonBlankString(item, "baseType");
   const rawBase = rawBaseType ?? readNonBlankString(item, "typeLine") ?? "";
-  const baseRes = translator.translateItemName(
+  const candRes = translator.resolveItemBaseCandidates(
     rawBase,
-    false,
     rarity === "MAGIC" && rawBaseType === undefined,
   );
+  const resolvedBase =
+    candRes.candidates.length > 1
+      ? disambiguateCnBaseCandidates(rawBase, candRes.candidates, item, baseProfiles).chosen
+      : candRes.translated;
   if (rarity === "RARE" || rarity === "UNIQUE") {
     const rawName = (readOptionalString(item, "name") ?? "").trim();
     const nameRes = translator.translateItemName(rawName, rarity === "UNIQUE");
-    const title = nameRes.translated.length > 0 ? nameRes.translated : baseRes.translated;
-    if (title.length > 0 && baseRes.translated.length > 0) {
-      return `${title}, ${baseRes.translated}`;
+    const title = nameRes.translated.length > 0 ? nameRes.translated : resolvedBase;
+    if (title.length > 0 && resolvedBase.length > 0) {
+      return `${title}, ${resolvedBase}`;
     }
   }
-  return baseRes.translated;
+  return resolvedBase;
 }
 
-/**
- * Pure renderer converting a WeGame equipment/jewel object into native PoB2 `<Item>` body text.
- */
-export function renderWeGameItemText(
+export interface WeGameTagRestoreCounter {
+  restored: number;
+}
+
+function appendWeGameItemPropertyLines(
   item: Readonly<Record<string, unknown>>,
   translator: WeGameTranslator,
-  warnings: Set<string>,
-  isShaman: boolean,
-  fidelity?: WeGameModFidelityCounter | undefined,
-  resolvedRawRunes?: Set<string> | undefined,
-): string {
-  const frameType = readOptionalNumber(item, "frameType") ?? 2;
-  const rarity = RARITY_MAP[Math.trunc(frameType)] ?? "RARE";
-  const rawBaseType = readNonBlankString(item, "baseType");
-  const rawBase = rawBaseType ?? readNonBlankString(item, "typeLine") ?? "";
-  const baseRes = translator.translateItemName(
-    rawBase,
-    false,
-    rarity === "MAGIC" && rawBaseType === undefined,
-  );
-  if (baseRes.translated.length === 0) {
-    throw new AppError(
-      "POE2-IMPORT-ERROR",
-      "ImportError",
-      "WeGame item is missing baseType/typeLine.",
-      {
-        exitCode: EXIT_CODES.INVALID_ARGS,
-      },
-    );
-  }
-  if (!baseRes.matched) {
-    warnings.add(`Untranslated item base preserved: ${baseRes.translated}`);
-  }
-
-  const lines: string[] = [`Rarity: ${rarity}`];
-
-  if (rarity === "RARE" || rarity === "UNIQUE") {
-    const rawName = (readOptionalString(item, "name") ?? "").trim();
-    const nameRes = translator.translateItemName(rawName, rarity === "UNIQUE");
-    if (rarity === "UNIQUE" && rawName.length > 0 && !nameRes.matched) {
-      warnings.add(`Untranslated unique name preserved: ${nameRes.translated}`);
-    }
-    lines.push(nameRes.translated.length > 0 ? nameRes.translated : baseRes.translated);
-  }
-  lines.push(baseRes.translated);
-
+  lines: string[],
+): boolean {
   const props = isUnknownArray(item.properties) ? item.properties : [];
   let qualityWritten = false;
   let spiritWritten = false;
@@ -306,6 +278,78 @@ export function renderWeGameItemText(
       }
     }
   }
+  return charmSlotsWritten;
+}
+
+/**
+ * Pure renderer converting a WeGame equipment/jewel object into native PoB2 `<Item>` body text.
+ */
+export function renderWeGameItemText(
+  item: Readonly<Record<string, unknown>>,
+  translator: WeGameTranslator,
+  warnings: Set<string>,
+  isShaman: boolean,
+  fidelity?: WeGameModFidelityCounter | undefined,
+  resolvedRawRunes?: Set<string> | undefined,
+  fixedUniqueTags?: FixedUniqueTagMap | undefined,
+  tagRestoreCounter?: WeGameTagRestoreCounter | undefined,
+  baseProfiles?: ReadonlyMap<string, WeGameBaseItemProfile> | undefined,
+  ambiguousBases?: string[] | undefined,
+): string {
+  const frameType = readOptionalNumber(item, "frameType") ?? 2;
+  const rarity = RARITY_MAP[Math.trunc(frameType)] ?? "RARE";
+  const rawBaseType = readNonBlankString(item, "baseType");
+  const rawBase = rawBaseType ?? readNonBlankString(item, "typeLine") ?? "";
+  const candRes = translator.resolveItemBaseCandidates(
+    rawBase,
+    rarity === "MAGIC" && rawBaseType === undefined,
+  );
+  let resolvedBase = candRes.translated;
+  if (candRes.candidates.length > 1) {
+    const disambig = disambiguateCnBaseCandidates(rawBase, candRes.candidates, item, baseProfiles);
+    resolvedBase = disambig.chosen;
+    if (disambig.ambiguous && disambig.warning !== null) {
+      warnings.add(disambig.warning);
+      if (ambiguousBases !== undefined) {
+        const entry = `${rawBase.trim()} -> [${disambig.candidates.join(" | ")}]`;
+        if (!ambiguousBases.includes(entry)) {
+          ambiguousBases.push(entry);
+        }
+      }
+    }
+  }
+  if (resolvedBase.length === 0) {
+    throw new AppError(
+      "POE2-IMPORT-ERROR",
+      "ImportError",
+      "WeGame item is missing baseType/typeLine.",
+      {
+        exitCode: EXIT_CODES.INVALID_ARGS,
+      },
+    );
+  }
+  if (!candRes.matched) {
+    warnings.add(`Untranslated item base preserved: ${resolvedBase}`);
+  }
+
+  const lines: string[] = [`Rarity: ${rarity}`];
+  let resolvedUniqueTitleEn = "";
+
+  if (rarity === "RARE" || rarity === "UNIQUE") {
+    const rawName = (readOptionalString(item, "name") ?? "").trim();
+    const nameRes = translator.translateItemName(rawName, rarity === "UNIQUE");
+    if (rarity === "UNIQUE" && rawName.length > 0 && !nameRes.matched) {
+      warnings.add(`Untranslated unique name preserved: ${nameRes.translated}`);
+    }
+    const titleLine = nameRes.translated.length > 0 ? nameRes.translated : resolvedBase;
+    if (rarity === "UNIQUE") {
+      resolvedUniqueTitleEn = titleLine;
+    }
+    lines.push(titleLine);
+  }
+  lines.push(resolvedBase);
+
+  const charmSlotsWritten = appendWeGameItemPropertyLines(item, translator, lines);
 
   const ilvl = readOptionalNumber(item, "ilvl");
   if (ilvl !== undefined && Number.isInteger(ilvl)) {
@@ -386,6 +430,21 @@ export function renderWeGameItemText(
   lines.push(`Implicits: ${allImplicits.length}`);
   lines.push(...allImplicits);
 
+  const maybeRestoreFixedUniqueTags = (renderedLine: string): string => {
+    if (rarity !== "UNIQUE" || resolvedUniqueTitleEn.length === 0) {
+      return renderedLine;
+    }
+    const restored = restoreDeterministicFixedUniqueTags(
+      resolvedUniqueTitleEn,
+      renderedLine,
+      fixedUniqueTags,
+    );
+    if (restored.restored && tagRestoreCounter !== undefined) {
+      tagRestoreCounter.restored += 1;
+    }
+    return restored.line;
+  };
+
   for (const m of extractWeGameItemMods(
     item,
     "utilityMods",
@@ -394,10 +453,10 @@ export function renderWeGameItemText(
     isShaman,
     fidelity,
   )) {
-    lines.push(...renderParsedModLines(m, "utilityMods"));
+    lines.push(...renderParsedModLines(m, "utilityMods").map(maybeRestoreFixedUniqueTags));
   }
   for (const m of collectWeGameExplicitMods(item, translator, warnings, isShaman, fidelity)) {
-    lines.push(...renderParsedModLines(m, "explicitMods"));
+    lines.push(...renderParsedModLines(m, "explicitMods").map(maybeRestoreFixedUniqueTags));
   }
   // PoB2 Item.lua:433-444 & 1590-1600 recognizes Mirrored / Sanctified / Twice Corrupted / Corrupted
   // footers. Top-level `mutated: true` has no standalone footer in Item.lua (it would become fake red

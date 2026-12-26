@@ -21,6 +21,7 @@ import {
   detectLatestTreeVersion,
   findTreeLua,
   parseClassSpecsFromLua,
+  probeTree10OverlayAvailability,
   resolveGameDir,
 } from "@pob4agents/lua-bridge";
 import { type GameDataStore, type GameDataStoreOptions, getGameDataStore } from "./store.js";
@@ -30,6 +31,8 @@ export interface VerifyGroundFactCardsOptions extends GameDataStoreOptions {
   readonly category?: string | null | undefined;
   readonly activeEnginePatch?: string | undefined;
   readonly runtimeDir?: string | undefined;
+  readonly cacheDir?: string | undefined;
+  readonly execPath?: string | undefined;
   readonly env?: Readonly<NodeJS.ProcessEnv> | undefined;
   readonly riskHook?: GroundRiskOverrideHook | undefined;
   readonly store?: GameDataStore | undefined;
@@ -38,6 +41,8 @@ export interface VerifyGroundFactCardsOptions extends GameDataStoreOptions {
 interface EngineTreeLookupOptions {
   readonly assetsDir?: string | undefined;
   readonly runtimeDir?: string | undefined;
+  readonly cacheDir?: string | undefined;
+  readonly execPath?: string | undefined;
   readonly env?: Readonly<NodeJS.ProcessEnv> | undefined;
 }
 
@@ -47,6 +52,28 @@ interface TreeClassCountSnapshot {
 }
 
 const MANIFEST_VER_RE = /<Version\b[^>]*\bnumber\s*=\s*["']([^"']+)["']/i;
+
+interface CachedPatchProbeEntry {
+  readonly signature: string;
+  readonly value: string | null;
+}
+
+interface CachedMiscProbeEntry {
+  readonly signature: string;
+  readonly value: boolean;
+}
+
+const ENGINE_PATCH_PROBE_CACHE = new Map<string, CachedPatchProbeEntry>();
+const PRE_UNPACK_MISC_CACHE = new Map<string, CachedMiscProbeEntry>();
+
+function statStamp(filePath: string): string {
+  try {
+    const st = fs.statSync(filePath);
+    return `${st.isDirectory() ? "d" : "f"}:${st.size}:${st.mtimeMs}`;
+  } catch {
+    return "0";
+  }
+}
 
 function normalizePatchArg(patch: string | null | undefined): string | null {
   if (patch === undefined || patch === null) {
@@ -64,30 +91,72 @@ function detectEnginePatchFromDir(
   if (engineDir === undefined || engineDir.trim().length === 0) {
     return null;
   }
+  const resolvedRoot = path.resolve(engineDir.trim());
+  const effectiveEnv = treeOptions?.env ?? process.env;
+  const overlayDisabled = effectiveEnv.POB2_DISABLE_TREE_1_0_OVERLAY ?? "";
+  const explicitOverlayEnvPath = effectiveEnv.POB2_TREE_1_0_LUA_PATH?.trim() ?? "";
+  const cacheDirKey = treeOptions?.cacheDir ?? effectiveEnv.POB2_CACHE_DIR ?? "";
+  const execPathKey = treeOptions?.execPath ?? "";
+  const overlayProbe =
+    allowOverlay === false
+      ? null
+      : probeTree10OverlayAvailability({
+          engineDir,
+          assetsDir: treeOptions?.assetsDir,
+          runtimeDir: treeOptions?.runtimeDir,
+          cacheDir: treeOptions?.cacheDir,
+          execPath: treeOptions?.execPath,
+          env: effectiveEnv,
+        });
+  const cacheKey = [
+    resolvedRoot,
+    allowOverlay === false ? "native" : "overlay",
+    overlayDisabled,
+    explicitOverlayEnvPath,
+    cacheDirKey,
+    execPathKey,
+    treeOptions?.runtimeDir ?? "",
+    treeOptions?.assetsDir ?? "",
+    overlayProbe?.source ?? "",
+    overlayProbe?.filePath ?? "",
+  ].join("\0");
   try {
+    const gameDir = resolveGameDir(engineDir);
+    const sig = [
+      statStamp(path.join(gameDir, "TreeData")),
+      statStamp(path.join(gameDir, "TreeData", "1_0", "tree.lua")),
+      statStamp(path.join(gameDir, "TreeData", "0_5", "tree.lua")),
+      statStamp(path.join(gameDir, "manifest.xml")),
+      overlayProbe !== null ? statStamp(overlayProbe.filePath) : "none",
+      explicitOverlayEnvPath.length > 0 ? statStamp(path.resolve(explicitOverlayEnvPath)) : "none",
+    ].join("|");
+    const cached = ENGINE_PATCH_PROBE_CACHE.get(cacheKey);
+    if (cached !== undefined && cached.signature === sig) {
+      return cached.value;
+    }
+
     const findOpts =
       allowOverlay === false ? { ...treeOptions, allowOverlay: false as const } : treeOptions;
     const detectedVersion = detectLatestTreeVersion(engineDir, findOpts);
+    let result: string | null = null;
     if (detectedVersion !== null) {
       const tuple = parseTreeVersionTuple(detectedVersion);
-      if (tuple !== null) {
-        return `${tuple[0]}.${tuple[1]}`;
-      }
-      return detectedVersion;
-    }
-    const gameDir = resolveGameDir(engineDir);
-    const manifestPath = path.join(gameDir, "manifest.xml");
-    if (fs.existsSync(manifestPath) && fs.statSync(manifestPath).isFile()) {
-      const txt = fs.readFileSync(manifestPath, "utf8");
-      const vm = MANIFEST_VER_RE.exec(txt);
-      if (vm?.[1] !== undefined && vm[1].trim().length > 0) {
-        return vm[1].trim();
+      result = tuple !== null ? `${tuple[0]}.${tuple[1]}` : detectedVersion;
+    } else {
+      const manifestPath = path.join(gameDir, "manifest.xml");
+      if (fs.existsSync(manifestPath) && fs.statSync(manifestPath).isFile()) {
+        const txt = fs.readFileSync(manifestPath, "utf8");
+        const vm = MANIFEST_VER_RE.exec(txt);
+        if (vm?.[1] !== undefined && vm[1].trim().length > 0) {
+          result = vm[1].trim();
+        }
       }
     }
+    ENGINE_PATCH_PROBE_CACHE.set(cacheKey, { signature: sig, value: result });
+    return result;
   } catch {
     return null;
   }
-  return null;
 }
 
 /**
@@ -121,6 +190,8 @@ export function detectInstalledEnginePatch(
   options?: {
     readonly assetsDir?: string | undefined;
     readonly runtimeDir?: string | undefined;
+    readonly cacheDir?: string | undefined;
+    readonly execPath?: string | undefined;
     readonly env?: Readonly<NodeJS.ProcessEnv> | undefined;
   },
 ): string | null {
@@ -138,14 +209,22 @@ function hasPreUnpack055MiscData(engineDir: string): boolean {
   try {
     const gameDir = resolveGameDir(engineDir);
     const miscPath = path.join(gameDir, "Data", "Misc.lua");
+    const sig = statStamp(miscPath);
+    const cached = PRE_UNPACK_MISC_CACHE.get(miscPath);
+    if (cached !== undefined && cached.signature === sig) {
+      return cached.value;
+    }
     if (!fs.existsSync(miscPath) || !fs.statSync(miscPath).isFile()) {
+      PRE_UNPACK_MISC_CACHE.set(miscPath, { signature: sig, value: false });
       return false;
     }
     const source = fs.readFileSync(miscPath, "utf8");
     const baseIgnite = extractLuaNumericConstant(source, "BaseIgniteDuration");
     const basePoison = extractLuaNumericConstant(source, "BasePoisonDuration");
     const baseBleed = extractLuaNumericConstant(source, "BaseBleedingDuration");
-    return baseIgnite === 4 && basePoison === 2 && (baseBleed === null || baseBleed === 5);
+    const value = baseIgnite === 4 && basePoison === 2 && (baseBleed === null || baseBleed === 5);
+    PRE_UNPACK_MISC_CACHE.set(miscPath, { signature: sig, value });
+    return value;
   } catch {
     return false;
   }
@@ -414,6 +493,8 @@ export async function verifyGroundFactCards(
   const treeLookupOptions: EngineTreeLookupOptions = {
     assetsDir: options.assetsDir,
     runtimeDir: options.runtimeDir,
+    cacheDir: options.cacheDir,
+    execPath: options.execPath,
     env: options.env,
   };
   const explicitEnginePatch = normalizePatchArg(options.activeEnginePatch);
