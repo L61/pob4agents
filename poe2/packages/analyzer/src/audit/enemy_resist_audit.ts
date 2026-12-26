@@ -6,7 +6,7 @@ import {
   type EnemyEleResistsContext,
   EnemyEleResistsContextSchema,
 } from "@pob4agents/schema";
-import { readFiniteNumber, readRecord, roundTo } from "../worker_adapter.js";
+import { readFiniteNumber, readOptionalRecord, readRecord, roundTo } from "../worker_adapter.js";
 import type { QualityBreakpointsAudit } from "./quality_breakpoints.js";
 
 const ELE_ORDER: readonly EnemyEleResistElement[] = ["Fire", "Cold", "Lightning"] as const;
@@ -317,26 +317,45 @@ function appendPanelInversionFinding(
   findings: DiagnoseFinding[],
 ): void {
   const scenarios = readRecord(dehydration, "scenarios");
+  const asLoadedSc = readOptionalRecord(scenarios, "asLoaded");
   const rawSc = readRecord(scenarios, "Raw");
   const pinSc = readRecord(scenarios, "PinnacleSustained");
   const burstSc = readRecord(scenarios, "Burst");
-  const rawDps = readFiniteNumber(rawSc, "dps", 0);
+  const fullBuffSc = readOptionalRecord(scenarios, "fullBuffedCeiling") ?? rawSc;
+  const loadedDps = readFiniteNumber(asLoadedSc ?? rawSc, "dps", 0);
   const pinDps = readFiniteNumber(pinSc, "dps", 0);
   const burstDps = readFiniteNumber(burstSc, "dps", 0);
+  const fullBuffDps = readFiniteNumber(fullBuffSc, "dps", 0);
 
   const reportedRatio = readFiniteNumber(dehydration, "dpsInflationRatio", 0);
-  const effectiveRatio =
-    reportedRatio > 0 ? reportedRatio : rawDps > 0 && pinDps > 0 ? roundTo(rawDps / pinDps, 2) : 0;
+  const loadedRatio =
+    reportedRatio > 0
+      ? reportedRatio
+      : loadedDps > 0 && pinDps > 0
+        ? roundTo(loadedDps / pinDps, 2)
+        : 0;
+  const hasInversion = effectiveInvertChance > 0;
+  const fullBuffRatio =
+    hasInversion && fullBuffDps > 0 && pinDps > 0 ? roundTo(fullBuffDps / pinDps, 2) : 0;
 
-  if (!(effectiveRatio > 0 && effectiveRatio < 1.0)) {
+  let effectiveRatio = 0;
+  let comparedDps = 0;
+  let comparedLabel = "asLoaded";
+  if (loadedRatio > 0 && loadedRatio < 1.0) {
+    effectiveRatio = loadedRatio;
+    comparedDps = loadedDps;
+  } else if (fullBuffRatio > 0 && fullBuffRatio < 1.0) {
+    effectiveRatio = fullBuffRatio;
+    comparedDps = fullBuffDps;
+    comparedLabel = "fullBuffedCeiling (enemyIsBoss=None)";
+  } else {
     return;
   }
 
-  const hasInversion = effectiveInvertChance > 0;
   const ratioStr = effectiveRatio.toFixed(2);
   const dpsDetail =
-    rawDps > 0 && pinDps > 0
-      ? `Raw (enemyIsBoss=None) ${rawDps.toFixed(0)} < PinnacleSustained (enemyIsBoss=Pinnacle) ${pinDps.toFixed(0)} (dpsInflationRatio=${ratioStr}x)`
+    comparedDps > 0 && pinDps > 0
+      ? `${comparedLabel} ${comparedDps.toFixed(0)} < PinnacleSustained (enemyIsBoss=Pinnacle) ${pinDps.toFixed(0)} (dpsInflationRatio=${ratioStr}x)`
       : `dpsInflationRatio=${ratioStr}x (< 1.0)`;
 
   const message = hasInversion
@@ -350,7 +369,7 @@ function appendPanelInversionFinding(
     message,
     details: {
       dpsInflationRatio: effectiveRatio,
-      ...(rawDps > 0 ? { rawDps } : {}),
+      ...(comparedDps > 0 ? { rawDps: comparedDps } : {}),
       ...(pinDps > 0 ? { pinnacleSustainedDps: pinDps } : {}),
       ...(burstDps > 0 ? { burstDps } : {}),
       hitsInvertEleResChance: ctx?.hitsInvertEleResChance ?? 0,
