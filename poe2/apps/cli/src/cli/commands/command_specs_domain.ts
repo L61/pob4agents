@@ -21,7 +21,8 @@ export const DOMAIN_COMMAND_SPECS: readonly LazyCommandSpec[] = [
       },
       {
         name: "db",
-        usage: "[--slot <S>] [--search <query>] [--sort <stat>] [--limit 15] [--offline-catalog]",
+        usage:
+          "[--slot <S>] [--search <query>] [--sort <stat>] [--limit 15] [--full] [--offline-catalog]",
         summary: "Rank PoE2 uniques against loaded build slot or search offline unique catalog.",
       },
     ],
@@ -337,6 +338,7 @@ export const DOMAIN_COMMAND_SPECS: readonly LazyCommandSpec[] = [
       "Offline PoE2 encyclopedia (#40 & #20 619 Spectres/Beasts, --queries batch & subcommand -q): gem, unique, mod, base, rune, companion, translate, tree, supports.",
     usage:
       "<gem|unique|mod|base|rune|companion|translate|tree|supports> [<query...> | -q <term>...] | --queries <json|@file|-> [--realm intl|tw|cn] [--limit 20] [--full]",
+    examples: ['pob2 data --queries \'[{"domain":"gem","query":"Spark","realm":"cn"}]\' --json'],
     subcommands: [
       {
         name: "gem",

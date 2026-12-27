@@ -77,7 +77,7 @@ describe("PoE2 1.0 CN charm bases, abyssal/desecrated Spirit translations, and t
     assert.ok(legacySapphire.items.some((i) => i.en === "Sapphire Charm" && i.cn === "蓝玉咒符"));
   });
 
-  it("translates 守魂者 (Spiritkeeper) and desecrated Spirit stat templates with cnStatus=OK", () => {
+  it("keeps 守魂者 (Spiritkeeper) strictly on the Abyssal notable and binds 阿曼娜姆之/阿姆那姆之/of Amanamu to desecrated mods", () => {
     const cnHit = queryGameData("translate", "守魂者", { store, realm: "cn" });
     assert.ok(cnHit.count >= 1, "expected 守魂者 to match Spiritkeeper");
     assert.equal(cnHit.cnStatus, "OK");
@@ -88,9 +88,79 @@ describe("PoE2 1.0 CN charm bases, abyssal/desecrated Spirit translations, and t
     assert.equal(sk.targetRealmValue, "守魂者");
     assert.equal(sk.cnStatus, "OK");
 
+    // Explicit negative assertions: 守魂者 / Spiritkeeper MUST NOT conflate with "of Amanamu" desecrated mods.
+    assert.equal(
+      cnHit.items.some(
+        (item) =>
+          item.en === "of Amanamu" ||
+          String(item.id ?? "").includes("Amanamu") ||
+          item.kind === "desecrated_mod",
+      ),
+      false,
+      `守魂者 must not yield of Amanamu desecrated mods: ${JSON.stringify(cnHit.items)}`,
+    );
+    const modWrongQuery = queryGameData("mod", "守魂者", { store, realm: "cn" });
+    assert.equal(
+      modWrongQuery.items.some((item) => String(item.modId ?? "").includes("Amanamu")),
+      false,
+      `data mod '守魂者' must not match Amanamu desecrated mods: ${JSON.stringify(modWrongQuery.items)}`,
+    );
+
     const enHit = queryGameData("translate", "Spiritkeeper", { store, realm: "cn" });
     assert.equal(enHit.cnStatus, "OK");
     assert.ok(enHit.items.some((item) => item.en === "Spiritkeeper" && item.cn === "守魂者"));
+    assert.equal(
+      enHit.items.some((item) => String(item.id ?? "").includes("Amanamu")),
+      false,
+      "Spiritkeeper must not yield Amanamu desecrated mods",
+    );
+
+    // Verified official CN/TW/EN bindings for "of Amanamu" desecrated mods (CN 阿曼娜姆之, TW 阿姆那姆之).
+    for (const q of [
+      "阿曼娜姆之",
+      "阿姆那姆之",
+      "of Amanamu",
+      "AbyssModHelmAmanamuSuffixSpiritReservationEfficiency",
+    ]) {
+      const tr = queryGameData("translate", q, { store, realm: "cn" });
+      assert.equal(tr.cnStatus, "OK", `expected cnStatus=OK for '${q}'`);
+      const hit = tr.items.find(
+        (item) => item.id === "AbyssModHelmAmanamuSuffixSpiritReservationEfficiency",
+      );
+      assert.ok(
+        hit !== undefined,
+        `expected AbyssModHelmAmanamuSuffixSpiritReservationEfficiency for '${q}', got ${JSON.stringify(tr.items)}`,
+      );
+      assert.equal(hit.en, "of Amanamu");
+      assert.equal(hit.cn, "阿曼娜姆之");
+      assert.equal(hit.tw, "阿姆那姆之");
+      assert.equal(hit.targetRealmValue, "阿曼娜姆之");
+      assert.equal(hasStrictTraditionalHan(String(hit.cn)), false);
+    }
+
+    const twTr = queryGameData("translate", "阿姆那姆之", { store, realm: "tw" });
+    const twHit = twTr.items.find(
+      (item) => item.id === "AbyssModHelmAmanamuSuffixSpiritReservationEfficiency",
+    );
+    assert.ok(twHit !== undefined, `expected TW hit for 阿姆那姆之`);
+    assert.equal(twHit.targetRealmValue, "阿姆那姆之");
+
+    for (const modQ of ["阿曼娜姆之", "阿姆那姆之", "of Amanamu"]) {
+      const modQuery = queryGameData("mod", modQ, { store, realm: "cn" });
+      assert.ok(
+        modQuery.count >= 3,
+        `expected >= 3 Amanamu desecrated mods for '${modQ}', got ${modQuery.count}`,
+      );
+      assert.ok(
+        modQuery.items.some(
+          (item) =>
+            item.modId === "AbyssModHelmAmanamuSuffixSpiritReservationEfficiency" &&
+            item.name === "of Amanamu" &&
+            item.nameCn === "阿曼娜姆之" &&
+            item.nameTw === "阿姆那姆之",
+        ),
+      );
+    }
 
     const desecratedResEff = queryGameData("translate", "精魂保留效能提高 #%", {
       store,

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 export {
   type AbyssalNotableI18nEntry,
+  type DesecratedModNameI18nEntry,
   POE2_ABYSSAL_NOTABLES_I18N,
+  POE2_DESECRATED_MOD_NAME_I18N,
 } from "./catalog/abyssal_notables_i18n.js";
 export {
   parseGemsFromWegamePayload,
@@ -168,6 +170,12 @@ export {
   ensurePoe2XmlSkeletonSections,
   type XmlSkeletonCompletionResult,
 } from "./guardrails/xml_skeleton.js";
+export {
+  escapeQuotedGtInXmlTags,
+  findXmlOpenTagEnd,
+  scanXmlOpenTags,
+  scanXmlTagBlocks,
+} from "./guardrails/xml_tag_scan.js";
 export {
   evaluateFactCardAssertionValue,
   FACT_CARD_PROBE_ASSERTIONS,

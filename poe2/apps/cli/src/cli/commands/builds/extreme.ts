@@ -13,6 +13,7 @@ import {
 } from "@pob4agents/core";
 import {
   ensurePoe2XmlSkeletonSections,
+  escapeQuotedGtInXmlTags,
   validateBuildXml,
   validateUrl,
 } from "@pob4agents/game-data";
@@ -24,6 +25,7 @@ import {
   EXTREME_TIERS,
   type ExtremeExportFormat,
   ExtremeExportFormatSchema,
+  type ExtremeOutput,
   ExtremeOutputSchema,
   type ExtremeProfile,
   ExtremeProfileSchema,
@@ -276,15 +278,20 @@ async function resolveDirectExtremeSource(
     validateUrl(trimmed, { expectedGame: "poe2", cliSubcommand: "extreme" });
     if (trimmed.startsWith("<")) {
       validateBuildXml(trimmed, { expectedGame: "poe2", sourceHint: sourceLabel });
-      const skel = ensurePoe2XmlSkeletonSections(trimmed);
-      return { source: xmlToShareCode(skel.changed ? skel.xml : trimmed), sourceLabel };
+      const escaped = escapeQuotedGtInXmlTags(trimmed);
+      const skel = ensurePoe2XmlSkeletonSections(escaped);
+      return { source: xmlToShareCode(skel.xml), sourceLabel };
     }
     if (/^[A-Za-z0-9_-]{32,}$/.test(trimmed)) {
       try {
         const xml = shareCodeToXml(trimmed);
         validateBuildXml(xml, { expectedGame: "poe2", sourceHint: sourceLabel });
-        const skel = ensurePoe2XmlSkeletonSections(xml);
-        return { source: skel.changed ? xmlToShareCode(skel.xml) : trimmed, sourceLabel };
+        const escaped = escapeQuotedGtInXmlTags(xml);
+        const skel = ensurePoe2XmlSkeletonSections(escaped);
+        return {
+          source: skel.changed || escaped !== xml ? xmlToShareCode(skel.xml) : trimmed,
+          sourceLabel,
+        };
       } catch (err) {
         if (err instanceof AppError && err.category === "CrossGameBlock") {
           throw err;
@@ -320,12 +327,61 @@ async function resolveDirectExtremeSource(
   }
 }
 
+export function compactCliffNotesForDefaultJson(notes: readonly string[]): readonly string[] {
+  if (notes.length <= 2) {
+    return notes;
+  }
+  const cliffLabels: string[] = [];
+  const cliffNotes: string[] = [];
+  const otherNotes: string[] = [];
+  const cliffPrefix = "Cliff detected on '";
+  for (const note of notes) {
+    if (note.startsWith(cliffPrefix)) {
+      const endQuote = note.indexOf("'; ", cliffPrefix.length);
+      if (endQuote > cliffPrefix.length) {
+        cliffLabels.push(note.slice(cliffPrefix.length, endQuote));
+        cliffNotes.push(note);
+        continue;
+      }
+    }
+    otherNotes.push(note);
+  }
+  const compact: string[] = [];
+  if (cliffLabels.length > 1) {
+    const preview = cliffLabels.slice(0, 2).join(", ");
+    const extra = cliffLabels.length > 2 ? ` (+${cliffLabels.length - 2} more)` : "";
+    compact.push(
+      `Cliff detected on ${cliffLabels.length} candidates (see vetoLedger): ${preview}${extra}.`,
+    );
+  } else if (cliffNotes[0] !== undefined) {
+    compact.push(cliffNotes[0]);
+  }
+  const maxOther = 2;
+  compact.push(...otherNotes.slice(0, maxOther));
+  if (otherNotes.length > maxOther) {
+    compact.push(
+      `+${otherNotes.length - maxOther} more remediation notes (pass --full for full log).`,
+    );
+  }
+  return compact;
+}
+
+function compactExtremeJsonOutput(data: ExtremeOutput): ExtremeOutput {
+  return {
+    ...data,
+    tiers: data.tiers.map((tier) => ({
+      ...tier,
+      cliffRemediationNotes: compactCliffNotesForDefaultJson(tier.cliffRemediationNotes),
+    })),
+  };
+}
+
 async function handleExtremeCommand(ctx: CliCommandContext): Promise<number> {
   const parsed = parseSubFlags(
     ctx.subArgs,
     {
       positionals: 1,
-      booleans: ["--allow-in-game-unverified", "--clipboard", "--apply"],
+      booleans: ["--allow-in-game-unverified", "--clipboard", "--apply", "--full"],
       strings: [
         "--target",
         "--profile",
@@ -350,6 +406,7 @@ async function handleExtremeCommand(ctx: CliCommandContext): Promise<number> {
   const target = resolveTargetSlot(parsed.strings.get("--target"), ctx.env);
   const profile = parseProfileFlag(parsed.strings.get("--profile"));
   const apply = parsed.booleans.get("--apply") === true;
+  const full = parsed.booleans.get("--full") === true;
   const applyTier = parseApplyTierFlag(parsed.strings.get("--apply-tier"), apply, profile);
   const exportFormats = parseExportFormatsFlag(
     parsed.multiples.get("--export-format") ?? [],
@@ -442,6 +499,7 @@ async function handleExtremeCommand(ctx: CliCommandContext): Promise<number> {
       allow_in_game_unverified: allowInGameUnverified,
       ...(outDir !== undefined ? { out_dir: outDir } : {}),
       ...(exportFormats.length > 0 ? { export_formats: exportFormats } : {}),
+      ...(full ? { full: true } : {}),
       ...(apply ? { apply: true } : {}),
       ...(applyTier !== undefined ? { apply_tier: applyTier } : {}),
       ...(realm !== undefined ? { realm } : {}),
@@ -461,7 +519,9 @@ async function handleExtremeCommand(ctx: CliCommandContext): Promise<number> {
 
   const validated = ExtremeOutputSchema.safeParse(res);
   const markdown = validated.success ? formatExtremeMarkdownReport(validated.data) : undefined;
-  return emitCommandOutput(ctx, res, markdown);
+  const outputPayload: Readonly<Record<string, unknown>> =
+    validated.success && ctx.flags.json && !full ? compactExtremeJsonOutput(validated.data) : res;
+  return emitCommandOutput(ctx, outputPayload, markdown);
 }
 
 export function registerExtremeCommand(registry: CliCommandRegistry): void {

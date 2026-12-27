@@ -4,9 +4,9 @@
   "license": "GPL-3.0-only",
   "assetRoot": "assets",
   "counts": {
-    "lua": 42,
+    "lua": 43,
     "data": 31,
-    "total": 73
+    "total": 74
   },
   "requiredRuntimeEntries": {
     "lua": [
@@ -130,8 +130,8 @@
     },
     {
       "file": "lua/poe2_shields.lua",
-      "bytes": 22513,
-      "sha256": "d52ca08c5e1c49feb533b14aef7251b8654167f5867ab0b8b28e39b566749366"
+      "bytes": 22701,
+      "sha256": "4bb3954d15af395784ee4c029f0cacd62ec412322a1c0d1866c02e090fccef57"
     },
     {
       "file": "lua/poe2_split_personality_shield.lua",
@@ -162,6 +162,11 @@
       "file": "lua/poe2_ward_probe.lua",
       "bytes": 7052,
       "sha256": "720c7d2247765296c2ee5680e15a59ffd7dcf719d0f060c07a3fac43be8b5cf2"
+    },
+    {
+      "file": "lua/poe2_xml_quote_gt_shield.lua",
+      "bytes": 7756,
+      "sha256": "ef8e4853d06e110e58c70e563c27604ac907477aaa09256c10467f1fcf181616"
     },
     {
       "file": "lua/red_text_probe.lua",
@@ -200,8 +205,8 @@
     },
     {
       "file": "lua/unique_rank_kernel.lua",
-      "bytes": 10781,
-      "sha256": "71ccf4ce9c68c937eb345f5953a94925bfc1ea35ed15153d5c4f26d05683a726"
+      "bytes": 12708,
+      "sha256": "ff505de0c6ea89046836868bfa975d896d5bbefca469328762f5a5b9a7a3918c"
     },
     {
       "file": "lua/unsimulated_skill_probe.lua",
@@ -335,8 +340,8 @@
     },
     {
       "file": "data/trade2_meta/cn_stats.json",
-      "bytes": 189772,
-      "sha256": "e76d1c6bb51c623bd580517f0c25a45037a5a7705157691dbd0c1473edafe17f"
+      "bytes": 195065,
+      "sha256": "c27a10fc577a1daa0dcf182cca31192458d4f40396662ce7caf46b0063bd45bf"
     },
     {
       "file": "data/trade2_meta/intl_items.json",
@@ -350,8 +355,8 @@
     },
     {
       "file": "data/trade2_meta/intl_stats.json",
-      "bytes": 201499,
-      "sha256": "0f1c828c770be32854d770e117be35ec11f60aeba5e309f14f19c711199cb4f0"
+      "bytes": 206957,
+      "sha256": "c5bcbb87bfdb1030acf8fbea474946673eab5228b23607a340be0550a94297d6"
     },
     {
       "file": "data/trade2_meta/tw_items.json",
@@ -365,8 +370,8 @@
     },
     {
       "file": "data/trade2_meta/tw_stats.json",
-      "bytes": 181958,
-      "sha256": "68b7fa4d532fffd63006c2a933546314fff30713bb4fbe06858415a60b7b2146"
+      "bytes": 187217,
+      "sha256": "a1891a3a78d94756f31d986d21f564c141779f58fbc847b1247ea793d56290f0"
     },
     {
       "file": "data/tree_1_0.lua.gz",

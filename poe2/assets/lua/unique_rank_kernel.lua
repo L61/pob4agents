@@ -140,6 +140,61 @@ local function eval_unique(build, calc_func, item, slot_name, use_full_dps)
 	return out
 end
 
+local function match_str_or_zh(s, search_low)
+	if type(s) ~= "string" or s == "" then return false end
+	if s:lower():find(search_low, 1, true) ~= nil then return true end
+	local zh = tr_zh(s)
+	if type(zh) == "string" and zh ~= "" and zh:lower():find(search_low, 1, true) ~= nil then
+		return true
+	end
+	return false
+end
+
+local function match_mod_lines(lines, search_low)
+	if type(lines) ~= "table" then return false end
+	for i = 1, #lines do
+		local ml = lines[i]
+		local line = type(ml) == "table" and ml.line or ml
+		if match_str_or_zh(line, search_low) then
+			return true
+		end
+	end
+	return false
+end
+
+local function matches_unique_search(item, search_low)
+	if search_low == "" then return true end
+	local fields = {
+		item.title,
+		item.name,
+		item.baseName,
+		item.base and item.base.name or nil,
+	}
+	for i = 1, 4 do
+		if match_str_or_zh(fields[i], search_low) then
+			return true
+		end
+	end
+	if type(item.raw) == "string" and item.raw ~= "" then
+		if item.raw:lower():find(search_low, 1, true) ~= nil then
+			return true
+		end
+	end
+	if match_mod_lines(item.implicitModLines, search_low) then return true end
+	if match_mod_lines(item.explicitModLines, search_low) then return true end
+	if match_mod_lines(item.enchantModLines, search_low) then return true end
+	if match_mod_lines(item.runeModLines, search_low) then return true end
+	if type(PobToolsTranslateDisplay) == "function" and type(item.raw) == "string" and item.raw ~= "" then
+		for line in item.raw:gmatch("[^\r\n]+") do
+			local zh = tr_zh(line)
+			if type(zh) == "string" and zh ~= "" and zh:lower():find(search_low, 1, true) ~= nil then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function run_rank_uniques_slot(params, gc_tick)
 	params = type(params) == "table" and params or {}
 	local build, t0 = get_build(), now_ms()
@@ -162,6 +217,8 @@ local function run_rank_uniques_slot(params, gc_tick)
 	if type(udb) ~= "table" then error("PoB2 uniqueDB.list missing after load", 0) end
 
 	local req_stat = tostring(params.stat or "")
+	local raw_search = type(params.search) == "string" and params.search:gsub("^%s+", ""):gsub("%s+$", "") or ""
+	local search_low = raw_search:lower()
 	local top_n = math.max(1, math.min(tonumber(params.top) or 15, 50))
 	local eval_sanctified = params.evalSanctified ~= false
 	local include_raw = params.includeRaw == true
@@ -178,7 +235,7 @@ local function run_rank_uniques_slot(params, gc_tick)
 
 	local eligible = {}
 	for udb_key, item in pairs(udb) do
-		if is_item_valid_for_slot_poe2(items_tab, item, slot_name) then
+		if is_item_valid_for_slot_poe2(items_tab, item, slot_name) and matches_unique_search(item, search_low) then
 			eligible[#eligible + 1] = {
 				item = item,
 				sortKey = make_unique_sort_key(udb_key, item),
@@ -272,7 +329,7 @@ local function run_rank_uniques_slot(params, gc_tick)
 		top_list[i] = row
 	end
 
-	return {
+	local res = {
 		game = "poe2",
 		slot = slot_name,
 		stat = target_stat,
@@ -283,6 +340,10 @@ local function run_rank_uniques_slot(params, gc_tick)
 		results = top_list,
 		elapsedMs = now_ms() - t0,
 	}
+	if raw_search ~= "" then
+		res.search = raw_search
+	end
+	return res
 end
 
 local function handle_rank_uniques_slot(params)
