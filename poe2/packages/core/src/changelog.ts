@@ -324,7 +324,21 @@ export function buildChangelogPayload(options: BuildChangelogPayloadOptions): Ch
     options.releasesUrl !== undefined && options.releasesUrl.trim().length > 0
       ? options.releasesUrl.trim()
       : RELEASES_URL;
-  const bodyParts = notes.map((item) => item.text).filter((text) => text.length > 0);
+  const bodyParts = notes
+    .map((item) => {
+      const body = item.text.trim();
+      if (body.length === 0) {
+        return "";
+      }
+      if (/^##\s+/.test(body)) {
+        return body;
+      }
+      const normalizedVer =
+        parseSemverDetails(item.version)?.normalized ??
+        item.version.trim().replace(/^(?:poe2-)?v+/i, "");
+      return `## v${normalizedVer}\n\n${body}`;
+    })
+    .filter((text) => text.length > 0);
   let combined = bodyParts.join("\n\n");
   if (truncated && combined.length > 0) {
     const moreLine =

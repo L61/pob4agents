@@ -13,6 +13,8 @@ import {
   createEngineDirFactProbeRunner,
   type DataQueryKind,
   detectInstalledEnginePatch,
+  getDataQueryMaxLimit,
+  getGameDataStore,
   groundBatchQuery,
   groundQuery,
   queryGameData,
@@ -399,6 +401,19 @@ async function handleGroundCommand(ctx: CliCommandContext): Promise<number> {
   return emitCommandOutput(ctx, { ...res }, renderGroundLookupMarkdown(res));
 }
 
+function resolveDataQueryMaxLimit(
+  kind: DataQueryKind,
+  ctx: CliCommandContext,
+  effectiveAssetsDir: string | undefined,
+): number {
+  const store = getGameDataStore({
+    assetsDir: effectiveAssetsDir,
+    runtimeDir: ctx.runtimeDir,
+    env: ctx.env,
+  });
+  return getDataQueryMaxLimit(kind, store);
+}
+
 async function handleDataGroup(ctx: CliCommandContext): Promise<number> {
   const rawKind = ctx.subArgs[0]?.trim().toLowerCase();
   if (rawKind?.startsWith("-")) {
@@ -526,9 +541,14 @@ async function handleDataGroup(ctx: CliCommandContext): Promise<number> {
     }
   }
   const realm = parseTrade2RealmFlag(parsed.strings.get("--realm"));
+  const effectiveAssetsDir = resolveEffectiveAssetsDir({
+    assetsDir: ctx.options.assetsDir,
+    cwd: ctx.cwd,
+    env: ctx.env,
+  });
   const explicitLimit = parseIntFlag(parsed.strings.get("--limit"), "--limit", {
     min: 1,
-    max: 100,
+    max: resolveDataQueryMaxLimit(rawKind, ctx, effectiveAssetsDir),
   });
   const limit = explicitLimit ?? 20;
   const maxSpirit = parseIntFlag(parsed.strings.get("--max-spirit"), "--max-spirit", {
@@ -541,12 +561,6 @@ async function handleDataGroup(ctx: CliCommandContext): Promise<number> {
     engineDirRaw !== undefined
       ? path.resolve(ctx.cwd, engineDirRaw)
       : resolveEngineRoot(ctx.runtimeDir, { env: ctx.env, platform: ctx.options.platform });
-
-  const effectiveAssetsDir = resolveEffectiveAssetsDir({
-    assetsDir: ctx.options.assetsDir,
-    cwd: ctx.cwd,
-    env: ctx.env,
-  });
 
   if (hasBatchQueries) {
     const { handleDataSubcommandBatch } = await import("./data_batch.js");
