@@ -4,6 +4,7 @@
  * and identical-distribution dominance pruning. Pure isomorphic module (0 node:*).
  */
 
+import { computeRemovableJunkCounts, splitStartingTagLockRemoval } from "../rules/dynamic_tags.js";
 import type { AffixSide, WeightConfidence } from "../types.js";
 import { computeJackpotNetRestartCost } from "./jackpot_whitelist.js";
 import { buildAddTransitions, mergeTransitions, type V2PoolCache } from "./pool_cache.js";
@@ -22,6 +23,7 @@ export type PushLeverFn = (
     readonly jackpotResaleEx?: number;
     readonly jackpotOutcomes?: ReadonlyArray<readonly [number, number]>;
     readonly extraCurrencyCostEx?: number;
+    readonly poolWeightShare?: number | null;
     readonly note?: string;
   },
 ) => void;
@@ -47,6 +49,8 @@ export interface HyperedgeAction {
   readonly jackpotMinNetRestartEx: number;
   readonly transitions: ReadonlyArray<readonly [SspV2State, number]>;
   readonly progressProb: number;
+  /** Exact target/total raw pool weight share for pool-rolling actions, else null. */
+  readonly poolWeightShare?: number | null | undefined;
   readonly confidence: WeightConfidence;
   readonly stockTight: boolean;
   readonly stockWarning: string | null;
@@ -276,7 +280,7 @@ export function appendFullRareBoneOverwrite(
   const base = cache.base;
   const { goalSet } = cache;
   const { junkP, junkS } = countJunkSides(st, goalSet);
-  const junkTot = junkP + junkS;
+  const jk = computeRemovableJunkCounts(st.hasStartingTagLock, junkP, junkS, cache.startingTagLock);
   const fracIdx = st.fracturedTargetIdx;
   const fracSide =
     fracIdx >= 0 && (st.hitMask & (1 << fracIdx)) !== 0
@@ -370,12 +374,16 @@ export function appendFullRareBoneOverwrite(
 
   for (const boneSpec of boneTiers) {
     for (const [omens, sideOnly, ech, bossTag] of variants) {
-      const remP = sideOnly !== "suffix" ? st.nPref - (fracSide === "prefix" ? 1 : 0) : 0;
-      const remS = sideOnly !== "prefix" ? st.nSuff - (fracSide === "suffix" ? 1 : 0) : 0;
+      const remP =
+        sideOnly !== "suffix" ? st.nPref - (fracSide === "prefix" ? 1 : 0) - jk.fracJunkP : 0;
+      const remS =
+        sideOnly !== "prefix" ? st.nSuff - (fracSide === "suffix" ? 1 : 0) - jk.fracJunkS : 0;
       const remTot = remP + remS;
       if (remTot <= 0) continue;
       const dist: Array<readonly [SspV2State, number]> = [];
       let conf: WeightConfidence = "empirical_estimate";
+      let shareSum = 0;
+      let shareWeight = 0;
       const addSub = (sub: SspV2State, weight: number): void => {
         const allowP = sideOnly !== "suffix" && sub.nPref < base.maxPrefixes;
         const allowS = sideOnly !== "prefix" && sub.nSuff < base.maxSuffixes;
@@ -386,37 +394,45 @@ export function appendFullRareBoneOverwrite(
           sub.hitMask,
           ech,
           bossTag,
+          sub.hasStartingTagLock === true,
         );
         conf = probs.confidence;
+        if (
+          probs.rawTotalWeight !== undefined &&
+          probs.rawTotalWeight > 0 &&
+          probs.rawTargetWeight !== undefined
+        ) {
+          shareSum += (weight / remTot) * (probs.rawTargetWeight / probs.rawTotalWeight);
+          shareWeight += weight / remTot;
+        }
         for (const [ns, p] of buildAddTransitions(sub, freshState, goalSet, probs, {
           setDesecrated: true,
         })) {
           dist.push([ns, (weight / remTot) * p]);
         }
       };
-      if (remP > 0 && junkP > 0) {
-        const nextJunk = junkTot - 1;
-        addSub(
-          {
-            ...st,
-            nPref: st.nPref - 1,
-            whittleState: nextJunk > 0 ? 3 : 0,
-            heavyPad: nextJunk > 0 ? st.heavyPad : false,
-          },
-          junkP,
-        );
-      }
-      if (remS > 0 && junkS > 0) {
-        const nextJunk = junkTot - 1;
-        addSub(
-          {
-            ...st,
-            nSuff: st.nSuff - 1,
-            whittleState: nextJunk > 0 ? 3 : 0,
-            heavyPad: nextJunk > 0 ? st.heavyPad : false,
-          },
-          junkS,
-        );
+      for (const [remSide, sideJunk, dp, ds] of [
+        [remP, jk.remJunkP, 1, 0],
+        [remS, jk.remJunkS, 0, 1],
+      ] as const) {
+        if (remSide <= 0 || sideJunk <= 0) continue;
+        const nextJunk = jk.remJunkTot - 1;
+        const baseSub: SspV2State = {
+          ...st,
+          nPref: st.nPref - dp,
+          nSuff: st.nSuff - ds,
+          whittleState: nextJunk > 0 ? 3 : 0,
+          heavyPad: nextJunk > 0 ? st.heavyPad : false,
+        };
+        for (const [sub, subW] of splitStartingTagLockRemoval(
+          st,
+          jk.remJunkTot,
+          baseSub,
+          sideJunk,
+          cache.startingTagLock,
+        )) {
+          addSub(sub, subW);
+        }
       }
       for (let i = 0; i < goalSet.allTargets.length; i += 1) {
         const t = goalSet.allTargets[i];
@@ -435,7 +451,9 @@ export function appendFullRareBoneOverwrite(
       }
       const rawProbSum = dist.reduce((acc, [, p]) => acc + p, 0);
       if (Math.abs(rawProbSum - 1.0) <= 1e-6) {
-        pushLever(boneSpec.name, omens, mergeTransitions(dist), conf);
+        pushLever(boneSpec.name, omens, mergeTransitions(dist), conf, {
+          poolWeightShare: shareWeight > 0 ? shareSum / shareWeight : null,
+        });
       }
     }
   }
@@ -457,8 +475,26 @@ export function pushNormalAddWithOptionalLiquidation(
   const { goalSet } = cache;
   const hitMask = st.rarity === "NORMAL" ? 0 : st.hitMask;
   const heavyPad = st.rarity === "NORMAL" ? false : st.heavyPad;
+  const useLock = st.rarity !== "NORMAL" && st.hasStartingTagLock === true;
   const opts = nextRarity !== undefined ? { nextRarity } : undefined;
-  const probs = cache.normalAddProbs(openP, openS, floor, hitMask, heavyPad, resultRarity, true);
+  const probs = cache.normalAddProbs(
+    openP,
+    openS,
+    floor,
+    hitMask,
+    heavyPad,
+    resultRarity,
+    true,
+    null,
+    0,
+    useLock,
+  );
+  const poolShare =
+    probs.rawTotalWeight !== undefined &&
+    probs.rawTotalWeight > 0 &&
+    probs.rawTargetWeight !== undefined
+      ? probs.rawTargetWeight / probs.rawTotalWeight
+      : null;
   pushLever(
     leverName,
     omens,
@@ -469,17 +505,30 @@ export function pushNormalAddWithOptionalLiquidation(
       jackpotProb: probs.jackpotProb,
       jackpotResaleEx: probs.jackpotAvgResaleEx,
       jackpotOutcomes: probs.jackpotOutcomes,
+      poolWeightShare: poolShare,
     },
   );
   // Liquidation is an optional player decision; emit the non-liquidating variant alongside it
   // so Bellman optimality guarantees V*(jackpot) <= V*(no-jackpot) on every state.
   if (probs.jackpotProb > 1e-12) {
-    const keep = cache.normalAddProbs(openP, openS, floor, hitMask, heavyPad, resultRarity, false);
+    const keep = cache.normalAddProbs(
+      openP,
+      openS,
+      floor,
+      hitMask,
+      heavyPad,
+      resultRarity,
+      false,
+      null,
+      0,
+      useLock,
+    );
     pushLever(
       leverName,
       omens,
       buildAddTransitions(st, freshState, goalSet, keep, opts),
       keep.confidence,
+      { poolWeightShare: poolShare },
     );
   }
 }

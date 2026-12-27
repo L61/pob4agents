@@ -9,6 +9,10 @@
 import type { ModPoolEngine } from "../pool/engine.js";
 import { PriceBook } from "../price_book.js";
 import { DEFAULT_CATALYST_REFILL_COST_EX } from "../rules/catalyst_rules.js";
+import {
+  EMPTY_STARTING_TAG_LOCK_CONTEXT,
+  extractStartingTagLockContext,
+} from "../rules/dynamic_tags.js";
 import { assertRareCraftableBase } from "../rules/errors.js";
 import { cloneCraftingState, createCraftingState } from "../rules/state_helpers.js";
 import type { BaseItemEntry, CraftingState, ModEntry } from "../types.js";
@@ -104,11 +108,15 @@ export function buildPlanContext(
     engine.patch,
   );
   const refill = options?.catalystRefillCostEx;
+  const startingTagLock = callerSuppliedStart
+    ? extractStartingTagLockContext(bEntry.tags, startCrafting.mods, goalSet.allTargets)
+    : EMPTY_STARTING_TAG_LOCK_CONTEXT;
   const cache = new V2PoolCache(engine, bEntry, ilvl, goalSet, priceModel, jackpotPool, {
     catalystRefillCostEx:
       refill !== undefined && Number.isFinite(refill) && refill >= 0
         ? refill
         : DEFAULT_CATALYST_REFILL_COST_EX,
+    startingTagLock,
   });
   return {
     bEntry,

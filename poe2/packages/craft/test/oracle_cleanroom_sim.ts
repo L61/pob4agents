@@ -198,12 +198,36 @@ function getLeverMeta(lv: string): LeverMeta {
   return m;
 }
 
-function inferAdds(slug: string, id: string, tags: readonly string[], txt: string): string[] {
-  if (
-    (slug !== "Wands" && slug !== "Staves") ||
-    (!tags.includes("caster") && !txt.includes("Spell"))
-  )
-    return [];
+const ELEM_AILMENT_LOCK_POOL = ["fire", "cold", "lightning", "chaos"] as const;
+
+function isCasterWeaponElementalAilmentSuffix(
+  slug: string,
+  side: SimSide,
+  tags: readonly string[],
+): boolean {
+  return (
+    (slug === "Wands" || slug === "Staves") &&
+    side === "suffix" &&
+    tags.includes("ailment") &&
+    tags.includes("elemental")
+  );
+}
+
+function inferAdds(
+  slug: string,
+  id: string,
+  side: SimSide,
+  tags: readonly string[],
+  txt: string,
+): string[] {
+  if (slug !== "Wands" && slug !== "Staves") return [];
+  if (isCasterWeaponElementalAilmentSuffix(slug, side, tags)) {
+    const hit = ["fire", "cold", "lightning"].filter((e) => tags.includes(e));
+    return hit.length === 1
+      ? ELEM_AILMENT_LOCK_POOL.filter((e) => e !== hit[0]).map((e) => `no_${e}_spell_mods`)
+      : [];
+  }
+  if (!tags.includes("caster") && !txt.includes("Spell")) return [];
   if (!/spell|damageprefixon/.test(`${id} ${txt}`.toLowerCase())) return [];
   const hit = ELEMS.filter((e) => tags.includes(e));
   return hit.length === 1 ? ELEMS.filter((e) => e !== hit[0]).map((e) => `no_${e}_spell_mods`) : [];
@@ -328,7 +352,7 @@ export function loadCleanroomBundle(): CleanroomBundle {
           weight: cr ? 0 : pool === "desecrated" ? (rawW > 1 ? rawW : desW) : nW,
           bossTag: typeof r.boss_tag === "string" ? r.boss_tag : null,
           modTags: tags,
-          addsTags: inferAdds(slug, id, tags, txt),
+          addsTags: inferAdds(slug, id, side, tags, txt),
           ladderKey: `${effP}\0${side}\0${fam0}\0${pat}`,
           isSpell: tags.includes("caster") || txt.includes("Spell"),
           fractured: false,
@@ -381,7 +405,10 @@ const pick = (c: WeightedCdf, r: RngFn): SimMod | null => {
 function allowed(m: SimMod, it: SimItem, oP: boolean, oS: boolean): boolean {
   if (!(m.side === "prefix" ? oP : oS)) return false;
   if (it.mods.length > 0 && hasFam(it.mods, m.families)) return false;
-  if (m.isSpell && (it.baseSlug === "Wands" || it.baseSlug === "Staves")) {
+  const checkElemLock =
+    (m.isSpell && (it.baseSlug === "Wands" || it.baseSlug === "Staves")) ||
+    isCasterWeaponElementalAilmentSuffix(it.baseSlug, m.side, m.modTags);
+  if (checkElemLock) {
     for (const e of ELEMS) {
       if (!m.modTags.includes(e)) continue;
       const blk = `no_${e}_spell_mods`;
