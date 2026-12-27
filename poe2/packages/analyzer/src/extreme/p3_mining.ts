@@ -3,13 +3,19 @@ import { readStringOr } from "@pob4agents/core";
 import { PriceBook } from "@pob4agents/craft";
 import { detectImmutableItemFlag } from "@pob4agents/game-data";
 import { locatePoe2Assets } from "@pob4agents/lua-bridge";
-import type { ExtremeShadowConfigSpec } from "@pob4agents/schema";
+import type {
+  ExtremeProtectedSlotSkip,
+  ExtremeShadowConfigSpec,
+  ExtremeUserOverrides,
+  Trade2Realm,
+} from "@pob4agents/schema";
 import {
   applyRunesToItemRaw,
   buildPoe2ProxyJewelTemplate,
   buildSingleSocketRunePlan,
   checkSocketableLimitConflict,
   type ExtremeCandidateInput,
+  getSocketableLimitInfo,
   remainingRunesOnTargetItem,
   resolveItemAugmentTypes,
 } from "@pob4agents/solvers";
@@ -17,14 +23,20 @@ import { evalItemRawDeltasLive, evaluateRunesLive } from "../eval/live_eval.js";
 import { loadRuneInstillCatalogFromDir } from "../ssot_loaders.js";
 import { evaluatePruneBranchesLive } from "../tree/prune_pipeline.js";
 import { type AnalyzerWorker, roundTo } from "../worker_adapter.js";
+import type { ExtremeP0Result } from "./p0_hygiene.js";
 import type { ExtremeP1Result } from "./p1_audit.js";
 import { resolveEquippedSlotItems } from "./p1_skill_probe.js";
 import { mineZeroSpiritBuffSupportCandidatesLive } from "./p3_buff_supports.js";
 import { mineInstillCandidatesLive, mineSupportCandidatesWithCap } from "./p3_mining_helpers.js";
+import { mineTreeReallocateCandidatesLive } from "./p3_tree_reallocate.js";
+import { mineOfflineUniqueCandidatesLive } from "./p3_unique_probe.js";
 
 export interface ExtremeMiningOptions {
   readonly engineDir?: string | undefined;
   readonly assetsDir?: string | undefined;
+  readonly realm?: Trade2Realm | undefined;
+  readonly userOverrides?: ExtremeUserOverrides | undefined;
+  readonly p0?: ExtremeP0Result | undefined;
   readonly maxSeconds: number;
   readonly elapsedSecondsFn: () => number;
 }
@@ -32,11 +44,32 @@ export interface ExtremeMiningOptions {
 export interface ExtremeMiningResult {
   readonly candidates: readonly ExtremeCandidateInput[];
   readonly appliedShadowNames: ReadonlySet<string>;
+  readonly protectedSlotsSkipped: readonly ExtremeProtectedSlotSkip[];
   readonly warnings: readonly string[];
 }
 
 function hasRemainingTime(options: ExtremeMiningOptions, minSeconds = 2): boolean {
   return options.maxSeconds - options.elapsedSecondsFn() >= minSeconds;
+}
+
+function collectExistingRunesBySlot(
+  equippedSlots: ReturnType<typeof resolveEquippedSlotItems>,
+  socketBoundNames: ReadonlySet<string>,
+): ReadonlyMap<string, readonly string[]> {
+  const existingRunesBySlot = new Map<string, readonly string[]>();
+  for (const eq of equippedSlots) {
+    if (eq.slot.length === 0 || eq.raw.length === 0) continue;
+    const eqParity = resolveItemAugmentTypes({
+      itemType: eq.itemType,
+      rawText: eq.raw,
+      baseName: eq.baseName,
+      socketBoundNames,
+    });
+    if (eqParity.existingRunes.length > 0) {
+      existingRunesBySlot.set(eq.slot.toLowerCase(), eqParity.existingRunes);
+    }
+  }
+  return existingRunesBySlot;
 }
 
 async function mineRuneCandidatesLive(
@@ -61,19 +94,7 @@ async function mineRuneCandidatesLive(
   const isShaman = p1.baseline.ascendClassName.trim().toLowerCase() === "shaman";
   const divineRateEx = PriceBook.build().divineRateEx;
   const equippedSlots = resolveEquippedSlotItems(p1.items);
-  const existingRunesBySlot = new Map<string, readonly string[]>();
-  for (const eq of equippedSlots) {
-    if (eq.slot.length === 0 || eq.raw.length === 0) continue;
-    const eqParity = resolveItemAugmentTypes({
-      itemType: eq.itemType,
-      rawText: eq.raw,
-      baseName: eq.baseName,
-      socketBoundNames: catalog.socketBoundNames,
-    });
-    if (eqParity.existingRunes.length > 0) {
-      existingRunesBySlot.set(eq.slot.toLowerCase(), eqParity.existingRunes);
-    }
-  }
+  const existingRunesBySlot = collectExistingRunesBySlot(equippedSlots, catalog.socketBoundNames);
   let slotsEvaluated = 0;
 
   for (const eq of equippedSlots) {
@@ -212,6 +233,11 @@ async function mineRuneCandidatesLive(
           divineRateEx > 0 && cand.costEx > 0 ? roundTo(cand.costEx / divineRateEx, 3) : undefined;
 
         const itemRarity = readStringOr(eq.item, "rarity").trim().toUpperCase() || undefined;
+        const limitInfo = getSocketableLimitInfo(catalog, cand.name);
+        const socketableLimitKey =
+          limitInfo !== null && (limitInfo.limit === 1 || limitInfo.limitId !== undefined)
+            ? (limitInfo.limitId ?? cand.name).trim().toLowerCase()
+            : undefined;
         out.push({
           id: `rune:${slotLow.replace(/[^a-z0-9]+/g, "_")}:${rLow.replace(/[^a-z0-9]+/g, "_")}`,
           label: `Socket #${plan.targetSocketIndex + 1} on ${slot}: ${cand.name}`,
@@ -220,6 +246,7 @@ async function mineRuneCandidatesLive(
           slot,
           baseName,
           ...(itemRarity !== undefined ? { rarity: itemRarity } : {}),
+          ...(socketableLimitKey !== undefined ? { socketableLimitKey } : {}),
           deltaDpsPct,
           deltaEhpPct,
           ...(estimatedCostDiv !== undefined ? { estimatedCostDiv } : {}),
@@ -336,6 +363,14 @@ async function mineTreePruneCandidatesLive(
         mutation: { kind: "tree_remove", nodeIds: br.nodeIds },
       });
     }
+    const reallocCandidates = await mineTreeReallocateCandidatesLive(
+      worker,
+      p1,
+      pruneRes.pruneRanked.safe,
+      options,
+      warnings,
+    );
+    out.push(...reallocCandidates);
     return out;
   } catch {
     warnings.push("Live tree prune mining skipped (eval_node_paths unavailable).");
@@ -451,6 +486,17 @@ export async function mineExtremeCandidates(
   );
   const treeCandidates = await mineTreePruneCandidatesLive(worker, p1, options, warnings);
   const jewelCandidates = await mineJewelCandidatesLive(worker, p1, options, warnings);
+  const uniqueProbe =
+    options.p0 !== undefined
+      ? await mineOfflineUniqueCandidatesLive(worker, options.p0, p1, shadows, {
+          assetsDir: options.assetsDir,
+          realm: options.realm,
+          userOverrides: options.userOverrides,
+          maxSeconds: options.maxSeconds,
+          elapsedSecondsFn: options.elapsedSecondsFn,
+        })
+      : { candidates: [], protectedSlotsSkipped: [], warnings: [] };
+  warnings.push(...uniqueProbe.warnings);
 
   return {
     candidates: [
@@ -460,8 +506,10 @@ export async function mineExtremeCandidates(
       ...instillCandidates,
       ...treeCandidates,
       ...jewelCandidates,
+      ...uniqueProbe.candidates,
     ],
     appliedShadowNames,
+    protectedSlotsSkipped: uniqueProbe.protectedSlotsSkipped,
     warnings,
   };
 }

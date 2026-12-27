@@ -4,6 +4,7 @@ import type {
   AffinityAuditResult,
   ExtremeCandidateKind,
   ExtremeTierName,
+  ExtremeTradeLink,
   ExtremeTriggerModel,
   ExtremeUserOverrides,
   ExtremeVetoEntry,
@@ -62,6 +63,22 @@ export type ExtremeCandidateMutation =
   | {
       readonly kind: "tree_remove";
       readonly nodeIds: readonly number[];
+    }
+  | {
+      readonly kind: "tree_swap";
+      readonly removeNodeIds: readonly number[];
+      readonly addNodeIds: readonly number[];
+    }
+  | {
+      readonly kind: "tree_attribute";
+      readonly nodeId: number;
+      readonly attribute: 1 | 2 | 3;
+    }
+  | {
+      readonly kind: "skill_gem_toggle";
+      readonly groupIndex: number;
+      readonly gemIndex: number;
+      readonly enabled: boolean;
     };
 
 export interface ExtremeCandidateInput {
@@ -87,6 +104,8 @@ export interface ExtremeCandidateInput {
   readonly modLines?: readonly string[] | undefined;
   readonly gemName?: string | undefined;
   readonly isLineage?: boolean | undefined;
+  readonly uniqueName?: string | undefined;
+  readonly socketableLimitKey?: string | undefined;
   readonly disablesCrit?: boolean | undefined;
   readonly alreadyEquippedUnique?: boolean | undefined;
   readonly targetSocketOccupiedByUnique?: string | undefined;
@@ -114,6 +133,7 @@ export interface ExtremeCandidateInput {
   readonly addedAttackSpeedPct?: number | undefined;
   readonly addedSkillLevels?: number | undefined;
   readonly unverifiedZeroDps?: boolean | undefined;
+  readonly tradeLink?: ExtremeTradeLink | undefined;
   readonly mutation?: ExtremeCandidateMutation | undefined;
 }
 
@@ -411,7 +431,14 @@ function checkGate3Legality(cand: ExtremeCandidateInput, ctx: ExtremeVetoContext
     return `Pool exclusion (${poolViolation.label}): ${poolViolation.reason}`;
   }
 
+  const candSlotLow = cand.slot?.trim().toLowerCase() ?? "";
+  const isMainHandSlot =
+    candSlotLow.length === 0 ||
+    candSlotLow === "weapon 1" ||
+    candSlotLow === "weapon 1 swap" ||
+    candSlotLow === "weapon 1 set 3";
   if (
+    isMainHandSlot &&
     ctx.currentWeaponHandedness !== undefined &&
     cand.weaponHandedness !== undefined &&
     cand.weaponHandedness !== ctx.currentWeaponHandedness
