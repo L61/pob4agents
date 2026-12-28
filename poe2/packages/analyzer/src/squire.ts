@@ -3,10 +3,12 @@ import { isRecord, readBooleanOr, readOptionalString, readStringOr } from "@pob4
 import {
   classifySquireDefensiveOffhandItem,
   detectSquireDefensiveOffhandRisk,
+  hasSquireSignalInPayloads,
   isSquireEquipmentSlotName,
   isSquireItemSetTitle,
   isSquireSkillGemIdentity,
   parseSquireSignalsFromXml,
+  SQUIRE_ANTI_PRUNING_ADVISORY,
   SQUIRE_ASCENDANCY_NODE_ID,
   SQUIRE_EQUIPMENT_SLOTS,
   selectSquireItemSetForActiveSet,
@@ -230,7 +232,7 @@ function inferUnavailableEquipmentHint(notesText: string | undefined): string {
     return "This d2core build variant did not include squireGear 6-slot equipment.";
   }
   if (low.includes("poe.ninja")) {
-    return "poe.ninja PoB2 export does not include Knight Squire's 6-slot equipment.";
+    return "poe.ninja public PoB2 export omits Knight Squire's [Squire] ItemSet (character JSON is internal/Cloudflare-gated); import via PoB2 XML/pobb.in with a [Squire] ItemSet or d2core with squireGear.";
   }
   return "No [Squire] ItemSet was found in this build; the import source may not export Knight Squire's 6-slot equipment (d2core builds with squireGear or PoB2 XML with a [Squire] ItemSet populate all 6 slots).";
 }
@@ -449,36 +451,23 @@ export function buildSquireAuditFindings(squire: SquireSummary): readonly Diagno
       message: w.message,
     });
   }
+  out.push({
+    severity: "advisory",
+    category: "squire_player_dps_guardrail",
+    message: SQUIRE_ANTI_PRUNING_ADVISORY,
+  });
   return out;
 }
 
 export function itemsPayloadHasSquireSet(itemsPayload: Readonly<Record<string, unknown>>): boolean {
-  if (readRecordArray(itemsPayload, "squireItemSets").length > 0) {
-    return true;
-  }
-  return readRecordArray(itemsPayload, "itemSets").some((s) =>
-    isSquireItemSetTitle(readStringOr(s, "title")),
-  );
+  return hasSquireSignalInPayloads({
+    squireItemSets: readRecordArray(itemsPayload, "squireItemSets"),
+    itemSets: readRecordArray(itemsPayload, "itemSets"),
+  });
 }
 
 export function skillGroupsContainSquire(
   groups: ReadonlyArray<Readonly<Record<string, unknown>>>,
 ): boolean {
-  for (const grp of groups) {
-    const rawGems = readRecordArray(grp, "gems");
-    const gems = rawGems.length > 0 ? rawGems : readRecordArray(grp, "gemList");
-    for (const g of gems) {
-      if (
-        isSquireSkillGemIdentity({
-          skillId: readOptionalString(g, "skillId"),
-          gemId: readOptionalString(g, "gemId"),
-          nameSpec: readOptionalString(g, "nameSpec"),
-          name: readOptionalString(g, "name"),
-        })
-      ) {
-        return true;
-      }
-    }
-  }
-  return false;
+  return hasSquireSignalInPayloads({ skillGroups: groups });
 }

@@ -7,6 +7,7 @@ import {
   prioritizeIntakeWarnings,
 } from "@pob4agents/analyzer";
 import { type BridgeTransport, ok, xmlToShareCode } from "@pob4agents/core";
+import { SQUIRE_ANTI_PRUNING_ADVISORY } from "@pob4agents/game-data";
 import { DIAGNOSE_INCLUDE_SECTIONS } from "@pob4agents/schema";
 import { mergePreResolvedLoadResult } from "../src/cli/commands/builds/build_io.js";
 import {
@@ -19,7 +20,7 @@ const WEGAME_SQUIRE_WARNING =
   "WeGame API 不导出骑士侍从 6 槽装备，仅还原「召唤侍从」技能组 (CN WeGame API does not export Knight Squire's 6-slot equipment; only the Summon Squire skill group was imported).";
 
 const POE_NINJA_SQUIRE_WARNING =
-  "poe.ninja PoB2 export does not include Knight Squire's 6-slot equipment; inspect Squire gear on the character page or import from d2core/PoB2 XML with a [Squire] ItemSet.";
+  "poe.ninja PoB2 export does not include Knight Squire's 6-slot equipment (character JSON is internal/Cloudflare-gated); import via PoB2 XML/pobb.in with a [Squire] ItemSet or d2core with squireGear.";
 
 const RED_TEXT_GATE_WARNING =
   "[RED-TEXT-GATE] 3 core red-text lines unconfirmed (gateKey=abcd12345678; see pob2 audit)";
@@ -283,6 +284,12 @@ describe("load --intake Knight Squire 6-slot warning retention", () => {
       `[squire-6slot-missing] ${WEGAME_SQUIRE_WARNING}`,
       "daemon intake must retain full bilingual Squire warning without tail truncation when within budget",
     );
+    assert.ok(
+      daemonWarns.some(
+        (w) => w.startsWith("[squire-guardrail]") && w.includes(SQUIRE_ANTI_PRUNING_ADVISORY),
+      ),
+      `Expected pinned [squire-guardrail] advisory in heavy daemon intake warnings, got: ${JSON.stringify(daemonWarns)}`,
+    );
 
     // 2. Cold-start CLI path: CLI pre-resolves WeGame URL, daemon runs intake on share code only,
     //    then CLI runs mergePreResolvedLoadResult + enforceCliIntakeByteBudget.
@@ -335,6 +342,12 @@ describe("load --intake Knight Squire 6-slot warning retention", () => {
       cliWarns[cliSquireIdx],
       `[squire-6slot-missing] ${WEGAME_SQUIRE_WARNING}`,
       "CLI intake under 5500B/6000B budget must preserve full Squire warning without tail truncation",
+    );
+    assert.ok(
+      cliWarns.some(
+        (w) => w.startsWith("[squire-guardrail]") && w.includes(SQUIRE_ANTI_PRUNING_ADVISORY),
+      ),
+      `Expected pinned [squire-guardrail] advisory to survive CLI intake budget trim, got: ${JSON.stringify(cliWarns)}`,
     );
 
     // 3. Long d2core variantName before "squireGear 6-slot equipment" still stays pinned across truncation.
@@ -406,6 +419,10 @@ describe("load --intake Knight Squire 6-slot warning retention", () => {
     assert.ok(
       daemonExtremeWarns.some((w) => w.startsWith("[squire-6slot-missing]")),
       `Expected [squire-6slot-missing] to survive daemon extreme degradation, got: ${JSON.stringify(daemonExtremeWarns)}`,
+    );
+    assert.ok(
+      daemonExtremeWarns.some((w) => w.startsWith("[squire-guardrail]")),
+      `Expected [squire-guardrail] to survive daemon extreme degradation, got: ${JSON.stringify(daemonExtremeWarns)}`,
     );
 
     // 2. CLI extreme budget path (raw un-prefixed boundary warning fed directly to enforceCliIntakeByteBudget

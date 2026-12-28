@@ -12,8 +12,10 @@ import {
   xmlToShareCode,
 } from "@pob4agents/core";
 import {
+  hasSquireBuildSignal,
   resolveLocalizedPoe2ClassName,
   resolvePoe2ClassLocale,
+  SQUIRE_ANTI_PRUNING_ADVISORY,
   validateBuildXml,
 } from "@pob4agents/game-data";
 import {
@@ -170,6 +172,7 @@ export interface CompareBuildsResult extends VersionStampMeta {
   readonly configNormalization?: CompareConfigNormalizationReport | undefined;
   readonly slotAttribution?: CompareSlotAttributionReport | undefined;
   readonly prereqDiff: ComparePrereqDiffReport;
+  readonly warnings?: readonly string[] | undefined;
 }
 
 export interface DiffBuildsOptions {
@@ -324,6 +327,29 @@ function buildCompareSideSummary(
   };
 }
 
+function resolveCompareTreeCatalog(
+  options: CompareBuildsOptions,
+  effEngineDir: string | undefined,
+  mainXml: string,
+  refXml: string,
+): ReadonlyMap<number, TreeNodeMeta> | null {
+  if (options.catalog !== undefined) return options.catalog;
+  if (effEngineDir === undefined) return null;
+  const tv =
+    parseActiveTreeSpecFromXml(mainXml).treeVersion ??
+    parseActiveTreeSpecFromXml(refXml).treeVersion ??
+    undefined;
+  return loadTreeNodeCatalog(effEngineDir, tv);
+}
+
+function buildCompareSquireWarnings(mainXml: string, refXml: string): readonly string[] {
+  const mainHas = hasSquireBuildSignal(mainXml);
+  const refHas = hasSquireBuildSignal(refXml);
+  if (!mainHas && !refHas) return [];
+  const scope = mainHas && refHas ? "main & ref" : mainHas ? "main" : "ref";
+  return [`[${scope}] ${SQUIRE_ANTI_PRUNING_ADVISORY}`];
+}
+
 export async function compareBuilds(
   mainWorkerOrTransport: AnalyzerWorker | BridgeTransport,
   options: CompareBuildsOptions,
@@ -427,17 +453,7 @@ export async function compareBuilds(
   const refLevel = readInteger(refDigest.buildInfo, "level", 1);
   const effEngineDir = options.engineDir ?? mainWorker.engineDir;
 
-  const resolvedCatalog =
-    options.catalog !== undefined
-      ? options.catalog
-      : effEngineDir !== undefined
-        ? loadTreeNodeCatalog(
-            effEngineDir,
-            parseActiveTreeSpecFromXml(mainXml).treeVersion ??
-              parseActiveTreeSpecFromXml(refXml).treeVersion ??
-              undefined,
-          )
-        : null;
+  const resolvedCatalog = resolveCompareTreeCatalog(options, effEngineDir, mainXml, refXml);
 
   const treeDiff = computeTreeDiff(mainXml, refXml, {
     engineDir: effEngineDir,
@@ -480,6 +496,7 @@ export async function compareBuilds(
   });
 
   const classLocale = resolvePoe2ClassLocale(mainWorker.getLocale?.());
+  const warnings = buildCompareSquireWarnings(mainXml, refXml);
 
   return attachVersionStamp(
     {
@@ -516,6 +533,7 @@ export async function compareBuilds(
       ...(configNormalization !== undefined ? { configNormalization } : {}),
       ...(slotAttribution !== undefined ? { slotAttribution } : {}),
       prereqDiff,
+      ...(warnings.length > 0 ? { warnings } : {}),
     },
     workerStampOptions(mainWorker, mainDigest.buildInfo),
   );
