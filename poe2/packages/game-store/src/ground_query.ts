@@ -16,10 +16,16 @@ import {
 import type { HallucinationWarning, Poe2ReferenceEntry } from "@pob4agents/schema";
 import { loadAffinityCatalogFromDir } from "./affinity_catalog.js";
 import {
+  clampReferenceLimit,
+  mergeGroundReferenceEntries,
+  mergeGroundWarnings,
+} from "./ground_match_helpers.js";
+import {
   detectInstalledEnginePatch,
   detectNativeEngineDataPatch,
   resolveCardRiskPatch,
 } from "./ground_verify.js";
+import { runGroundZhTwFallback } from "./ground_zh_tw_fallback.js";
 import { type GameDataStore, type GameDataStoreOptions, getGameDataStore } from "./store.js";
 
 export {
@@ -33,14 +39,6 @@ export const MAX_GROUND_BATCH_QUERIES = 10 as const;
 const DEFAULT_GROUND_BATCH_MAX_CARDS = 30 as const;
 const DEFAULT_GROUND_BATCH_MAX_COOKBOOK = 20 as const;
 const DEFAULT_GROUND_BATCH_MAX_REFERENCE = 20 as const;
-const MAX_GROUND_REFERENCE_LIMIT = 20 as const;
-
-function clampReferenceLimit(raw: number | undefined): number {
-  if (raw === undefined || !Number.isFinite(raw)) {
-    return 5;
-  }
-  return Math.min(Math.max(1, Math.trunc(raw)), MAX_GROUND_REFERENCE_LIMIT);
-}
 
 export interface EnrichedFactCard extends FactCard {
   readonly risk10: Ground10RiskMeta | null;
@@ -323,79 +321,100 @@ function runGroundQueryWithPatchContext(
 ): GroundLookupResult {
   const t0 = performance.now();
   const index = store.getFactCardIndex();
-  const base = queryFactCards(index, query, {
-    category: options.category,
-    limit: options.limit,
-    patch: options.patch,
-  });
-  const cards: EnrichedFactCard[] = base.cards.map((card) => {
-    const cardRiskPatch = resolveCardRiskPatch({
-      card,
-      activeEnginePatch: patchCtx.activeEnginePatch,
-      nativeEngineDataPatch: patchCtx.nativeEngineDataPatch,
-      explicitEnginePatch: patchCtx.explicitEnginePatch,
-    });
-    const risk10 = getGround10RiskMeta(card.slug, {
-      patchVerified: card.patchVerified,
-      activeEnginePatch: cardRiskPatch ?? undefined,
-      hook: options.riskHook,
-    });
-    return {
-      ...card,
-      risk10,
-      ...(risk10?.status === "needs_review_1_0" ? { reviewBadge: "[待复核]" as const } : {}),
-    };
-  });
   const cookbookBundle = store.getCookbookBundle();
-  const cookbookEntries = queryCookbookEntries(cookbookBundle, query, {
-    category: options.category,
-    limit: options.limit,
-    activeEnginePatch: patchCtx.activeEnginePatch,
-  });
   const referenceIndex = store.getReferenceIndex();
   const refLimit = clampReferenceLimit(options.referenceLimit ?? options.limit);
-  const baseReferenceEntries = queryReferenceEntries(referenceIndex, query, {
-    category: options.category,
-    limit: refLimit,
-  });
-  let affinityRefs: readonly Poe2ReferenceEntry[] = [];
-  try {
-    const affinityCatalog = loadAffinityCatalogFromDir(store.dataDir);
-    affinityRefs = queryAffinityReferenceEntries(affinityCatalog, query, {
+
+  const runRaw = (q: string) => {
+    const rawBase = queryFactCards(index, q, {
+      category: options.category,
+      limit: options.limit,
+      patch: options.patch,
+    });
+    const rawCards: EnrichedFactCard[] = rawBase.cards.map((card) => {
+      const cardRiskPatch = resolveCardRiskPatch({
+        card,
+        activeEnginePatch: patchCtx.activeEnginePatch,
+        nativeEngineDataPatch: patchCtx.nativeEngineDataPatch,
+        explicitEnginePatch: patchCtx.explicitEnginePatch,
+      });
+      const risk10 = getGround10RiskMeta(card.slug, {
+        patchVerified: card.patchVerified,
+        activeEnginePatch: cardRiskPatch ?? undefined,
+        hook: options.riskHook,
+      });
+      return {
+        ...card,
+        risk10,
+        ...(risk10?.status === "needs_review_1_0" ? { reviewBadge: "[待复核]" as const } : {}),
+      };
+    });
+    const rawCookbook = queryCookbookEntries(cookbookBundle, q, {
+      category: options.category,
+      limit: options.limit,
+      activeEnginePatch: patchCtx.activeEnginePatch,
+    });
+    const baseRefs = queryReferenceEntries(referenceIndex, q, {
       category: options.category,
       limit: refLimit,
     });
-  } catch {
-    affinityRefs = [];
-  }
-  const referenceEntries: Poe2ReferenceEntry[] = [];
-  const seenRefSlugs = new Set<string>();
-  for (const entry of [...baseReferenceEntries, ...affinityRefs]) {
-    const slugKey = entry.slug.toLowerCase();
-    if (!seenRefSlugs.has(slugKey) && referenceEntries.length < refLimit) {
-      seenRefSlugs.add(slugKey);
-      referenceEntries.push(entry);
+    let affRefs: readonly Poe2ReferenceEntry[] = [];
+    try {
+      const affinityCatalog = loadAffinityCatalogFromDir(store.dataDir);
+      affRefs = queryAffinityReferenceEntries(affinityCatalog, q, {
+        category: options.category,
+        limit: refLimit,
+      });
+    } catch {
+      affRefs = [];
     }
-  }
+    return {
+      base: rawBase,
+      cards: rawCards,
+      cookbookEntries: rawCookbook,
+      referenceEntries: mergeGroundReferenceEntries(baseRefs, affRefs, refLimit),
+      warnings: rawBase.warnings,
+      relatedCandidates: rawBase.relatedCandidates,
+    };
+  };
+
+  const direct = runRaw(query);
+  const fallback =
+    direct.cards.length === 0 &&
+    direct.cookbookEntries.length === 0 &&
+    direct.referenceEntries.length === 0
+      ? runGroundZhTwFallback(
+          query,
+          store,
+          { cardLimit: Math.max(1, options.limit ?? 5), refLimit },
+          runRaw,
+        )
+      : null;
+  const finalCards = fallback?.cards ?? direct.cards;
+  const finalCookbook = fallback?.cookbookEntries ?? direct.cookbookEntries;
+  const finalRefs = fallback?.referenceEntries ?? direct.referenceEntries;
+  const finalRelated = fallback?.relatedCandidates ?? direct.relatedCandidates;
+
   const elapsedMs = Math.round((performance.now() - t0) * 1000) / 1000;
   return {
     ok: true,
     game: "poe2",
-    patch: base.patch,
+    patch: direct.base.patch,
     activeEnginePatch: patchCtx.activeEnginePatch,
-    query: base.query,
-    normalizedQuery: base.normalizedQuery,
+    query: direct.base.query,
+    normalizedQuery: direct.base.normalizedQuery,
     elapsedMs,
-    count: cards.length,
-    cards,
-    ...(base.relatedCandidates !== undefined && base.relatedCandidates.length > 0
-      ? { relatedCandidates: base.relatedCandidates }
+    count: finalCards.length,
+    cards: finalCards,
+    ...(finalRelated !== undefined && finalRelated.length > 0
+      ? { relatedCandidates: finalRelated }
       : {}),
-    cookbookCount: cookbookEntries.length,
-    cookbookEntries,
-    referenceCount: referenceEntries.length,
-    referenceEntries,
-    warnings: base.warnings,
+    cookbookCount: finalCookbook.length,
+    cookbookEntries: finalCookbook,
+    referenceCount: finalRefs.length,
+    referenceEntries: finalRefs,
+    warnings:
+      fallback === null ? direct.warnings : mergeGroundWarnings(direct.warnings, fallback.warnings),
   };
 }
 
