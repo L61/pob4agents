@@ -270,6 +270,8 @@ pob2 setup --global   # 流放之路 2
 
 ### 社区贡献者（按时间倒序）
 
+- [**@crazydb911**](https://github.com/crazydb911)：修复 `item inspect` 对 PoB2 `Crafted: true` 标头、`{prefix}`/`{suffix}` 标签与未掷骰范围词缀的解析。
+- [**@lifan-builds**](https://github.com/lifan-builds)：修复 Trade2 结构化词缀实测数值读取与本地重排打分。
 - [**@liuzhanhao-923**](https://github.com/liuzhanhao-923)：蓝焰护腕与元素解放异常回放实验模块及实机录像验证。
 - [**@sdwjh**](https://github.com/sdwjh)：`--max-output-bytes` 输出上限、国服市集 `sort` 修复与 Skill 反臆测护栏。
 - [**@wow121**](https://github.com/wow121)：GGG 限流响应头合并修复。

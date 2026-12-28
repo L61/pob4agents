@@ -282,6 +282,8 @@ Huge thanks to everyone who contributed PRs, in-game mechanics verification, and
 
 ### Community Contributors (Most Recent First)
 
+- [**@crazydb911**](https://github.com/crazydb911): Fixed `item inspect` parsing for PoB2 `Crafted: true` headers, `{prefix}`/`{suffix}` tags, and unrolled modifier ranges.
+- [**@lifan-builds**](https://github.com/lifan-builds): Fixed Trade2 structured modifier rolled-value extraction and local reranking scoring.
 - [**@liuzhanhao-923**](https://github.com/liuzhanhao-923): Blueflame Bracers & Elemental Discharge ailment-replay experimental module and in-game frame verification.
 - [**@sdwjh**](https://github.com/sdwjh): `--max-output-bytes` output guardrail, CN Trade2 `sort` fix, and Skill anti-guesswork guardrails.
 - [**@wow121**](https://github.com/wow121): GGG rate-limit response header merging fix.

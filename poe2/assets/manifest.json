@@ -260,8 +260,8 @@
     },
     {
       "file": "data/CHANGELOG.md",
-      "bytes": 162100,
-      "sha256": "1d001bca538b881d406540e79f0bb871cf07b077957d7c45cadcbfbcccb72805"
+      "bytes": 174939,
+      "sha256": "72b6dcd44d709b4373548d37665b2828087b0b7e5321cb981304644eb9090082"
     },
     {
       "file": "data/craft_jackpot_whitelist.json",
@@ -295,8 +295,8 @@
     },
     {
       "file": "data/mechanics_facts.json",
-      "bytes": 148816,
-      "sha256": "aa2e44db71e2fe17e053d84b6ba8cf93dfd00e2812203da77a365618eaa0b51b"
+      "bytes": 149078,
+      "sha256": "b811f66b6ed9de5971209cbc26e61cffe9aebc6682aa622ea3226965691f2fcb"
     },
     {
       "file": "data/modsview_weights.json.gz",
