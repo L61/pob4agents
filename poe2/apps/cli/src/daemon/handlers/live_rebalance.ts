@@ -476,7 +476,7 @@ async function executeLiveFixGapsTransaction(
       }
       const afterCode = await tx.commit();
       settled = true;
-      worker.slotHistory?.recordCommit(tx.beforeCode, afterCode.length > 0 ? afterCode : null);
+      worker.slotHistory?.recordCommit(tx.beforeCode, afterCode);
       return {
         report,
         afterVerified,

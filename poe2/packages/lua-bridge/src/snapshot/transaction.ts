@@ -383,20 +383,26 @@ export class BuildTransaction {
   async commit(): Promise<string> {
     // Export while the snapshot is still held: if the engine cannot export the edited
     // build, the edit is undone instead of left in the engine behind the slot's record.
-    let exported: Readonly<Record<string, unknown>>;
+    let afterCode: string;
     try {
-      exported = await this.worker.call("export_code", {});
+      const exported = await this.worker.call("export_code", {});
+      afterCode = readOptionalString(exported, "code")?.trim() ?? "";
+      if (!afterCode) {
+        throw new AppError(
+          "POE2-BRIDGE-ERROR",
+          "BridgeError",
+          "export_code returned empty code while committing the edited build.",
+          { exitCode: EXIT_CODES.ENGINE_UNAVAILABLE },
+        );
+      }
     } catch (error) {
       await this.rollback().catch(() => null);
       throw error;
     }
     await this.release();
     this.committed = true;
-    const afterCode = readOptionalString(exported, "code") ?? "";
-    if (afterCode.length > 0) {
-      this.worker.lastGoodCode = afterCode;
-      this.worker.hasLoadedBuild = true;
-    }
+    this.worker.lastGoodCode = afterCode;
+    this.worker.hasLoadedBuild = true;
     return afterCode;
   }
 
