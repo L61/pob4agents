@@ -9,6 +9,7 @@ import {
   readNumberOr,
   readStringOr,
 } from "@pob4agents/core";
+import { SetIdSchema } from "@pob4agents/schema";
 import { callDaemon } from "../../../daemon/index.js";
 import { parseIntFlag, parseSubFlags, resolveTargetSlot } from "../../args.js";
 import { emitCommandOutput } from "../../output.js";
@@ -18,36 +19,16 @@ function parseSetIdFlag(raw: string | undefined, flagName: string): number | str
   if (raw === undefined) {
     return undefined;
   }
-  const trimmed = raw.trim();
-  if (trimmed.length === 0 || trimmed.length > 64 || /[\r\n]/.test(trimmed)) {
+  const parsed = SetIdSchema.safeParse(raw);
+  if (!parsed.success) {
     throw new AppError(
       "POE2-INVALID-ARGS",
       "InvalidArgs",
-      `Option '${flagName}' expects a valid set ID (got '${echoArg(raw)}').`,
+      `Option '${flagName}' expects a positive safe integer or a set name of up to 64 characters (got '${echoArg(raw)}').`,
       { exitCode: EXIT_CODES.INVALID_ARGS },
     );
   }
-  if (/^-?\d+(?:\.\d+)?$/.test(trimmed)) {
-    if (!/^[1-9]\d*$/.test(trimmed)) {
-      throw new AppError(
-        "POE2-INVALID-ARGS",
-        "InvalidArgs",
-        `Option '${flagName}' expects a positive integer or non-numeric set ID (got '${echoArg(raw)}').`,
-        { exitCode: EXIT_CODES.INVALID_ARGS },
-      );
-    }
-    const parsed = Number(trimmed);
-    if (!Number.isSafeInteger(parsed) || String(parsed) !== trimmed) {
-      throw new AppError(
-        "POE2-INVALID-ARGS",
-        "InvalidArgs",
-        `Option '${flagName}' exceeds safe integer range (got '${echoArg(raw)}').`,
-        { exitCode: EXIT_CODES.INVALID_ARGS },
-      );
-    }
-    return parsed;
-  }
-  return trimmed;
+  return parsed.data;
 }
 
 function formatSetListLine(label: string, rawList: unknown): string {

@@ -163,6 +163,7 @@ export {
 export {
   DAEMON_RPC_PARAMS,
   type DaemonRpcAction,
+  type DaemonRpcOutput,
   type DaemonRpcParams,
   DIAGNOSE_INCLUDE_SECTIONS,
   type DiagnoseIncludeSection,
@@ -170,6 +171,8 @@ export {
   isDaemonRpcAction,
   MAX_BRIDGE_RPC_TIMEOUT_MS,
   MIN_BRIDGE_RPC_TIMEOUT_MS,
+  parseDaemonRpcParams,
+  SetIdSchema,
 } from "./daemon_rpc.js";
 export {
   type CraftL10nDoc,

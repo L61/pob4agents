@@ -4,7 +4,6 @@ import {
   AppError,
   CrossGameError,
   EXIT_CODES,
-  echoArg,
   GAME_ID,
   isTruthyEnv,
   POB2_ENV_KEYS,
@@ -18,7 +17,7 @@ import {
   resolveEngineRoot,
 } from "@pob4agents/lua-bridge";
 import { DEFAULT_MAX_IDLE_WORKER_RSS_BYTES, readProcessRssBytes } from "@pob4agents/platform";
-import { DAEMON_RPC_PARAMS, type DaemonRpcAction, isDaemonRpcAction } from "@pob4agents/schema";
+import type { DaemonRpcAction, DaemonRpcOutput, DaemonRpcParams } from "@pob4agents/schema";
 import type { HttpFetcher } from "@pob4agents/updater";
 import { resolveEffectiveAssetsDir } from "../assets/ssot_assets.js";
 import { getActiveLang } from "../locale/locale_cfg.js";
@@ -26,6 +25,7 @@ import { registerAnalysisRpcHandlers } from "./handlers/analysis.js";
 import { handleBridgeRpc, registerEngineRpcHandlers } from "./handlers/engine.js";
 import { registerExtremeRpcHandler } from "./handlers/extreme.js";
 import { registerRebalanceRuneRpcHandlers } from "./handlers/rebalance_rune.js";
+import { DaemonRpcRegistry } from "./rpc_registry.js";
 import {
   removeDaemonStateIfOwned,
   resolveDaemonIdleSec,
@@ -45,19 +45,6 @@ import type {
   DaemonRpcHost,
   DaemonSlotRecord,
 } from "./types.js";
-
-/** Actions `dispatch` answers itself; every other action has a registered handler. */
-const BUILT_IN_ACTIONS: ReadonlySet<DaemonRpcAction> = new Set<DaemonRpcAction>([
-  "ping",
-  "status",
-  "stop",
-  "load",
-  "slot_load",
-  "undo",
-  "slot_undo",
-  "redo",
-  "slot_redo",
-]);
 
 function resolveMaxLiveSlots(
   override: number | undefined,
@@ -92,7 +79,7 @@ export class DaemonManager implements DaemonRpcHost {
   private readonly platform: NodeJS.Platform;
   private readonly updateEngineDir: string;
   private readonly slots = new Map<string, DaemonSlotRecord>();
-  private readonly customHandlers = new Map<DaemonRpcAction, DaemonRpcHandler>();
+  private readonly rpc = new DaemonRpcRegistry();
   private readonly bridgePool: BridgePool | null;
   private readonly prewarmTasks = new Map<string, Promise<void>>();
   private readonly warmMainWorker: boolean;
@@ -171,32 +158,42 @@ export class DaemonManager implements DaemonRpcHost {
       this.bridgePool = null;
     }
 
+    this.registerRpcHandler("ping", () => ({
+      ok: true,
+      game: GAME_ID,
+      pong: true,
+      pid: process.pid,
+    }));
+    this.registerRpcHandler("status", () => this.buildStatusPayload());
+    this.registerRpcHandler("stop", () => {
+      setImmediate(() => {
+        void this.shutdownAll();
+      });
+      return { ok: true, game: GAME_ID, stopped: true, pid: process.pid };
+    });
+    for (const name of ["load", "slot_load"] as const) {
+      this.registerRpcHandler(name, (params) => executeDaemonSlotLoad(this, params));
+    }
+    for (const direction of ["undo", "redo"] as const) {
+      for (const name of [direction, `slot_${direction}`] as const) {
+        this.registerRpcHandler(name, (params) =>
+          executeDaemonSlotUndoRedo(this, direction, params),
+        );
+      }
+    }
     registerEngineRpcHandlers(this);
     registerAnalysisRpcHandlers(this);
     registerExtremeRpcHandler(this);
     registerRebalanceRuneRpcHandlers(this);
-    // The action table promises a handler for each action; fail at start, not on first use.
-    const unhandled = Object.keys(DAEMON_RPC_PARAMS).filter(
-      (action) => !isDaemonRpcAction(action) || !this.handles(action),
-    );
-    if (unhandled.length > 0) {
-      throw new Error(`Daemon RPC actions without a handler: ${unhandled.join(", ")}.`);
-    }
-  }
-
-  private handles(action: DaemonRpcAction): boolean {
-    return BUILT_IN_ACTIONS.has(action) || this.customHandlers.has(action);
+    this.rpc.assertComplete();
   }
 
   setShutdownHook(hook: () => Promise<void> | void): void {
     this.onShutdownCallback = hook;
   }
 
-  /**
-   * Extensibility hook for Stage 2B (`market` / `analyzer` RPC handlers).
-   */
-  registerRpcHandler(action: DaemonRpcAction, handler: DaemonRpcHandler): void {
-    this.customHandlers.set(action, handler);
+  registerRpcHandler<A extends DaemonRpcAction>(action: A, handler: DaemonRpcHandler<A>): void {
+    this.rpc.registerRpcHandler(action, handler);
   }
 
   getUpdateEngineDir(): string {
@@ -270,11 +267,11 @@ export class DaemonManager implements DaemonRpcHost {
     return rec ?? this.ensureSlotRecord(slotName);
   }
 
-  loadIntoSlot(params: Readonly<Record<string, unknown>>): Promise<Record<string, unknown>> {
-    return this.handleLoad(params);
+  loadIntoSlot(params: DaemonRpcParams<"load">): Promise<Record<string, unknown>> {
+    return this.dispatch("load", params);
   }
 
-  runBridgeRpc(params: Readonly<Record<string, unknown>>): Promise<Record<string, unknown>> {
+  runBridgeRpc(params: DaemonRpcOutput<"bridge_rpc">): Promise<Record<string, unknown>> {
     return handleBridgeRpc(this, params);
   }
 
@@ -398,72 +395,12 @@ export class DaemonManager implements DaemonRpcHost {
     };
   }
 
-  private handleLoad(params: Readonly<Record<string, unknown>>): Promise<Record<string, unknown>> {
-    return executeDaemonSlotLoad(this, params);
-  }
-
-  private handleUndoOrRedo(
-    direction: "undo" | "redo",
-    params: Readonly<Record<string, unknown>>,
-  ): Promise<Record<string, unknown>> {
-    return executeDaemonSlotUndoRedo(this, direction, params);
-  }
-
   async dispatch(
     action: string,
     params: Readonly<Record<string, unknown>>,
   ): Promise<Record<string, unknown>> {
     this.touch();
-    if (!isDaemonRpcAction(action)) {
-      throw new AppError(
-        "POE2-INVALID-ARGS",
-        "InvalidArgs",
-        `Unknown daemon RPC action: '${echoArg(action)}'.`,
-        { exitCode: EXIT_CODES.INVALID_ARGS },
-      );
-    }
-    const checked = DAEMON_RPC_PARAMS[action].safeParse(params);
-    if (!checked.success) {
-      const issue = checked.error.issues[0];
-      const where =
-        issue === undefined || issue.path.length === 0 ? "" : `${issue.path.join(".")}: `;
-      throw new AppError(
-        "POE2-INVALID-ARGS",
-        "InvalidArgs",
-        `Invalid params for daemon RPC action '${action}': ${where}${issue?.message ?? "invalid"}.`,
-        { exitCode: EXIT_CODES.INVALID_ARGS },
-      );
-    }
-    const custom = this.customHandlers.get(action);
-    if (custom !== undefined) {
-      return custom(params);
-    }
-
-    switch (action) {
-      case "ping":
-        return { ok: true, game: GAME_ID, pong: true, pid: process.pid };
-      case "status":
-        return this.buildStatusPayload();
-      case "stop": {
-        const pid = process.pid;
-        setImmediate(() => {
-          void this.shutdownAll();
-        });
-        return { ok: true, game: GAME_ID, stopped: true, pid };
-      }
-      case "load":
-      case "slot_load":
-        return this.handleLoad(params);
-      case "undo":
-      case "slot_undo":
-        return this.handleUndoOrRedo("undo", params);
-      case "redo":
-      case "slot_redo":
-        return this.handleUndoOrRedo("redo", params);
-      default:
-        // In the table but not registered: a wiring fault, not the caller's.
-        throw new Error(`Daemon RPC action '${action}' has no handler.`);
-    }
+    return this.rpc.dispatch(action, params);
   }
 
   async shutdownAll(): Promise<void> {

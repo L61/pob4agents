@@ -2,9 +2,9 @@
 /**
  * The daemon RPC actions and the params each accepts: the one list both the
  * client (compile-time types) and the daemon (validation before a handler
- * runs) use. Handlers still receive the raw params, so a key a schema does not
- * name passes through unread, as before; a named key of the wrong type is
- * refused. `null` counts as absent, as the handlers' readers treat it.
+ * runs) use. Ordinary actions accept extra keys but expose only the parsed
+ * output to handlers. Explicit records and what_if preserve extension data.
+ * Nullable options count as absent.
  */
 import { z } from "zod";
 import {
@@ -30,29 +30,24 @@ const bool = z.boolean().nullish();
 const NUMERIC_ID_TEXT_RE = /^-?\d+(?:\.\d+)?$/;
 const POSITIVE_INT_TEXT_RE = /^[1-9]\d*$/;
 
-function isValidRpcSetIdString(raw: string): boolean {
-  const trimmed = raw.trim();
-  if (trimmed.length === 0) {
-    return false;
-  }
-  if (NUMERIC_ID_TEXT_RE.test(trimmed)) {
-    if (!POSITIVE_INT_TEXT_RE.test(trimmed)) {
-      return false;
-    }
-    const parsed = Number(trimmed);
-    return Number.isSafeInteger(parsed) && String(parsed) === trimmed;
-  }
-  return true;
-}
-
-const idVal = z
-  .union([
-    z.number().int().positive(),
-    z.string().refine(isValidRpcSetIdString, {
-      message: "Set ID must be a positive safe integer or a non-empty identifier.",
+/** CLI flags and RPC payloads resolve numeric ids and named sets identically. */
+export const SetIdSchema = z.union([
+  z.number().int().positive(),
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .refine((value) => !/[\r\n]/.test(value))
+    .transform((value, ctx) => {
+      if (!NUMERIC_ID_TEXT_RE.test(value)) return value;
+      const id = Number(value);
+      if (POSITIVE_INT_TEXT_RE.test(value) && Number.isSafeInteger(id)) return id;
+      ctx.addIssue({ code: "custom", message: "Numeric set IDs must be positive safe integers." });
+      return z.NEVER;
     }),
-  ])
-  .nullish();
+]);
+const idVal = SetIdSchema.nullish();
 const record = z.record(z.string(), z.unknown()).nullish();
 const configOverrides = z
   .record(z.string(), z.union([z.boolean(), z.number().finite(), z.string()]))
@@ -79,6 +74,7 @@ const LoadParams = z.object({
   builds_dir: str,
   proxy: str,
   offline: bool,
+  strict: bool,
   force: bool,
   intake: bool,
   overcap: num,
@@ -113,6 +109,17 @@ const CraftCandidate = z.object({
   ilvl: num,
   estimatedDpsGainPct: num,
   estimatedEhpGainPct: num,
+});
+
+const ItemSearchParams = z.object({
+  ...target,
+  slot: str,
+  stat: str,
+  search: str,
+  top: num,
+  eval_sanctified: bool,
+  include_raw: bool,
+  max_scan: num,
 });
 
 export const DAEMON_RPC_PARAMS = {
@@ -297,22 +304,8 @@ export const DAEMON_RPC_PARAMS = {
     red_text_ack: str,
     autonomous: bool,
   }),
-  uniques: z.object({
-    ...target,
-    slot: str,
-    stat: str,
-    top: num,
-    eval_sanctified: bool,
-    max_scan: num,
-  }),
-  item_db: z.object({
-    ...target,
-    slot: str,
-    stat: str,
-    top: num,
-    eval_sanctified: bool,
-    max_scan: num,
-  }),
+  uniques: ItemSearchParams,
+  item_db: ItemSearchParams,
 
   rune_rank: z.object({
     ...target,
@@ -396,6 +389,17 @@ export type DaemonRpcAction = keyof typeof DAEMON_RPC_PARAMS;
 
 /** What a client may send for `action`. */
 export type DaemonRpcParams<A extends DaemonRpcAction> = z.input<(typeof DAEMON_RPC_PARAMS)[A]>;
+
+/** The typed, parsed value passed to the handler registered for this action. */
+export type DaemonRpcOutput<A extends DaemonRpcAction> = z.output<(typeof DAEMON_RPC_PARAMS)[A]>;
+
+export function parseDaemonRpcParams<A extends DaemonRpcAction>(
+  action: A,
+  params: unknown,
+): z.ZodSafeParseResult<DaemonRpcOutput<A>>;
+export function parseDaemonRpcParams(action: DaemonRpcAction, params: unknown) {
+  return DAEMON_RPC_PARAMS[action].safeParse(params);
+}
 
 export function isDaemonRpcAction(name: string): name is DaemonRpcAction {
   return Object.hasOwn(DAEMON_RPC_PARAMS, name);

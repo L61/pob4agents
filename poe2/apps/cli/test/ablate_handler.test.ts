@@ -14,32 +14,18 @@ import type { CliCommandContext, CliCommandRegistry } from "../src/cli/types.js"
 import { registerAblateHandler } from "../src/daemon/handlers/ablate.js";
 import { registerItemEvalHandlers } from "../src/daemon/handlers/item_eval.js";
 
-type Handler = (params: Readonly<Record<string, unknown>>) => Promise<Record<string, unknown>>;
-
-function fakeHost(): {
-  handlers: Map<string, Handler>;
-  host: { registerRpcHandler: (a: string, h: Handler) => void };
-} {
-  const handlers = new Map<string, Handler>();
-  return {
-    handlers,
-    host: {
-      registerRpcHandler: (action: string, handler: Handler) => {
-        handlers.set(action, handler);
-      },
-    },
-  };
-}
+import { DaemonRpcRegistry } from "../src/daemon/rpc_registry.js";
 
 describe("ablate daemon handler", () => {
   it("registers exactly one ablate action", () => {
-    const { handlers, host } = fakeHost();
+    const host = new DaemonRpcRegistry();
     registerAblateHandler(host, async () => ({}));
-    assert.deepEqual([...handlers.keys()], ["ablate"]);
+    assert.deepEqual(host.registeredActions(), ["ablate"]);
+    assert.throws(() => host.assertComplete(), /without a handler: ping, status, stop/);
   });
 
   it("passes the red-text ack and autonomous flag to the gated runner", async () => {
-    const { handlers, host } = fakeHost();
+    const host = new DaemonRpcRegistry();
     const seen: Array<{
       readonly ack?: string | undefined;
       readonly autonomous?: boolean | undefined;
@@ -49,52 +35,50 @@ describe("ablate daemon handler", () => {
       // The gated runner owns the engine call, so the handler only supplies it.
       return { gated: true, ranOnWorker: typeof run === "function" };
     });
-    const handler = handlers.get("ablate");
-    assert.ok(handler);
-    const out = await handler({ target: "main", red_text_ack: "gate-1", kind: "node" });
+    const out = await host.dispatch("ablate", {
+      target: "main",
+      red_text_ack: "gate-1",
+      kind: "node",
+    });
     assert.deepEqual(seen, [{ ack: "gate-1", autonomous: false }]);
     assert.deepEqual(out, { gated: true, ranOnWorker: true });
   });
 
   it("defaults kind and metric, and rejects anything else before running", async () => {
-    const { handlers, host } = fakeHost();
+    const host = new DaemonRpcRegistry();
     let ran = 0;
     registerAblateHandler(host, async () => {
       ran += 1;
       return {};
     });
-    const handler = handlers.get("ablate");
-    assert.ok(handler);
 
     await assert.rejects(
-      handler({ kind: "weapon" }),
+      host.dispatch("ablate", { kind: "weapon" }),
       (err: unknown) => err instanceof AppError && err.code === "POE2-INVALID-ARGS",
     );
     await assert.rejects(
-      handler({ metric: "speed" }),
+      host.dispatch("ablate", { metric: "speed" }),
       (err: unknown) => err instanceof AppError && err.code === "POE2-INVALID-ARGS",
     );
     assert.equal(ran, 0);
-    await handler({});
+    await host.dispatch("ablate", {});
     assert.equal(ran, 1);
   });
 
   it("hands the analyzer a worker run callback", async () => {
-    const { handlers, host } = fakeHost();
+    const host = new DaemonRpcRegistry();
     let sawRunCallback = false;
     registerAblateHandler(host, async (_target, _ack, run) => {
       // The real runner owns the engine call; here we only prove it is supplied.
       sawRunCallback = typeof run === "function";
       return {};
     });
-    const handler = handlers.get("ablate");
-    assert.ok(handler);
-    await handler({ kind: "gem", metric: "ehp", dry_run: true });
+    await host.dispatch("ablate", { kind: "gem", metric: "ehp", dry_run: true });
     assert.equal(sawRunCallback, true);
   });
 
   it("populates real red-text blindspotNote via ablate daemon handler without caller-supplied unsupportedMods", async () => {
-    const { handlers, host } = fakeHost();
+    const host = new DaemonRpcRegistry();
     const mockWorker: AnalyzerWorker = createTransportWorkerAdapter({
       start: async () => ok(undefined),
       request: async (req) => {
@@ -155,9 +139,7 @@ describe("ablate daemon handler", () => {
     };
 
     registerAblateHandler(host, async (_target, _ack, run) => run(capsWorker));
-    const handler = handlers.get("ablate");
-    assert.ok(handler);
-    const out = await handler({ kind: "node", metric: "dps" });
+    const out = await host.dispatch("ablate", { kind: "node", metric: "dps" });
     assert.ok(Array.isArray(out.ranked));
     const zeroRow = out.ranked.find((r) => isRecord(r) && r.id === "node:54321");
     assert.ok(isRecord(zeroRow));
@@ -168,7 +150,7 @@ describe("ablate daemon handler", () => {
   });
 
   it("wires real loadCraftEngine into item_ablate daemon handler for plain item_raw and renders sacrifice markdown", async () => {
-    const { handlers, host } = fakeHost();
+    const host = new DaemonRpcRegistry();
     const assets = locatePoe2Assets();
     const plainPobRaw = [
       "Rarity: RARE",
@@ -219,9 +201,7 @@ describe("ablate daemon handler", () => {
     registerItemEvalHandlers(host, async (_target, run) => run(mockWorker), {
       assetsDir: assets.assetsRoot,
     });
-    const handler = handlers.get("item_ablate");
-    assert.ok(handler);
-    const out = await handler({ slot: "Ring 1" });
+    const out = await host.dispatch("item_ablate", { slot: "Ring 1" });
     assert.equal(out.ok, true);
     assert.ok(isRecord(out.sacrificeAnalysis));
     const sideRisk = out.sacrificeAnalysis.sideRisk;

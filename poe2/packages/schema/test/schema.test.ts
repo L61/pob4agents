@@ -913,7 +913,7 @@ describe("@pob4agents/schema", () => {
     );
 
     // Daemon protocol version reflects sets / switch_set / skills_supports RPC additions.
-    assert.equal(DAEMON_PROTOCOL_VERSION, 5);
+    assert.equal(DAEMON_PROTOCOL_VERSION, 6);
     assert.equal(DAEMON_RPC_PARAMS.sets.safeParse({ target: "main" }).success, true);
     assert.equal(
       DAEMON_RPC_PARAMS.switch_set.safeParse({ item_set_id: 2, spec_id: 1, config_set_id: "boss" })
@@ -930,6 +930,8 @@ describe("@pob4agents/schema", () => {
       { item_set_id: 1.5 },
       { item_set_id: "1.5" },
       { item_set_id: "9007199254740993" },
+      { skill_set_id: "a\nb" },
+      { config_set_id: "a".repeat(65) },
     ]) {
       assert.equal(
         DAEMON_RPC_PARAMS.switch_set.safeParse(invalid).success,

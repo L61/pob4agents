@@ -24,10 +24,14 @@ export function readStringOr(obj: Fields, key: string, fallback = ""): string {
   return typeof val === "string" ? val : fallback;
 }
 
+/** Preserve the original text of a non-blank field, including significant whitespace. */
+export function nonBlankString(value: string | null | undefined): string | undefined {
+  return value?.trim() ? value : undefined;
+}
+
 /** `obj[key]` (untrimmed) if it is a string with non-whitespace content. */
 export function readNonBlankString(obj: Fields, key: string): string | undefined {
-  const val = obj[key];
-  return typeof val === "string" && val.trim().length > 0 ? val : undefined;
+  return nonBlankString(readOptionalString(obj, key));
 }
 
 /** `obj[key]` if it is a finite number. */

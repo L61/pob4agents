@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+
 import {
   enforceSlotRedTextGate,
   ensureCodeAndXml,
@@ -13,18 +14,10 @@ import {
   stampRedTextGateDecision,
   stripWeaponSetFromBuildXml,
 } from "@pob4agents/analyzer";
-import {
-  AppError,
-  EXIT_CODES,
-  GAME_ID,
-  readNonBlankString,
-  readOptionalBoolean,
-  readOptionalNumber,
-  xmlToShareCode,
-} from "@pob4agents/core";
+import { AppError, EXIT_CODES, GAME_ID, nonBlankString, xmlToShareCode } from "@pob4agents/core";
 import { validateBuildXml } from "@pob4agents/game-data";
 import { cleanPointsRecord, normalizeSlotName, pushUndoEntry } from "@pob4agents/lua-bridge";
-import type { RedTextGateSummary } from "@pob4agents/schema";
+import type { DaemonRpcOutput, RedTextGateSummary } from "@pob4agents/schema";
 import type { DaemonRpcHost } from "../types.js";
 import { requireBridgePool } from "./engine.js";
 import { slotHistoryEntry, wrapBridgeClientAsAnalyzerWorker } from "./worker_bridge.js";
@@ -37,15 +30,15 @@ const DEGRADED_FALLBACK_RED_TEXT_GATE: RedTextGateSummary = {
 
 export async function handleTreeWeaponSetClearRpc(
   host: DaemonRpcHost,
-  params: Readonly<Record<string, unknown>>,
+  params: Readonly<DaemonRpcOutput<"tree_optimize">>,
 ): Promise<Record<string, unknown>> {
-  const target = normalizeSlotName(readNonBlankString(params, "target"));
-  const rawWsNum = readOptionalNumber(params, "weaponSet");
+  const target = normalizeSlotName(nonBlankString(params.target));
+  const rawWsNum = params.weaponSet ?? undefined;
   const rawWsStr = rawWsNum !== undefined ? String(Math.trunc(rawWsNum)) : "";
   const weaponSet = parseWeaponSetIndex(rawWsStr, "weaponSet");
-  const apply = readOptionalBoolean(params, "apply") === true;
-  const ack = readNonBlankString(params, "red_text_ack");
-  const autonomous = readOptionalBoolean(params, "autonomous") === true;
+  const apply = params.apply === true;
+  const ack = nonBlankString(params.red_text_ack);
+  const autonomous = params.autonomous === true;
 
   const rec = host.requireLoadedSlot(target);
   const pool = requireBridgePool(host);

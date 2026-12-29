@@ -333,9 +333,42 @@ describe("daemon slot history", () => {
         manager.dispatch(`x${"y".repeat(100)}`, {}),
         invalid(/^Unknown daemon RPC action: '<101-char argument>'\.$/),
       );
-      // A key the table does not name still reaches the handler unread, as before.
+      // Extra top-level fields on ordinary actions remain accepted and inert.
       const pong = await manager.dispatch("ping", { extra: 1 });
       assert.equal(pong.pong, true);
+      manager.registerRpcHandler("switch_set", (params) => ({ ...params }));
+      assert.deepEqual(
+        await manager.dispatch("switch_set", {
+          target: "main",
+          item_set_id: " 2 ",
+          skill_set_id: " boss ",
+          config_set_id: null,
+          extra: 1,
+        }),
+        { target: "main", item_set_id: 2, skill_set_id: "boss", config_set_id: null },
+      );
+      for (const action of ["load", "slot_load"] as const) {
+        manager.registerRpcHandler(action, (params) => ({ ...params }));
+        await assert.rejects(manager.dispatch(action, { strict: 1 }), invalid(/strict:/));
+        assert.deepEqual(await manager.dispatch(action, { strict: true }), { strict: true });
+      }
+      for (const action of ["uniques", "item_db"] as const) {
+        manager.registerRpcHandler(action, (params) => ({ ...params }));
+        const filters = { search: "Quartz", include_raw: true };
+        assert.deepEqual(await manager.dispatch(action, filters), filters);
+        await assert.rejects(manager.dispatch(action, { search: 2 }), invalid(/search:/));
+        await assert.rejects(
+          manager.dispatch(action, { include_raw: "yes" }),
+          invalid(/include_raw:/),
+        );
+      }
+      // Only explicit extension payloads retain arbitrary keys.
+      manager.registerRpcHandler("what_if", (params) => ({ ...params }));
+      const spec = { apply: false, stat: "Life", custom_change: { delta: 1 } };
+      assert.deepEqual(await manager.dispatch("what_if", spec), spec);
+      manager.registerRpcHandler("bridge_rpc", (params) => ({ ...params }));
+      const bridge = { method: "get_stats", params: { stat: "Life" } };
+      assert.deepEqual(await manager.dispatch("bridge_rpc", { ...bridge, extra: 1 }), bridge);
     } finally {
       await manager.dispatch("stop", {}).catch(() => undefined);
       fs.rmSync(runtimeDir, { recursive: true, force: true });

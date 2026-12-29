@@ -9,9 +9,8 @@ import { isValidEngineDir, locatePoe2Assets } from "@pob4agents/lua-bridge";
 import { startDaemonServer } from "@pob4agents/pob2-cli";
 import { formatSkillsSupportsMarkdown } from "../src/cli/commands/builds/skills_supports.js";
 import { registerSkillsSupportsHandler } from "../src/daemon/handlers/skills_supports.js";
+import { DaemonRpcRegistry } from "../src/daemon/rpc_registry.js";
 import { captureCli } from "./support/cli.js";
-
-type Handler = (params: Readonly<Record<string, unknown>>) => Promise<Record<string, unknown>>;
 
 const LIVE_WARRIOR_BUILD_XML = [
   '<?xml version="1.0" encoding="UTF-8"?>',
@@ -41,21 +40,6 @@ const LIVE_WARRIOR_BUILD_XML = [
   "</PathOfBuilding2>",
 ].join("\n");
 
-function fakeHost(): {
-  handlers: Map<string, Handler>;
-  host: { registerRpcHandler: (a: string, h: Handler) => void };
-} {
-  const handlers = new Map<string, Handler>();
-  return {
-    handlers,
-    host: {
-      registerRpcHandler: (action: string, handler: Handler) => {
-        handlers.set(action, handler);
-      },
-    },
-  };
-}
-
 function parseJsonObj(raw: string): Record<string, unknown> {
   const parsed: unknown = JSON.parse(raw);
   assert.ok(isRecord(parsed), `Expected JSON object, got: ${raw.slice(0, 200)}`);
@@ -80,7 +64,7 @@ function resolveLiveEngineDir(): string {
 
 describe("skills supports daemon handler, CLI validation, and backward compatibility", () => {
   it("registers skills_supports behind runGated, forwards red_text_ack, and rejects invalid/blank args before touching worker", async () => {
-    const { handlers, host } = fakeHost();
+    const host = new DaemonRpcRegistry();
     const seenAcks: Array<string | undefined> = [];
     let workerCalls = 0;
 
@@ -90,9 +74,7 @@ describe("skills supports daemon handler, CLI validation, and backward compatibi
       return { gated: true, hasRunner: typeof run === "function" };
     });
 
-    assert.deepEqual([...handlers.keys()], ["skills_supports"]);
-    const handler = handlers.get("skills_supports");
-    assert.ok(handler);
+    assert.deepEqual(host.registeredActions(), ["skills_supports"]);
 
     // Invalid / mutually exclusive / blank params fail before invoking runGated
     for (const badParams of [
@@ -104,13 +86,17 @@ describe("skills supports daemon handler, CLI validation, and backward compatibi
       { family: "" },
     ]) {
       await assert.rejects(
-        handler(badParams),
+        host.dispatch("skills_supports", badParams),
         (err: unknown) => err instanceof AppError && err.code === "POE2-INVALID-ARGS",
       );
     }
     assert.equal(workerCalls, 0);
 
-    const out = await handler({ target: "main", red_text_ack: "gate-580", rank: "ehp" });
+    const out = await host.dispatch("skills_supports", {
+      target: "main",
+      red_text_ack: "gate-580",
+      rank: "ehp",
+    });
     assert.deepEqual(seenAcks, ["gate-580"]);
     assert.deepEqual(out, { gated: true, hasRunner: true });
     assert.equal(workerCalls, 1);

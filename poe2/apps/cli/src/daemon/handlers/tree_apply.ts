@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+
 import {
   applyTreeSpecsToBuildXml,
   computeTreeDisconnectedFixup,
@@ -17,28 +18,19 @@ import {
   stampRedTextGateDecision,
 } from "@pob4agents/analyzer";
 import { buildTreeDisconnectedWsContext, extractActiveSpecNodeIds } from "@pob4agents/build-import";
-import {
-  AppError,
-  EXIT_CODES,
-  GAME_ID,
-  readNonBlankString,
-  readOptionalBoolean,
-  readOptionalNumber,
-  xmlToShareCode,
-} from "@pob4agents/core";
+import { AppError, EXIT_CODES, GAME_ID, nonBlankString, xmlToShareCode } from "@pob4agents/core";
 import { normalizeAscendancyIdentity, validateBuildXml } from "@pob4agents/game-data";
 import { cleanPointsRecord, normalizeSlotName, pushUndoEntry } from "@pob4agents/lua-bridge";
+import type { DaemonRpcOutput } from "@pob4agents/schema";
 import {
   MASTER_AT_ARMS_MAX_WEAPON_SET_POINTS,
   MAX_WEAPON_SET_POINTS,
   type RedTextGateSummary,
   type TreeApplySpecEntry,
-  TreeApplySpecEntrySchema,
 } from "@pob4agents/schema";
 import { validateTreeRoute } from "@pob4agents/solvers";
 import type { DaemonRpcHost } from "../types.js";
 import { requireBridgePool } from "./engine.js";
-import { readNumList } from "./tree_prune_live.js";
 import { slotHistoryEntry, wrapBridgeClientAsAnalyzerWorker } from "./worker_bridge.js";
 
 const DEGRADED_FALLBACK_RED_TEXT_GATE: RedTextGateSummary = {
@@ -47,25 +39,12 @@ const DEGRADED_FALLBACK_RED_TEXT_GATE: RedTextGateSummary = {
   gateKey: null,
 };
 
-function parseSpecsFromRpcParams(params: Readonly<Record<string, unknown>>): TreeApplySpecEntry[] {
-  if (Array.isArray(params.specs) && params.specs.length > 0) {
-    const specs: TreeApplySpecEntry[] = [];
-    for (const item of params.specs) {
-      const checked = TreeApplySpecEntrySchema.safeParse(item);
-      if (!checked.success) {
-        throw new AppError(
-          "POE2-INVALID-ARGS",
-          "InvalidArgs",
-          `Invalid tree_apply spec entry: ${checked.error.issues[0]?.message ?? "schema mismatch"}.`,
-          { exitCode: EXIT_CODES.INVALID_ARGS },
-        );
-      }
-      specs.push(checked.data);
-    }
-    return specs;
-  }
+function parseSpecsFromRpcParams(
+  params: Readonly<DaemonRpcOutput<"tree_apply">>,
+): TreeApplySpecEntry[] {
+  if (params.specs?.length) return [...params.specs];
 
-  const shared = readNumList(params, "shared");
+  const shared = params.shared ?? [];
   if (shared.length === 0) {
     throw new AppError(
       "POE2-INVALID-ARGS",
@@ -74,13 +53,13 @@ function parseSpecsFromRpcParams(params: Readonly<Record<string, unknown>>): Tre
       { exitCode: EXIT_CODES.INVALID_ARGS },
     );
   }
-  const ws1 = readNumList(params, "ws1");
-  const ws2 = readNumList(params, "ws2");
-  const ws3 = readNumList(params, "ws3");
-  const specTitle = readNonBlankString(params, "specTitle");
-  const classId = readOptionalNumber(params, "classId");
-  const ascendClassId = readOptionalNumber(params, "ascendClassId");
-  const ascendancyInternalId = readNonBlankString(params, "ascendancyInternalId");
+  const ws1 = params.ws1 ?? [];
+  const ws2 = params.ws2 ?? [];
+  const ws3 = params.ws3 ?? [];
+  const specTitle = nonBlankString(params.specTitle);
+  const classId = params.classId ?? undefined;
+  const ascendClassId = params.ascendClassId ?? undefined;
+  const ascendancyInternalId = nonBlankString(params.ascendancyInternalId);
   return [
     {
       ...(specTitle !== undefined ? { title: specTitle } : {}),
@@ -234,19 +213,19 @@ function validateSpecsBeforeApply(params: {
 
 export async function handleTreeApplyRpc(
   host: DaemonRpcHost,
-  params: Readonly<Record<string, unknown>>,
+  params: Readonly<DaemonRpcOutput<"tree_apply">>,
 ): Promise<Record<string, unknown>> {
-  const target = normalizeSlotName(readNonBlankString(params, "target"));
+  const target = normalizeSlotName(nonBlankString(params.target));
   const specs = parseSpecsFromRpcParams(params);
-  const specIndex = readOptionalNumber(params, "specIndex");
-  const createSpec = readOptionalBoolean(params, "createSpec") === true;
-  const activeSpec = readOptionalNumber(params, "activeSpec");
-  const explicitWsCap = readOptionalNumber(params, "wsCap");
-  const useEngineTree = readOptionalBoolean(params, "useEngineTree") === true;
-  const apply = readOptionalBoolean(params, "apply") === true;
-  const force = readOptionalBoolean(params, "force") === true;
-  const ack = readNonBlankString(params, "red_text_ack");
-  const autonomous = readOptionalBoolean(params, "autonomous") === true;
+  const specIndex = params.specIndex ?? undefined;
+  const createSpec = params.createSpec === true;
+  const activeSpec = params.activeSpec ?? undefined;
+  const explicitWsCap = params.wsCap ?? undefined;
+  const useEngineTree = params.useEngineTree === true;
+  const apply = params.apply === true;
+  const force = params.force === true;
+  const ack = nonBlankString(params.red_text_ack);
+  const autonomous = params.autonomous === true;
 
   const rec = host.requireLoadedSlot(target);
   const pool = requireBridgePool(host);
