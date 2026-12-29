@@ -10,13 +10,14 @@ import {
   runExtremePipeline,
 } from "@pob4agents/analyzer";
 import { isRecord, readStringOr, shareCodeToXml, xmlToShareCode } from "@pob4agents/core";
+import { scanXmlOpenTags } from "@pob4agents/game-data";
 import { locatePoe2Assets } from "@pob4agents/lua-bridge";
 import { ExtremeOutputSchema } from "@pob4agents/schema";
 import { sha256Hex } from "../src/extreme/p0_hygiene.js";
 
 const CALIBRATION_BASE_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <PathOfBuilding2>
-  <Build level="94" className="Warrior" ascendClassName="Titan" mainSocketGroup="2"/>
+  <Build level="94" className="Warrior" ascendClassName="Titan" title="Act 1 -> Endgame" mainSocketGroup="2"/>
   <Tree activeSpec="1">
     <Spec treeVersion="1_0" classId="6" ascendClassId="1" nodes="100,200"/>
   </Tree>
@@ -448,8 +449,15 @@ describe("extreme base XML calibration alignment and boss-tier chaos remediation
 
       const baseDisk = fs.readFileSync(parsed.artifacts?.baseXmlPath ?? "", "utf8");
       const candDisk = fs.readFileSync(parsed.tiers[0]?.exportXmlPath ?? "", "utf8");
-      assert.ok(baseDisk.includes('mainSocketGroup="1"'), baseDisk);
-      assert.ok(candDisk.includes('mainSocketGroup="1"'), candDisk);
+      const expected = CALIBRATION_BASE_XML.replace('mainSocketGroup="2"', 'mainSocketGroup="1"');
+      const [expectedTag] = scanXmlOpenTags(expected, "Build");
+      assert.ok(expectedTag);
+      for (const xml of [baseDisk, candDisk]) {
+        assert.deepEqual(
+          scanXmlOpenTags(xml, "Build").map((tag) => tag.full),
+          [expectedTag.full],
+        );
+      }
 
       const md = formatExtremeMarkdownReport(parsed);
       assert.ok(md.includes("SkillGroup#2 (Shroud) -> SkillGroup#1 (Thunderous Impact)"), md);

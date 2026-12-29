@@ -119,6 +119,54 @@ describe("extreme 5-support cap, in-place replacement, trigger association, crit
     assert.equal(disabledAdd.xml, disabledSixthXml);
   });
 
+  it("edits the real Build attribute without changing quoted text, comments or sibling tags", () => {
+    const prefix = '<!-- <Build mainSocketGroup="8"/> --><BuildNotes/><![CDATA[<Build/>]]>';
+    for (const attrs of [
+      'title="Act 1 -> Endgame" mainSocketGroup="2"',
+      "title='Act 1 -> Endgame' mainSocketGroup='2'",
+      'title=\'mainSocketGroup="9"\' mainSocketGroup = "2"',
+    ]) {
+      const xml = `${prefix}<Build ${attrs}/>`;
+      const expected = xml.replace(/(mainSocketGroup\s*=\s*)["']2["']/, '$1"1"');
+      assert.equal(updateBuildMainSocketGroupXml(xml, 1), expected);
+    }
+    const xml = `${prefix}<Build title="A -> B"></Build>`;
+    assert.equal(
+      updateBuildMainSocketGroupXml(xml, 3),
+      `${prefix}<Build title="A -> B" mainSocketGroup="3"></Build>`,
+    );
+    assert.equal(updateBuildMainSocketGroupXml(prefix, 1), prefix);
+  });
+
+  it("keeps writes inside the selected set across quote styles and quoted tag delimiters", () => {
+    const inactive = '<SkillSet id="1"><Skill><Gem nameSpec="Fireball"/></Skill></SkillSet>';
+    const support = "<Gem label='A -> B' nameSpec = 'Arcane Tempo' skillId='SupportTempo'/>";
+    const next = { nameSpec: "Lightning Mastery", skillId: "SupportLightningMasteryPlayer" };
+    for (const quote of ["'", '"']) {
+      const start = `<Skills activeSkillSet = ${quote}2${quote}>${inactive}<SkillSet title='maps -> boss' id='2'>`;
+      const skill = '<Skill label="Arc -> maps"><Gem nameSpec="Arc"/>';
+      const end = "</Skill></SkillSet></Skills>";
+      const xml = start + skill + support + end;
+      const add = insertSupportGemIntoSkillGroupXml(xml, 1, next);
+      assert.equal(add.inserted, true);
+      assert.ok(add.xml.startsWith(start + skill + support));
+      assert.ok(add.xml.endsWith(end));
+      assert.equal(insertSupportGemIntoSkillGroupXml(add.xml, 1, next).inserted, false);
+      const swap = replaceSupportGemInSkillGroupXml(xml, 1, 2, next, "Arcane Tempo");
+      assert.equal(swap.replaced, true);
+      assert.ok(swap.xml.startsWith(`${start}${skill}<Gem `));
+      assert.equal(swap.xml.includes("Arcane Tempo"), false);
+      assert.ok(swap.xml.endsWith(end));
+    }
+    for (const xml of [
+      `<Skills activeSkillSet='2'>${inactive}</Skills>`,
+      `<Skills activeSkillSet='1'>${inactive}${inactive}</Skills>`,
+      `<Skills><SkillSet id="1"><Skill/><Skill><Gem nameSpec="Arc"/></Skill></SkillSet></Skills>`,
+    ]) {
+      assert.deepEqual(insertSupportGemIntoSkillGroupXml(xml, 1, next), { inserted: false, xml });
+    }
+  });
+
   it("scopes skill group insert and replace strictly to the active <SkillSet>", () => {
     const dualSkillSetXml = `<PathOfBuilding2>
   <Build level="92" mainSocketGroup="1"/>

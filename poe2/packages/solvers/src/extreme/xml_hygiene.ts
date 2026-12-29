@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { detectImmutableItemFlag } from "@pob4agents/game-data";
+import { detectImmutableItemFlag, scanXmlOpenTags, scanXmlTagBlocks } from "@pob4agents/game-data";
 import type { ExtremeCloneRemovalDelta, ExtremeInjectAllocateSpec } from "@pob4agents/schema";
 import { extractBlueflameConversionPctLinear, PRESERVED_RAW_TAG_CHECKS } from "./rules.js";
 import {
-  isXmlTagBoundary,
   readXmlAttrLinear,
+  scanGemTagsInSkillBody,
   scanSkillBlockSpansLinear,
 } from "./xml_skill_gems.js";
 
@@ -142,99 +142,29 @@ interface ParsedItemXmlBlock {
  * Pure linear O(n) opening-tag attribute scanner (zero regex backtracking).
  */
 export function scanOpeningTagAttrsLinear(xml: string, tagName: string): readonly string[] {
-  const results: string[] = [];
-  const low = xml.toLowerCase();
-  const needle = `<${tagName.toLowerCase()}`;
-  const needleLen = needle.length;
-  let cursor = 0;
-  while (cursor < low.length) {
-    const openIdx = low.indexOf(needle, cursor);
-    if (openIdx < 0) {
-      break;
-    }
-    if (!isXmlTagBoundary(low.charCodeAt(openIdx + needleLen))) {
-      cursor = openIdx + needleLen;
-      continue;
-    }
-    const gtIdx = xml.indexOf(">", openIdx + needleLen);
-    if (gtIdx < 0) {
-      break;
-    }
-    const rawEnd = xml.charCodeAt(gtIdx - 1) === 47 ? gtIdx - 1 : gtIdx;
-    results.push(xml.slice(openIdx + needleLen, rawEnd));
-    cursor = gtIdx + 1;
-  }
-  return results;
+  return scanXmlOpenTags(xml, tagName, { caseInsensitive: true }).map((tag) => tag.header);
 }
 
-/**
- * Pure linear O(n) `<Item ...>...</Item>` block scanner (zero regex backtracking).
- */
 function scanItemBlocksLinear(xml: string): readonly ParsedItemXmlBlock[] {
-  const blocks: ParsedItemXmlBlock[] = [];
-  const low = xml.toLowerCase();
-  const openNeedle = "<item";
-  const closeNeedle = "</item>";
-  let cursor = 0;
-  while (cursor < low.length) {
-    const openIdx = low.indexOf(openNeedle, cursor);
-    if (openIdx < 0) {
-      break;
-    }
-    if (!isXmlTagBoundary(low.charCodeAt(openIdx + openNeedle.length))) {
-      cursor = openIdx + openNeedle.length;
-      continue;
-    }
-    const gtIdx = xml.indexOf(">", openIdx + openNeedle.length);
-    if (gtIdx < 0) {
-      break;
-    }
-    if (xml.charCodeAt(gtIdx - 1) === 47) {
-      cursor = gtIdx + 1;
-      continue;
-    }
-    const closeIdx = low.indexOf(closeNeedle, gtIdx + 1);
-    if (closeIdx < 0) {
-      break;
-    }
-    const attrs = xml.slice(openIdx + openNeedle.length, gtIdx);
-    const end = closeIdx + closeNeedle.length;
-    blocks.push({
-      start: openIdx,
-      end,
-      openTag: xml.slice(openIdx, gtIdx + 1),
-      attrs,
-      body: xml.slice(gtIdx + 1, closeIdx),
-      closeTag: xml.slice(closeIdx, end),
-      id: readXmlAttrLinear(attrs, "id").trim(),
-    });
-    cursor = end;
-  }
-  return blocks;
+  return scanXmlTagBlocks(xml, "Item", { caseInsensitive: true })
+    .filter((block) => !block.selfClosing)
+    .map((block) => ({
+      start: block.start,
+      end: block.end,
+      openTag: block.openTag,
+      attrs: block.header,
+      body: block.inner,
+      closeTag: block.closeTag,
+      id: readXmlAttrLinear(block.header, "id").trim(),
+    }));
 }
 
 function extractGemSignatureLinear(body: string): string {
-  const names: string[] = [];
-  const low = body.toLowerCase();
-  let cursor = 0;
-  while (cursor < low.length) {
-    const idx = low.indexOf('namespec="', cursor);
-    if (idx < 0) {
-      break;
-    }
-    const valStart = idx + 'namespec="'.length;
-    const valEnd = body.indexOf('"', valStart);
-    if (valEnd < 0) {
-      break;
-    }
-    const nm = body.slice(valStart, valEnd).trim().toLowerCase();
-    if (nm.length > 0) {
-      names.push(nm);
-    }
-    cursor = valEnd + 1;
-  }
-  names.sort();
-  return names.join("|");
+  return scanGemTagsInSkillBody(body)
+    .map((gem) => gem.nameSpec.toLowerCase())
+    .filter(Boolean)
+    .sort()
+    .join("|");
 }
 
 function scanSkillBlocksLinear(xml: string): ParsedSkillXmlBlock[] {

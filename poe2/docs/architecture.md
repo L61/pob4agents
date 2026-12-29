@@ -45,6 +45,10 @@ pob2 <command>  (apps/cli/src/cli/index.ts: `_lua-host` dispatched before any pa
 - Only `lua-bridge` depends on or imports `koffi`. OS clipboard access lives only in `apps/cli/src/cli/clipboard.ts`.
 - Nothing depends on `tools/*`: `tools/arch-lint`, `tools/golden-parity` and `tools/sea-e2e` depend on no workspace package, and `tools/data-pipeline` may depend on L0 `@pob4agents/core`.
 
+### Build XML
+
+`game-data/src/guardrails/xml_tag_scan.ts` locates opening tags and balanced blocks with offsets into the original string. `xml_attributes.ts` reads attributes and edits a single opening tag. The extreme solver uses these offsets for main-group calibration and support changes. Explicitly selected skill sets must resolve unambiguously for an edit. Empty groups keep their positions. The caller owns the transaction around the edited XML.
+
 ## Engine and paths
 
 **Hosting** (`lua-bridge/src/engine_command.ts`, `buildEngineLaunchSpec`) picks one backend: `win-lua-host` (the CLI re-executes itself as `_lua-host`, which preloads the sibling CRT DLLs, binds 15 Lua C symbols of `PoE2/lua51.dll` through koffi and runs `headless_runner.lua`; `POB2_LUA51_DLL` overrides the DLL), `posix-pinned-luajit` (`POB2_LUAJIT`, else `<engine>/bin/luajit`, `<dirname(engine)>/bin/luajit`, or `<dirname(execPath)>/runtime/bin/luajit` shipped inside POSIX SEA bundles; never an arbitrary `luajit` on `PATH`), or `custom-cmd` (`POB2_ENGINE_CMD`, with `{engine_dir}`, `{game_dir}`, `{data_dir}`, `{bridge_lua}` and `{runner_lua}` filled in). The child gets `POB_GAME=poe2`, `POB2_READONLY_GAME_DIR=1`, its own user dir `<runtime>/pob2_user[_<slot>]` and the display language, and never a session cookie.

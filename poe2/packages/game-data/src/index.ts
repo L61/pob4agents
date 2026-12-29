@@ -167,6 +167,12 @@ export {
   type UniqueOnlyBaseInfo,
 } from "./guardrails/unique_only_bases.js";
 export {
+  parseXmlAttributes,
+  readXmlTagAttr,
+  removeTagAttribute,
+  setTagAttribute,
+} from "./guardrails/xml_attributes.js";
+export {
   ensurePoe2XmlSkeletonSections,
   type XmlSkeletonCompletionResult,
 } from "./guardrails/xml_skeleton.js";
