@@ -14,7 +14,9 @@ export function tierPattern(tier) {
 /** Inventory case declarations, never suite names, helper variables or engine paths. */
 export function caseCounts(source) {
   const counts = { unit: 0, engine: 0, "engine-data": 0, lua: 0 };
-  const calls = /^[ \t]*(?:it|test)\(\s*(?:["'`]\[(engine|engine-data|lua)\] )?/gm;
+  // Include modifiers even when every case in a file is skipped or pending.
+  const calls =
+    /^[ \t]*(?:await\s+)?(?:it|test)\s*(?:\.\s*(?:skip|todo|only)\s*)?\(\s*(?:["'`]\[(engine|engine-data|lua)\] )?/gm;
   for (const match of source.matchAll(calls)) counts[match[1] ?? "unit"] += 1;
   return counts;
 }

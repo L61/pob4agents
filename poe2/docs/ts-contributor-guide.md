@@ -267,7 +267,7 @@ pnpm -C poe2 --filter @pob4agents/golden-parity run parity:all
 
 ---
 
-在每个需要引擎的 `it` 标题开头标注上表中的前缀，保留前缀后的空格。同一文件可以包含多个类别。缺少环境时使用 `t.skip(reason)` 并返回，避免空跑被统计为通过。可用 `node scripts/run-live-engine-tests.mjs --tier engine --list` 查看清单。严格模式会核对选中数量，并拒绝跳过、取消和空结果。
+每条 `it` 或 `test` 声明单独起一行，在标题字面量开头标注对应的前缀，保留前缀后的空格。同一文件可以包含多个类别，带 `.skip`、`.todo` 和 `.only` 的声明也会计入清单。缺少环境时使用 `t.skip(reason)` 并返回，避免空跑被统计为通过。可用 `node scripts/run-live-engine-tests.mjs --tier engine --list` 查看清单。每个 `--include` 都必须匹配到所选类别中的用例。严格模式会核对数量，并拒绝跳过、待办、取消和空结果。
 
 ## 6. 硬门禁与代码质量红线
 

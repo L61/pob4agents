@@ -48,6 +48,7 @@ export function discoverLiveEngineTests(poe2Root = DEFAULT_POE2_ROOT, options = 
     (options.exclude ?? []).map((item) => item.trim().replaceAll("\\", "/")).filter(Boolean),
   );
   const includeSet = new Set((options.include ?? []).map((item) => item.replaceAll("\\", "/")));
+  const unmatched = new Set(includeSet);
   const discovered = [];
   for (const group of ["packages", "apps"]) {
     const groupDir = path.join(poe2Root, group);
@@ -75,9 +76,13 @@ export function discoverLiveEngineTests(poe2Root = DEFAULT_POE2_ROOT, options = 
         const names = [relTs, relJs, baseTs, baseJs];
         if (includeSet.size > 0 && !names.some((key) => includeSet.has(key))) continue;
         if (names.some((key) => excludeSet.has(key))) continue;
+        for (const name of names) unmatched.delete(name);
         discovered.push({ relTs, relJs, cases });
       }
     }
+  }
+  if (unmatched.size > 0) {
+    throw new Error(`No selected cases for --include: ${[...unmatched].join(", ")}`);
   }
   return discovered;
 }
@@ -161,13 +166,46 @@ function parseCliArgs(argv) {
   return opts;
 }
 
+function checkStrictSelection(root, env) {
+  // Run the production CLI on a tiny workspace. A file missed entirely by
+  // discovery cannot show up as skipped in the child process's TAP summary.
+  const runner = path.join(root, "scripts", "run-live-engine-tests.mjs");
+  fs.mkdirSync(path.dirname(runner));
+  for (const file of [
+    "scripts/run-unit-tests.mjs",
+    "scripts/run-live-engine-tests.mjs",
+    "test-home.mjs",
+  ]) {
+    fs.copyFileSync(path.join(DEFAULT_POE2_ROOT, file), path.join(root, file));
+  }
+  function run(...args) {
+    const command = [runner, "--tier", "engine", "--require-zero-skips", ...args];
+    return spawnSync(process.execPath, command, { encoding: "utf8", cwd: root, env });
+  }
+  const control = run("--include", "only.test.js");
+  assert.equal(control.status, 0, control.stderr || control.stdout);
+  assert.equal(passesLiveGate(control.status, parseTapSummary(control.stdout), 1), true);
+  const strict = run();
+  assert.equal(strict.status, 1, strict.stderr || strict.stdout);
+  const summary = parseTapSummary(strict.stdout);
+  assert.equal(summary.tests, 4);
+  assert.equal(summary.pass, 2);
+  assert.equal(summary.skipped, 1);
+  assert.equal(summary.todo, 1);
+  assert.match(strict.stderr, /Live engine gate failed/);
+  const missing = run("--include", "only.test.js", "--include", "missing.test.ts");
+  assert.equal(missing.status, 1, missing.stderr || missing.stdout);
+  assert.match(missing.stderr, /missing\.test\.ts/);
+}
+
 function checkTierIsolation() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-test-selection-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-test-selection-"));
+  const dir = path.join(root, "packages", "fixture");
   try {
     const header = [
       "// SPDX-License-Identifier: GPL-3.0-only",
       'import assert from "node:assert/strict";',
-      'import { it } from "node:test";',
+      'import { it, test } from "node:test";',
     ];
     const mixed = [
       ...header,
@@ -177,17 +215,20 @@ function checkTierIsolation() {
       'it("[lua] harness", () => assert.fail("wrong tier"));',
     ].join("\n");
     const only = [...header, 'it("[engine] another", () => {});'].join("\n");
-    fs.mkdirSync(path.join(dir, "test"));
+    fs.mkdirSync(path.join(dir, "test"), { recursive: true });
     fs.mkdirSync(path.join(dir, "dist/test"), { recursive: true });
     for (const [name, source] of [
       ["mixed", mixed],
       ["only", only],
+      ["skipped", [...header, 'it.skip("[engine] unavailable", () => {});'].join("\n")],
+      ["pending", [...header, 'test.todo(\n  "[engine] pending");'].join("\n")],
     ]) {
       fs.writeFileSync(path.join(dir, "test", `${name}.test.ts`), source);
       fs.writeFileSync(path.join(dir, "dist/test", `${name}.test.js`), source);
     }
     const env = { ...process.env, POB2_ENGINE_DIR: "selected" };
     delete env.POB4AGENTS2_TEST_ORIGINAL_ENV;
+    checkStrictSelection(root, env);
     const commands = [
       [path.join(__dirname, "run-unit-tests.mjs"), "--test-reporter=tap"],
       [
@@ -204,7 +245,7 @@ function checkTierIsolation() {
       assert.doesNotMatch(run.stdout, /^1\.\.0$/m);
     }
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(root, { recursive: true, force: true });
   }
 }
 
@@ -223,6 +264,17 @@ function runSelfTest() {
   assert.deepEqual(mixed, { unit: 1, engine: 1, "engine-data": 1, lua: 1 });
   assert.equal(liveCount(mixed), 3);
   assert.equal(liveCount(mixed, "engine"), 1);
+  assert.deepEqual(
+    caseCounts(
+      [
+        'test.skip("unit", () => {});',
+        'test.only("[engine] focused", () => {});',
+        'it . skip (\n  "[engine-data] missing", () => {});',
+        'it.todo("[lua] pending");',
+      ].join("\n"),
+    ),
+    mixed,
+  );
   assert.equal(new RegExp(tierPattern("engine")).test("[engine-data] catalog"), false);
   const all = discoverLiveEngineTests(DEFAULT_POE2_ROOT);
   assert.ok(
