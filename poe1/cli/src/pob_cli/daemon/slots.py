@@ -25,7 +25,7 @@ from ..updater import (
     resolve_engine_root,
     unrestored_swap,
 )
-from .read_cache import READ_CACHE_ACTIONS, SlotReadCache
+from .read_cache import READ_CACHE_ACTIONS, SlotReadCache, has_load_source
 from .rpc_dual import action_needs_ref_slot, same_slot_error
 from .rpc_handlers import dispatch_dual_slot_action, dispatch_game_data, dispatch_slot_action
 from .runtime import (
@@ -92,6 +92,8 @@ _REF_LOAD_KEYS = ("ref_source", "ref_xml_code", "compare_source", "compare_xml_c
 
 def _loads_build(action: str, params: dict[str, Any]) -> bool:
     """Whether the call re-imports the slot's build, so a failed rebuild of the stale one must not block it."""
+    if action in ("diagnose", "map_regex"):
+        return has_load_source(params)
     return action in ("load", "new_build", "undo", "redo") or any(
         params.get(k) for k in ("source", "xml_code", "char_name")
     )

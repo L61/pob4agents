@@ -10,7 +10,13 @@ from ..bridge_client import BridgeError, BridgeWorker
 from ..bridge_protocol import get_worker_caps
 from ..errors import CrossGameHallucinationError, DaemonRequestError
 from ..snapshot import history_of
-from .read_cache import compute_source_hash, has_load_source, import_fields, is_live_source
+from .read_cache import (
+    LOAD_PARAMETER_KEYS,
+    compute_source_hash,
+    has_load_source,
+    import_fields,
+    is_live_source,
+)
 from .rpc_dual import dispatch_dual_slot_action as dispatch_dual_slot_action
 from .rpc_mutate import MUTATE_ACTION_HANDLERS, norm_keep
 from .rpc_tree import (
@@ -69,22 +75,32 @@ def dispatch_game_data(manager: DaemonManager, params: dict[str, Any]) -> dict[s
     )
 
 
-def _h_load(m: DaemonManager, params: dict[str, Any], w: BridgeWorker) -> dict[str, Any]:
+def _load_slot_source(
+    manager: DaemonManager, params: dict[str, Any], worker: BridgeWorker, *, reuse: bool
+) -> tuple[str | None, dict[str, Any]]:
+    """Load and index the same selection for explicit loads and source-bearing reads."""
     from ..snapshot import load_build
 
-    try:
-        load_res = load_build(
-            w,
-            source=params.get("source"),
-            xml_code=params.get("xml_code"),
-            char_name=params.get("char_name"),
-            league=params.get("league"),
-            realm=params.get("realm"),
-            stage=params.get("stage"),
-            spec=params.get("spec"),
-            item_set=params.get("item_set"),
-            skill_set=params.get("skill_set"),
+    if reuse and not has_load_source(params):
+        return None, {}
+    slot = normalize_slot_name(params.get("target") or getattr(worker, "slot_name", None))
+    source_hash = compute_source_hash(params)
+    cache = getattr(manager, "_read_cache", None)
+    if reuse and cache is not None:
+        matched = cache.matching_slot_load(
+            slot, history_of(worker).rev, bool(getattr(worker, "last_good_code", None)), source_hash
         )
+        if matched is not None:
+            return source_hash, matched
+    loaded = load_build(worker, **{key: params.get(key) for key in LOAD_PARAMETER_KEYS})
+    if cache is not None:
+        cache.record_slot_load(slot, history_of(worker).rev, source_hash, loaded, live=is_live_source(params))
+    return source_hash, loaded
+
+
+def _h_load(m: DaemonManager, params: dict[str, Any], w: BridgeWorker) -> dict[str, Any]:
+    try:
+        src_hash, load_res = _load_slot_source(m, params, w, reuse=False)
     except CrossGameHallucinationError:
         raise
     except Exception as exc:
@@ -118,11 +134,6 @@ def _h_load(m: DaemonManager, params: dict[str, Any], w: BridgeWorker) -> dict[s
                 raise DaemonRequestError(f"{exc}{guidance}") from exc
             raise RuntimeError(f"{exc}{guidance}") from exc
         raise
-    src_hash = compute_source_hash(params)
-    slot_nm = normalize_slot_name(params.get("target") or getattr(w, "slot_name", None))
-    read_cache = getattr(m, "_read_cache", None)
-    if read_cache is not None:
-        read_cache.record_slot_load(slot_nm, history_of(w).rev, src_hash, load_res, live=is_live_source(params))
     if src_hash and isinstance(load_res, dict):
         load_res["sourceHash"] = src_hash
     return m._attach_warning_if_degraded(load_res)
@@ -175,42 +186,9 @@ def _h_audit(_m: DaemonManager, params: dict[str, Any], w: BridgeWorker) -> dict
 
 def _h_diagnose(m: DaemonManager, params: dict[str, Any], w: BridgeWorker) -> dict[str, Any]:
     from ..analyzer import diagnose_build
-    from ..snapshot import load_build
 
     slot_nm = normalize_slot_name(params.get("target") or getattr(w, "slot_name", None))
-    src = params.get("source")
-    xml_code = params.get("xml_code")
-    has_load_arg = has_load_source(params)
-    src_hash = compute_source_hash(params) if has_load_arg else None
-    read_cache = getattr(m, "_read_cache", None)
-    load_meta: dict[str, Any] = {}
-    if has_load_arg:
-        matched_meta = (
-            read_cache.matching_slot_load(
-                slot_nm, history_of(w).rev, bool(getattr(w, "last_good_code", None)), src_hash
-            )
-            if read_cache is not None
-            else None
-        )
-        if matched_meta is not None:
-            load_meta = matched_meta
-        else:
-            load_meta = load_build(
-                w,
-                source=src,
-                xml_code=xml_code,
-                char_name=params.get("char_name"),
-                league=params.get("league"),
-                realm=params.get("realm"),
-                stage=params.get("stage"),
-                spec=params.get("spec"),
-                item_set=params.get("item_set"),
-                skill_set=params.get("skill_set"),
-            )
-            if read_cache is not None:
-                read_cache.record_slot_load(
-                    slot_nm, history_of(w).rev, src_hash, load_meta, live=is_live_source(params)
-                )
+    src_hash, load_meta = _load_slot_source(m, params, w, reuse=True)
     top_val = int(params["top"]) if params.get("top") is not None else 5
     diag_res = diagnose_build(
         w,
@@ -414,33 +392,10 @@ def _h_compute_grad_build(_m: DaemonManager, params: dict[str, Any], w: BridgeWo
 def _h_map_regex(m: DaemonManager, params: dict[str, Any], w: BridgeWorker) -> dict[str, Any]:
     from ..locale_cfg import current_lang, normalize_lang
     from ..map_regex import build_map_regex_result, load_corpus, resolve_preset_ids
-    from ..snapshot import load_build
 
     slot_nm = normalize_slot_name(params.get("target") or getattr(w, "slot_name", None))
-    src = params.get("source")
-    xml_code = params.get("xml_code")
-    has_load_arg = has_load_source(params)
-    src_hash = compute_source_hash(params) if has_load_arg else None
-    read_cache = getattr(m, "_read_cache", None)
-    if has_load_arg:
-        matched = (
-            read_cache.matching_slot_load(slot_nm, history_of(w).rev, bool(getattr(w, "last_good_code", None)), src_hash)
-            if read_cache is not None
-            else None
-        )
-        if matched is None:
-            load_meta = load_build(
-                w,
-                source=src,
-                xml_code=xml_code,
-                char_name=params.get("char_name"),
-                league=params.get("league"),
-                realm=params.get("realm"),
-            )
-            if read_cache is not None:
-                read_cache.record_slot_load(slot_nm, history_of(w).rev, src_hash, load_meta, live=is_live_source(params))
-
-    if not getattr(w, "last_good_code", None) and not has_load_arg:
+    src_hash, _ = _load_slot_source(m, params, w, reuse=True)
+    if not getattr(w, "last_good_code", None) and not has_load_source(params):
         raise DaemonRequestError(
             f"No build loaded in '{slot_nm}' slot. Pass SOURCE, run `pob load <source>`, or use `--preset-only`."
         )

@@ -23,9 +23,9 @@ LOOP_GUARD_WARNING = (
 )
 
 _COMMON_SKIP_KEYS: frozenset[str] = frozenset({"target", "main_target", "skip_periodic_check"})
-_DIAGNOSE_LOAD_KEYS: frozenset[str] = frozenset(
-    {"source", "xml_code", "char_name", "league", "realm", "source_hash", "sourceHash"}
-)
+_SELECTION_KEYS = ("stage", "spec", "item_set", "skill_set")
+LOAD_PARAMETER_KEYS = ("source", "xml_code", "char_name", "league", "realm", *_SELECTION_KEYS)
+_READ_SOURCE_KEYS = frozenset((*LOAD_PARAMETER_KEYS, "source_hash", "sourceHash"))
 _IMPORT_FIELDS = ("importNotes", "translateWarnings", "character", "rawHashesCount", "rawHashesExCount")
 _COMPARE_SKIP_KEYS: frozenset[str] = frozenset(
     {"ref_target", "source", "xml_code", "ref_source", "ref_xml_code"}
@@ -51,7 +51,7 @@ LIVE_SOURCE_RELOAD_AFTER_SEC = 120.0
 
 
 def has_load_source(params: dict[str, Any]) -> bool:
-    return bool(params.get("source") or params.get("xml_code") or str(params.get("realm")).lower() == "cn")
+    return bool(params.get("source") or params.get("xml_code") or str(params.get("realm")).strip().lower() == "cn")
 
 
 def import_fields(meta: dict[str, Any]) -> dict[str, Any]:
@@ -117,7 +117,7 @@ def compute_source_hash(params: dict[str, Any]) -> str | None:
         return None
     stage_bits = [
         f"{k}={str(params.get(k)).strip()}"
-        for k in ("stage", "spec", "item_set", "skill_set")
+        for k in _SELECTION_KEYS
         if params.get(k) is not None and str(params.get(k)).strip()
     ]
     if stage_bits:
@@ -130,7 +130,7 @@ def _canonicalize_params(action: str, params: dict[str, Any], *, include_section
     for k, v in params.items():
         if k in _COMMON_SKIP_KEYS:
             continue
-        if action in ("diagnose", "map_regex") and k in _DIAGNOSE_LOAD_KEYS:
+        if action in ("diagnose", "map_regex") and k in _READ_SOURCE_KEYS:
             continue
         if action == "compare" and k in _COMPARE_SKIP_KEYS:
             continue

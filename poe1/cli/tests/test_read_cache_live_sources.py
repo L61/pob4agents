@@ -212,3 +212,39 @@ def test_cached_map_regex_source_hash_is_specific_to_request(tmp_path: Path) -> 
     assert plain is not None and "sourceHash" not in plain
     _, sourced = cache.check_slot_read("main", worker, "en", "map_regex", params)
     assert sourced is not None and sourced["sourceHash"] == src_hash and "importNotes" not in sourced
+
+
+def test_map_regex_and_diagnose_load_the_same_selected_build(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import pob_cli.map_regex as map_regex
+
+    (tmp_path / "eng" / "PoE1").mkdir(parents=True)
+    monkeypatch.setattr(daemon_mod, "BridgeWorker", _StubWorker)
+    monkeypatch.setattr(_StubWorker, "caps", {"mapRegexProbe": True}, raising=False)
+    monkeypatch.setattr(map_regex, "load_corpus", lambda *_args, **_kw: {})
+    monkeypatch.setattr(map_regex, "build_map_regex_result", lambda *_args, **_kw: {"ok": True})
+    mgr = daemon_mod.DaemonManager(
+        pob_dir=tmp_path / "eng", runtime_dir=tmp_path / "rt", offline=True, skip_update_check=True
+    )
+    loads = []
+
+    def load(worker: _StubWorker, **kwargs: Any) -> dict[str, Any]:
+        loads.append(kwargs)
+        selected = str(kwargs.get("skill_set") or "default")
+        history_of(worker).load_build(f"BUILD_{selected}", "source")
+        return {"importNotes": [selected]}
+
+    monkeypatch.setattr(snapshot_mod, "load_build", load)
+    monkeypatch.setattr(analyzer_mod, "diagnose_build", lambda worker, **_kw: {"build": worker.last_good_code})
+    source = {"source": "BUILD", "stage": "maps", "spec": "2", "item_set": "4", "skill_set": "3"}
+    first = mgr.dispatch("map_regex", source)
+    diagnosis = mgr.dispatch("diagnose", source)
+    assert diagnosis["build"] == "BUILD_3"
+    assert diagnosis["importNotes"] == ["3"]
+    assert diagnosis["sourceHash"] == first["sourceHash"]
+    assert len(loads) == 1 and source.items() <= loads[0].items()
+    changed = mgr.dispatch("map_regex", {**source, "skill_set": "1"})
+    assert changed["sourceHash"] != first["sourceHash"]
+    assert changed["rev"] == first["rev"] + 1 and len(loads) == 2
+    assert mgr.dispatch("diagnose", {})["build"] == "BUILD_1"
