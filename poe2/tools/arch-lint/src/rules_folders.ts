@@ -101,8 +101,8 @@ function topFolder(srcRelPath: string): string | null {
   return slash > 0 ? srcRelPath.slice(0, slash) : null;
 }
 
-/** Tarjan's algorithm; returns only components with more than one folder. */
-function stronglyConnected(graph: ReadonlyMap<string, ReadonlySet<string>>): string[][] {
+/** Tarjan's algorithm. Includes a one-vertex component only for a self-import. */
+export function stronglyConnected(graph: ReadonlyMap<string, ReadonlySet<string>>): string[][] {
   const index = new Map<string, number>();
   const low = new Map<string, number>();
   const stack: string[] = [];
@@ -133,7 +133,7 @@ function stronglyConnected(graph: ReadonlyMap<string, ReadonlySet<string>>): str
           component.push(w);
         }
       } while (w !== undefined && w !== v);
-      if (component.length > 1) {
+      if (component.length > 1 || graph.get(v)?.has(v)) {
         components.push(component);
       }
     }

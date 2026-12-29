@@ -288,6 +288,7 @@ pnpm -C poe2 --filter @pob4agents/golden-parity run parity:all
 | `skill-budget` | `poe2/skill/SKILL.md` 严控 `<= 6.5 KB`、`<= 160` 行、单行 `<= 220` 字符 | 详细参数与长案例下沉到 `poe2/skill/references/` |
 | `no-local-paths` | 禁止硬编码本机绝对路径（Windows 盘符或 `/Users/...`、`/home/...`） | 用环境变量、`path.resolve` 或 `os.tmpdir()` |
 | `env-injection` | `packages/*` 非测试代码禁止直接读取 `process.env`（含 `process["env"]`、`globalThis.process.env`、`const { env } = process`），仅允许作可注入 `env` 参数或选项的默认值 | 通过参数或选项注入 `env`，仅在默认值处写 `env = process.env` 或 `options.env ?? process.env` |
+| `file-cycles` | 检查 `src/` 中静态运行时导入、重导出和顶层 `require`，覆盖同目录文件、入口文件和自身引用 | 把公共定义放在下层模块，统一从入口导出。类型引用、动态 `import()` 和函数内的 `require` 不构成文件级循环 |
 | `folder-cycles` | 禁止同一工作区 `src/` 下顶层子目录之间通过相对路径导入形成循环依赖（`src/` 根目录文件与测试文件除外） | 保持 `src/` 顶层子目录单向依赖；公共逻辑下沉至底层目录或双方共同导入的独立目录 |
 | `env-namespace` | `poe2/assets/lua/**/*.lua` 桥接脚本禁止引用 PoE1 的 `POB_*` 环境变量名（字符串与长括号字面量全扫描，含注释） | 仅读取启动器注入的 `POB2_*` 环境变量（见 `packages/lua-bridge/src/engine_command.ts`） |
 | `test-preload` | 各工作区 `package.json` 中所有运行 `node --test`（含 `tsx --test`）的脚本必须预加载工作区根目录的 `test-home.mjs`，并拒绝无法静态解析的命令形式 | 写作 `node --import ../../test-home.mjs --test ...`（`node` 前仅允许 `NAME=value` 或裸 `cross-env`/`env`/`npx`/`pnpm exec\|dlx`） |

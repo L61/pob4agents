@@ -74,6 +74,7 @@ const FORBIDDEN_GLOBAL_THIS_PROPS: ReadonlySet<string> = new Set([
 const FORBIDDEN_TS_DIRECTIVE_RE = /@ts-(?:ignore|expect-error|nocheck)\b/;
 
 export interface ExtractedImport {
+  readonly eager: boolean;
   readonly specifier: string;
   readonly line: number;
 }
@@ -174,24 +175,40 @@ function stringArgument(node: Node | undefined): Node | null {
 
 function collectImports(program: Node): ExtractedImport[] {
   const imports: ExtractedImport[] = [];
-  const add = (literal: Node | null | undefined): void => {
+  const deferred = new WeakSet<Node>();
+  const add = (literal: Node | null | undefined, eager: boolean): void => {
     if (literal?.type === "StringLiteral") {
-      imports.push({ specifier: literal.value, line: startLine(literal) });
+      imports.push({ specifier: literal.value, line: startLine(literal), eager });
     }
   };
-  walk(program, ({ node }) => {
-    if (
-      node.type === "ImportDeclaration" ||
-      node.type === "ExportNamedDeclaration" ||
-      node.type === "ExportAllDeclaration" ||
-      node.type === "ImportExpression"
+  walk(program, ({ node, parent }) => {
+    if (parent && (FUNCTION_NODE_TYPES.has(parent.type) || deferred.has(parent))) {
+      deferred.add(node);
+    }
+    if (node.type === "ImportDeclaration") {
+      const value =
+        node.specifiers.length === 0 ||
+        node.specifiers.some((s) => s.type !== "ImportSpecifier" || s.importKind !== "type");
+      add(node.source, value && node.importKind !== "type" && node.importKind !== "typeof");
+    } else if (node.type === "ExportNamedDeclaration") {
+      const value =
+        node.specifiers.length === 0 ||
+        node.specifiers.some((s) => s.type !== "ExportSpecifier" || s.exportKind !== "type");
+      add(node.source, value && node.exportKind !== "type");
+    } else if (node.type === "ExportAllDeclaration") {
+      add(node.source, node.exportKind !== "type");
+    } else if (node.type === "ImportExpression") {
+      add(node.source, false);
+    } else if (
+      node.type === "TSImportEqualsDeclaration" &&
+      node.moduleReference.type === "TSExternalModuleReference"
     ) {
-      add(node.source);
+      add(node.moduleReference.expression, node.importKind !== "type");
     } else if (node.type === "CallExpression") {
       const first = stringArgument(node.arguments[0]);
       const isRequire = node.callee.type === "Identifier" && node.callee.name === "require";
       if (first !== null && (isRequire || node.callee.type === "Import")) {
-        add(first);
+        add(first, isRequire && !deferred.has(node));
       }
     }
   });
@@ -436,12 +453,14 @@ export function checkCodeFileAst(
         fix: "Split cohesive responsibilities into smaller modules.",
       });
     }
-    if (byteLength > maxBytes) {
+    // Each bare LF becomes two bytes in a CRLF checkout. Already paired CRLF counts once.
+    const crlfBytes = byteLength + (text.match(/(?<!\r)\n/g)?.length ?? 0);
+    if (crlfBytes > maxBytes) {
       violations.push({
         rule: "code-budget",
         file: relPosixPath,
         line: 1,
-        message: `${kindLabel} file size is ${byteLength} bytes (max ${maxBytes}).`,
+        message: `${kindLabel} file size is ${crlfBytes} bytes with CRLF (max ${maxBytes}).`,
         fix: "Split the file to stay within the byte budget.",
       });
     }

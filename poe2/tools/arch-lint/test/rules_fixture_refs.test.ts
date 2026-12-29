@@ -1,31 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { describe, it } from "node:test";
 import { checkNoToolFixtureRefs, isShippedCodePath } from "../src/rules_fs.js";
 import { runArchLint } from "../src/runner.js";
+import { withTempWorkspace } from "./workspace.js";
 
 const PIPELINE_FIXTURES = "tools/data-pipeline/fixtures";
 const PARITY_FIXTURES = "tools/golden-parity/fixtures";
-
-function withTempWorkspace(
-  files: Readonly<Record<string, string>>,
-  fn: (rootDir: string) => void,
-): void {
-  const rootDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob4agents-arch-lint-fixture-refs-"));
-  try {
-    for (const [relPath, content] of Object.entries(files)) {
-      const fullPath = path.join(rootDir, relPath);
-      fs.mkdirSync(path.dirname(fullPath), { recursive: true });
-      fs.writeFileSync(fullPath, content, "utf8");
-    }
-    fn(rootDir);
-  } finally {
-    fs.rmSync(rootDir, { recursive: true, force: true });
-  }
-}
 
 function fixtureRefLines(relPosixPath: string, text: string): number[] {
   return checkNoToolFixtureRefs(relPosixPath, text).map((v) => v.line);

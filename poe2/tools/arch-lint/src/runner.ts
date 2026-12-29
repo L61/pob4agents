@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { checkCodeFileAst } from "./rules_ast.js";
+import { FileGraph } from "./rules_files.js";
 import { FolderGraph } from "./rules_folders.js";
 import {
   checkNoLocalPaths,
@@ -77,6 +78,11 @@ export function runArchLint(rootDir: string): ArchLintReport {
   violations.push(...checkReleaseKeyCopies(resolvedRoot));
 
   const folderGraph = new FolderGraph();
+  const fileGraph = new FileGraph(
+    new Set(
+      files.filter((f) => f.isCode && !isTestFilePath(f.relPosixPath)).map((f) => f.relPosixPath),
+    ),
+  );
   for (const file of files) {
     // Shipped code is read whatever its extension, so a shell build script is covered too.
     const isShippedCode = isShippedCodePath(file.relPosixPath);
@@ -109,13 +115,14 @@ export function runArchLint(rootDir: string): ArchLintReport {
           (imports) => {
             if (ownerWs !== null && !isTestFilePath(file.relPosixPath)) {
               folderGraph.addImports(ownerWs, file.relPosixPath, imports);
+              fileGraph.addImports(ownerWs, file.relPosixPath, imports);
             }
           },
         ),
       );
     }
   }
-  violations.push(...folderGraph.check());
+  violations.push(...folderGraph.check(), ...fileGraph.check());
 
   const sorted = sortViolations(violations);
   return {

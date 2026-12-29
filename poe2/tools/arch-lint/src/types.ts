@@ -10,6 +10,7 @@ export type ArchRuleId =
   | "skill-budget"
   | "env-injection"
   | "folder-cycles"
+  | "file-cycles"
   | "env-namespace"
   | "test-preload"
   | "release-keys";
