@@ -35,39 +35,16 @@ import {
   updateSlotRedTextGate,
 } from "@pob4agents/analyzer";
 import { AppError, EXIT_CODES, GAME_ID, isRecord, nonBlankString } from "@pob4agents/core";
-import { type BridgeClient, normalizeSlotName } from "@pob4agents/lua-bridge";
+import { normalizeSlotName } from "@pob4agents/lua-bridge";
 import type { DaemonRpcOutput } from "@pob4agents/schema";
 import type { DaemonRpcHost } from "../types.js";
 import { registerAblateHandler } from "./ablate.js";
 import { registerCompareDiffRpcHandlers } from "./compare_diff.js";
-import { requireBridgePool } from "./engine.js";
 import { registerItemEvalHandlers } from "./item_eval.js";
 import { registerSkillsSupportsHandler } from "./skills_supports.js";
+import { runAnalyzerOnSlot } from "./slot_worker.js";
 import { handleTreeApplyRpc } from "./tree_apply.js";
 import { handleTreeOptimizeRpc } from "./tree_optimize.js";
-import { runKeepingRev, wrapBridgeClientAsAnalyzerWorker } from "./worker_bridge.js";
-
-async function runAnalyzerOnSlot<T extends object>(
-  host: DaemonRpcHost,
-  rawTarget: string | undefined,
-  fn: (worker: AnalyzerWorker, client: BridgeClient) => Promise<T>,
-): Promise<Record<string, unknown>> {
-  const target = normalizeSlotName(rawTarget);
-  const rec = host.requireLoadedSlot(target);
-  const pool = requireBridgePool(host);
-  return pool.runOnSlot(target, async (client) => {
-    await host.ensureSlotRehydrated(target, client);
-    const worker = wrapBridgeClientAsAnalyzerWorker(
-      client,
-      rec,
-      host.engineDir,
-      () => host.persistSlotsRecovery(),
-      pool.getElasticReadonlyPool(),
-    );
-    const result = await fn(worker, client);
-    return Object.fromEntries(Object.entries(result));
-  });
-}
 
 function parseJewelFamilies(raw: unknown): readonly SpecialJewelFamily[] | undefined {
   if (!Array.isArray(raw)) {
@@ -116,12 +93,12 @@ async function handleExportRpc(
 ): Promise<Record<string, unknown>> {
   const target = normalizeSlotName(nonBlankString(params.target));
   const includeXml = params.include_xml === true || nonBlankString(params.format) === "xml";
-  const rec = host.requireLoadedSlot(target);
   const pool = host.getBridgePool();
 
   let exported: ExportedBuildData | null = null;
   if (pool?.hasSlot(target)) {
     exported = await pool.runOnSlot(target, async (client) => {
+      const rec = host.requireLoadedSlot(target);
       if (rec.committedCode !== null && !client.hasLoadedBuild && rec.pendingRehydrate !== true) {
         return null;
       }
@@ -137,9 +114,7 @@ async function handleExportRpc(
   }
 
   if (exported === null) {
-    if (rec.committedCode === null) {
-      host.requireLoadedSlot(target);
-    }
+    const rec = host.requireLoadedSlot(target);
     const pair = ensureCodeAndXml(rec.committedCode ?? "");
     exported = includeXml ? { code: pair.code, xml: pair.xml } : { code: pair.code };
   }
@@ -164,27 +139,24 @@ function registerMutationAndItemRpcHandlers(host: DaemonRpcHost): void {
     const commit = params.commit === true || params.apply === true;
     const ack = nonBlankString(params.red_text_ack);
     const autonomous = params.autonomous === true;
-    const rec = host.requireLoadedSlot(target);
     const itemSetId = params.item_set_id ?? undefined;
     const skillSetId = params.skill_set_id ?? undefined;
     const specId = params.spec_id ?? undefined;
     const configSetId = params.config_set_id ?? undefined;
-    return runAnalyzerOnSlot(host, target, async (worker) => {
+    return runAnalyzerOnSlot(host, target, async (worker, _client, rec) => {
       const gateRev = rec.rev;
       const gate = await ensureSlotRedTextGate(rec, worker);
       const decision = enforceSlotRedTextGate(rec, gate, { ack, autonomous, expectedRev: gateRev });
-      const run = () =>
-        evaluateSetSwitch(
-          worker,
-          {
-            ...(itemSetId !== undefined ? { itemSetId } : {}),
-            ...(skillSetId !== undefined ? { skillSetId } : {}),
-            ...(specId !== undefined ? { specId } : {}),
-            ...(configSetId !== undefined ? { configSetId } : {}),
-          },
-          { commit, target },
-        );
-      const out = await (commit ? run() : runKeepingRev(rec, run));
+      const out = await evaluateSetSwitch(
+        worker,
+        {
+          ...(itemSetId !== undefined ? { itemSetId } : {}),
+          ...(skillSetId !== undefined ? { skillSetId } : {}),
+          ...(specId !== undefined ? { specId } : {}),
+          ...(configSetId !== undefined ? { configSetId } : {}),
+        },
+        { commit, target },
+      );
       const stamped = stampRedTextGateDecision({ ...out, rev: rec.rev }, decision);
       if (commit) {
         await refreshSlotRedTextGate(rec, worker).catch(() => markSlotRedTextProbeDegraded(rec));
@@ -199,13 +171,12 @@ function registerMutationAndItemRpcHandlers(host: DaemonRpcHost): void {
     const full = params.full === true;
     const ack = nonBlankString(params.red_text_ack);
     const autonomous = params.autonomous === true;
-    const rec = host.requireLoadedSlot(target);
     const rawVariants = params.variants;
     if (Array.isArray(rawVariants)) {
       const variants = rawVariants.filter((item): item is Record<string, unknown> =>
         isRecord(item),
       );
-      return runAnalyzerOnSlot(host, target, async (worker) => {
+      return runAnalyzerOnSlot(host, target, async (worker, _client, rec) => {
         const gateRev = rec.rev;
         const gate = await ensureSlotRedTextGate(rec, worker);
         const decision = enforceSlotRedTextGate(rec, gate, {
@@ -213,9 +184,7 @@ function registerMutationAndItemRpcHandlers(host: DaemonRpcHost): void {
           autonomous,
           expectedRev: gateRev,
         });
-        const out = await runKeepingRev(rec, () =>
-          runWhatIfVariants(worker, variants, { target, full }),
-        );
+        const out = await runWhatIfVariants(worker, variants, { target, full });
         return stampRedTextGateDecision({ ...out, rev: rec.rev }, decision);
       });
     }
@@ -227,12 +196,11 @@ function registerMutationAndItemRpcHandlers(host: DaemonRpcHost): void {
       autonomous: _ignoredAutonomous,
       ...spec
     } = params;
-    return runAnalyzerOnSlot(host, target, async (worker, client) => {
+    return runAnalyzerOnSlot(host, target, async (worker, client, rec) => {
       const gateRev = rec.rev;
       const gate = await ensureSlotRedTextGate(rec, worker);
       const decision = enforceSlotRedTextGate(rec, gate, { ack, autonomous, expectedRev: gateRev });
-      const run = () => runWhatIf(worker, spec, { apply, full, target });
-      const out = await (apply ? run() : runKeepingRev(rec, run));
+      const out = await runWhatIf(worker, spec, { apply, full, target });
       const stamped = stampRedTextGateDecision({ ...out, rev: rec.rev }, decision);
       if (apply) {
         const freshInfo = await worker.call("get_build_info", {}).catch(() => null);
@@ -286,16 +254,17 @@ function registerInspectAndTreeRpcHandlers(
     params: Readonly<DaemonRpcOutput<"config">>,
   ): Promise<Record<string, unknown>> => {
     const target = normalizeSlotName(nonBlankString(params.target));
-    const rec = host.requireLoadedSlot(target);
     const full = params.full === true;
-    const res = await runAnalyzerOnSlot(host, target, (worker) =>
-      inspectBuildConfig(worker, { full }),
-    );
-    res.rev = rec.rev;
-    if (isRecord(res.raw) && typeof res.raw.rev === "number") {
-      res.raw = { ...res.raw, rev: rec.rev };
-    }
-    return res;
+    return runAnalyzerOnSlot(host, target, async (worker, _client, rec) => {
+      const res = await inspectBuildConfig(worker, { full });
+      return {
+        ...res,
+        rev: rec.rev,
+        ...(isRecord(res.raw) && typeof res.raw.rev === "number"
+          ? { raw: { ...res.raw, rev: rec.rev } }
+          : {}),
+      };
+    });
   };
   host.registerRpcHandler("config", configHandler);
   host.registerRpcHandler("config_list", configHandler);
@@ -342,29 +311,28 @@ export function registerAnalysisRpcHandlers(host: DaemonRpcHost): void {
 
   host.registerRpcHandler("notes", async (params) => {
     const target = normalizeSlotName(nonBlankString(params.target));
-    const rec = host.requireLoadedSlot(target);
     const pool = host.getBridgePool();
     if (pool !== null) {
       return runAnalyzerOnSlot(host, target, (worker) => extractBuildNotes(worker));
     }
-    const { xml } = ensureCodeAndXml(rec.committedCode ?? "");
+    const { xml } = ensureCodeAndXml(host.requireLoadedSlot(target).committedCode ?? "");
     return { ok: true, game: GAME_ID, ...extractNotesFromXmlFallback(xml) };
   });
 
   host.registerRpcHandler("summary", async (params) => {
     const target = normalizeSlotName(nonBlankString(params.target));
-    const rec = host.requireLoadedSlot(target);
     const full = params.full === true;
-    const res = await runAnalyzerOnSlot(host, target, (worker) => buildSummary(worker, { full }));
-    return { ...res, rev: rec.rev };
+    return runAnalyzerOnSlot(host, target, async (worker, _client, rec) => ({
+      ...(await buildSummary(worker, { full })),
+      rev: rec.rev,
+    }));
   });
 
   host.registerRpcHandler("audit", async (params) => {
     const target = normalizeSlotName(nonBlankString(params.target));
     const ack = nonBlankString(params.red_text_ack);
     const autonomous = params.autonomous === true;
-    const rec = host.requireLoadedSlot(target);
-    return runAnalyzerOnSlot(host, target, async (worker) => {
+    return runAnalyzerOnSlot(host, target, async (worker, _client, rec) => {
       const res = await runDeepAudit(worker, {
         overcapTarget: params.overcap ?? undefined,
         chaosFloor: params.chaos_floor ?? undefined,
@@ -404,12 +372,11 @@ export function registerAnalysisRpcHandlers(host: DaemonRpcHost): void {
         ...(offline !== undefined ? { offline } : {}),
       });
     }
-    const rec = host.requireLoadedSlot(target);
     const includeNodePower = params.node_power ?? undefined;
     const include = params.include ? parseDiagnoseIncludeSections(params.include) : undefined;
     const ack = nonBlankString(params.red_text_ack);
     const autonomous = params.autonomous === true;
-    return runAnalyzerOnSlot(host, target, async (worker) => {
+    return runAnalyzerOnSlot(host, target, async (worker, _client, rec) => {
       const res = await diagnoseBuild(worker, {
         overcapTarget: params.overcap ?? undefined,
         chaosFloor: params.chaos_floor ?? undefined,
@@ -450,7 +417,7 @@ export function registerAnalysisRpcHandlers(host: DaemonRpcHost): void {
     });
   });
 
-  registerCompareDiffRpcHandlers(host, runAnalyzerOnSlot);
+  registerCompareDiffRpcHandlers(host);
 
   const runGated = (
     rawTarget: string | undefined,
@@ -458,8 +425,7 @@ export function registerAnalysisRpcHandlers(host: DaemonRpcHost): void {
     run: (worker: AnalyzerWorker) => Promise<Record<string, unknown>>,
   ): Promise<Record<string, unknown>> => {
     const target = normalizeSlotName(rawTarget);
-    const rec = host.requireLoadedSlot(target);
-    return runAnalyzerOnSlot(host, target, async (worker) => {
+    return runAnalyzerOnSlot(host, target, async (worker, _client, rec) => {
       const gateRev = rec.rev;
       const gate = await ensureSlotRedTextGate(rec, worker);
       const decision = enforceSlotRedTextGate(rec, gate, {
@@ -467,7 +433,7 @@ export function registerAnalysisRpcHandlers(host: DaemonRpcHost): void {
         autonomous: gateOpts.autonomous,
         expectedRev: gateRev,
       });
-      const out = await runKeepingRev(rec, () => run(worker));
+      const out = await run(worker);
       return stampRedTextGateDecision({ ...out, rev: rec.rev }, decision);
     });
   };

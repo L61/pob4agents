@@ -20,6 +20,7 @@ import {
 import type { DaemonRpcOutput, RedTextGateSummary } from "@pob4agents/schema";
 import { checkAndApplyUpdates } from "@pob4agents/updater";
 import { getActiveLang, setActiveLang } from "../../locale/locale_cfg.js";
+import { invalidateSlotRevision } from "../slot_state.js";
 import type { DaemonRpcHost } from "../types.js";
 import { createSlotElasticSnapshotProvider } from "./worker_bridge.js";
 
@@ -195,7 +196,7 @@ export async function handleBridgeRpc(
   validateRpcMethod(method);
   const timeoutMs = params.timeoutMs ?? undefined;
   const exempt = BRIDGE_RPC_SLOT_EXEMPT_METHODS.has(method);
-  const rec = exempt ? undefined : host.requireLoadedSlot(target);
+  if (!exempt && !host.hasLoadedSlot(target)) host.requireLoadedSlot(target);
   const ack = params.red_text_ack ?? undefined;
   const autonomous = params.autonomous === true;
   const pool = requireBridgePool(host);
@@ -209,6 +210,7 @@ export async function handleBridgeRpc(
     });
   }
   const result = await pool.runOnSlot(target, async (client) => {
+    const rec = exempt ? undefined : host.requireLoadedSlot(target);
     if (!exempt) {
       await host.ensureSlotRehydrated(target, client);
       if (rec !== undefined && (method === "trade_generate_query" || ack !== undefined)) {
@@ -238,10 +240,8 @@ export async function handleBridgeRpc(
         : await client.callRaw(method, rpcParams, timeoutMs);
     if (!isReadOnlyBridgeRpcMethod(method)) {
       const slotRec = rec ?? host.getSlotRecord(target);
-      slotRec.lastLoadSnapshot = undefined;
-      slotRec.rev += 1;
+      invalidateSlotRevision(slotRec, elasticPool);
       client.lastGoodCode = null;
-      elasticPool?.invalidateSlot(target);
       if (BRIDGE_RPC_BUILD_REPLACE_METHODS.has(method)) {
         slotRec.committedCode = null;
         slotRec.buildInfo = null;

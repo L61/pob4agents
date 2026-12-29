@@ -25,10 +25,16 @@ import {
   BridgePool,
   locatePoe2Assets,
 } from "@pob4agents/lua-bridge";
-import { CLI_VERSION, startDaemonServer, writeDaemonState } from "@pob4agents/pob2-cli";
+import {
+  CLI_VERSION,
+  DaemonManager,
+  startDaemonServer,
+  writeDaemonState,
+} from "@pob4agents/pob2-cli";
 import { CliErrorEnvelopeSchema, DAEMON_PROTOCOL_VERSION } from "@pob4agents/schema";
 import { handleTreeApplyRpc } from "../src/daemon/handlers/tree_apply.js";
 import { handleTreeWeaponSetClearRpc } from "../src/daemon/handlers/tree_weapon_set_clear.js";
+import { readSlotRecoveryFile } from "../src/daemon/slot_recovery.js";
 import type { DaemonRpcHost, DaemonSlotRecord } from "../src/daemon/types.js";
 import { captureCli } from "./support/cli.js";
 
@@ -611,7 +617,84 @@ describe("handleTreeWeaponSetClearRpc real daemon handler contract", () => {
     }
   });
 
-  it("preserves [red-text-probe-degraded] on --apply when both pre- and post-clear probes fail, and clears redoStack when committedCode is null", async () => {
+  it("keeps the engine, export, history and recovery file in sync across preview, rejection, apply and undo", async () => {
+    const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-tree-state-"));
+    const ctrl: FakeWsClearBridgeController = {
+      xml: WS3_RED_TEXT_BUILD_XML,
+      failNextImport: false,
+      failAllRedTextProbes: false,
+    };
+    const manager = new DaemonManager({
+      runtimeDir,
+      engineDir: runtimeDir,
+      token: "t".repeat(64),
+      offline: true,
+      disableGlobalIdle: true,
+      bridgeClientFactory: createWsClearBridgeFactory(runtimeDir, ctrl),
+    });
+    try {
+      const loaded = await manager.dispatch("load", {
+        code: xmlToShareCode(ctrl.xml),
+        sourceLabel: "WS3",
+      });
+      const rec = manager.requireLoadedSlot("main");
+      const client = manager.getBridgePool()?.getSlot("main");
+      assert.ok(client);
+      assert.equal(loaded.rev, 1);
+      const snapshot = () => ({
+        code: rec.committedCode,
+        info: rec.buildInfo,
+        sourceLabel: rec.sourceLabel,
+        rev: rec.rev,
+        history: [rec.undoStack.length, rec.redoStack.length],
+        lastGoodCode: client.lastGoodCode,
+        xml: ctrl.xml,
+        recovery: readSlotRecoveryFile(runtimeDir).main,
+      });
+      const initial = structuredClone(snapshot());
+      const opts = { mode: "weapon-set-clear", weaponSet: 3, autonomous: true };
+      const preview = await manager.dispatch("tree_optimize", opts);
+      assert.equal(preview.applied, false);
+      assert.deepEqual(snapshot(), initial);
+      ctrl.failNextImport = true;
+      await assert.rejects(
+        manager.dispatch("tree_optimize", { ...opts, apply: true }),
+        /simulated engine import failure/,
+      );
+      assert.deepEqual(snapshot(), initial);
+      const applied = await manager.dispatch("tree_optimize", { ...opts, apply: true });
+      assert.equal(applied.applied, true);
+      assert.equal(rec.lastLoadSnapshot, undefined);
+      const changed = snapshot();
+      assert.equal(changed.rev, 2);
+      assert.deepEqual(changed.history, [1, 0]);
+      assert.equal(changed.recovery?.committedCode, changed.code);
+      assert.equal(changed.lastGoodCode, changed.code);
+      assert.equal(changed.recovery?.rev, changed.rev);
+      assert.ok(!changed.xml.includes("<WeaponSet3"));
+      const exported = await manager.dispatch("export", { include_xml: true });
+      assert.equal(exported.xml, changed.xml);
+      await manager.dispatch("undo", {});
+      const undone = snapshot();
+      assert.deepEqual(undone.history, [0, 1]);
+      assert.equal(undone.rev, 3);
+      assert.equal(undone.xml, initial.xml);
+      assert.equal(undone.recovery?.committedCode, undone.code);
+      assert.equal(undone.lastGoodCode, undone.code);
+      await manager.dispatch("slot_redo", {});
+      const redone = snapshot();
+      assert.deepEqual(redone.history, [1, 0]);
+      assert.equal(redone.rev, 4);
+      assert.equal(redone.xml, changed.xml);
+      assert.equal(redone.recovery?.committedCode, redone.code);
+      assert.equal(redone.lastGoodCode, redone.code);
+    } finally {
+      await manager.shutdownAll();
+      fs.rmSync(runtimeDir, { recursive: true, force: true });
+    }
+  });
+
+  it("preserves [red-text-probe-degraded] on --apply when both pre- and post-clear probes fail, and clears redoStack when committedCode is null", async (t) => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-ws-clear-degraded-"));
     const ctrl: FakeWsClearBridgeController = {
       xml: WS3_RED_TEXT_BUILD_XML,
@@ -620,7 +703,11 @@ describe("handleTreeWeaponSetClearRpc real daemon handler contract", () => {
     };
     const pool = new BridgePool({
       clientFactory: createWsClearBridgeFactory(tmpDir, ctrl),
+      elasticReadonlyPool: { disabled: true },
     });
+    const replicas = pool.getElasticReadonlyPool();
+    assert.ok(replicas);
+    const invalidated = t.mock.method(replicas, "invalidateSlot");
     const rec: DaemonSlotRecord = {
       slotName: "main",
       committedCode: null,
@@ -662,6 +749,8 @@ describe("handleTreeWeaponSetClearRpc real daemon handler contract", () => {
       assert.equal(rec.undoStack.length, 1);
       assert.equal(rec.redoStack.length, 0);
       assert.equal(rec.redTextProbeDegradedRev, 2);
+      assert.equal(invalidated.mock.callCount(), 1);
+      assert.deepEqual(invalidated.mock.calls[0]?.arguments, ["main"]);
       const warns = readWarnings(res);
       assert.ok(
         warns.some((w) => w.includes(RED_TEXT_PROBE_DEGRADED_PREFIX)),

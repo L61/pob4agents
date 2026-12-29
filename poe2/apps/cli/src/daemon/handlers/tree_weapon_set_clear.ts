@@ -4,29 +4,19 @@ import {
   enforceSlotRedTextGate,
   ensureCodeAndXml,
   ensureSlotRedTextGate,
-  evaluateRedTextGate,
   exportBuildFromWorker,
-  markSlotRedTextProbeDegraded,
   parseBuildInfoFromXml,
   parseWeaponSetIndex,
-  recordSlotRedTextAck,
-  refreshSlotRedTextGate,
   stampRedTextGateDecision,
   stripWeaponSetFromBuildXml,
 } from "@pob4agents/analyzer";
 import { AppError, EXIT_CODES, GAME_ID, nonBlankString, xmlToShareCode } from "@pob4agents/core";
 import { validateBuildXml } from "@pob4agents/game-data";
-import { cleanPointsRecord, normalizeSlotName, pushUndoEntry } from "@pob4agents/lua-bridge";
-import type { DaemonRpcOutput, RedTextGateSummary } from "@pob4agents/schema";
+import { cleanPointsRecord, normalizeSlotName } from "@pob4agents/lua-bridge";
+import type { DaemonRpcOutput } from "@pob4agents/schema";
 import type { DaemonRpcHost } from "../types.js";
-import { requireBridgePool } from "./engine.js";
-import { slotHistoryEntry, wrapBridgeClientAsAnalyzerWorker } from "./worker_bridge.js";
-
-const DEGRADED_FALLBACK_RED_TEXT_GATE: RedTextGateSummary = {
-  required: false,
-  coreCount: 0,
-  gateKey: null,
-};
+import { runAnalyzerOnSlot } from "./slot_worker.js";
+import { commitTreeEdit } from "./tree_commit.js";
 
 export async function handleTreeWeaponSetClearRpc(
   host: DaemonRpcHost,
@@ -40,14 +30,7 @@ export async function handleTreeWeaponSetClearRpc(
   const ack = nonBlankString(params.red_text_ack);
   const autonomous = params.autonomous === true;
 
-  const rec = host.requireLoadedSlot(target);
-  const pool = requireBridgePool(host);
-
-  return pool.runOnSlot(target, async (client) => {
-    await host.ensureSlotRehydrated(target, client);
-    const worker = wrapBridgeClientAsAnalyzerWorker(client, rec, host.engineDir, () =>
-      host.persistSlotsRecovery(),
-    );
+  return runAnalyzerOnSlot(host, target, async (worker, client, rec) => {
     const gateRev = rec.rev;
     const gate = await ensureSlotRedTextGate(rec, worker);
     const decision = enforceSlotRedTextGate(rec, gate, { ack, autonomous, expectedRev: gateRev });
@@ -101,24 +84,13 @@ export async function handleTreeWeaponSetClearRpc(
     };
 
     const beforeCode = exported.code.length > 0 ? exported.code : rec.committedCode;
-    const prevEntry = slotHistoryEntry(rec, beforeCode);
-    if (prevEntry !== null) {
-      pushUndoEntry(rec, prevEntry);
-    } else {
-      rec.redoStack.length = 0;
-    }
-    rec.committedCode = nextCode;
-    rec.buildInfo = mergedBuildInfo;
-    rec.pendingRehydrate = false;
-    rec.rev += 1;
-    rec.lastLoadSnapshot = undefined;
-    client.recordLoadedBuild(nextCode, mergedBuildInfo);
-    host.persistSlotsRecovery();
-
-    recordSlotRedTextAck(rec, gate, ack);
-    const nextGate = await refreshSlotRedTextGate(rec, worker).catch(() => {
-      markSlotRedTextProbeDegraded(rec);
-      return null;
+    const postDecision = await commitTreeEdit(host, rec, client, worker, {
+      beforeCode,
+      code: nextCode,
+      buildInfo: mergedBuildInfo,
+      gate,
+      ack,
+      autonomous,
     });
 
     const payload = {
@@ -138,11 +110,6 @@ export async function handleTreeWeaponSetClearRpc(
       undoDepth: rec.undoStack.length,
       redoDepth: rec.redoStack.length,
     };
-    const postDecision = evaluateRedTextGate(rec, nextGate ?? DEGRADED_FALLBACK_RED_TEXT_GATE, {
-      ack,
-      autonomous,
-      expectedRev: rec.rev,
-    });
     return stampRedTextGateDecision(payload, postDecision);
   });
 }

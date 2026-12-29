@@ -4,7 +4,6 @@ import {
   applySlotSoftBannerFolding,
   augmentPostLoadFixups,
   buildLoadFixupExtras,
-  clearSlotRedTextGate,
   ensureCodeAndXml,
   evaluateRedTextGate,
   extractNotesFromXmlFallback,
@@ -36,12 +35,10 @@ import {
   type BridgePool,
   normalizeSlotName,
   peekHistory,
-  pushUndoEntry,
-  stepHistory,
 } from "@pob4agents/lua-bridge";
 import type { DaemonRpcOutput } from "@pob4agents/schema";
 import { runLoadIntakeOnClient } from "./handlers/load_intake.js";
-import { slotHistoryEntry } from "./handlers/worker_bridge.js";
+import { commitSlotSnapshot } from "./slot_state.js";
 import type { DaemonSlotRecord } from "./types.js";
 
 export interface DaemonSlotOpsHost {
@@ -54,13 +51,6 @@ export interface DaemonSlotOpsHost {
   requireLoadedSlot(rawSlot?: string | null): DaemonSlotRecord;
   persistSlotsRecovery(): void;
   scheduleSlotPrewarm(rawSlot?: string): void;
-}
-
-function pushUndoSnapshot(rec: DaemonSlotRecord): void {
-  const current = slotHistoryEntry(rec);
-  if (current !== null) {
-    pushUndoEntry(rec, current);
-  }
 }
 
 function sanitizeDegradedErrorMessage(raw: string): string {
@@ -302,34 +292,10 @@ export async function executeDaemonSlotLoad(
   const loadXml = skeleton.xml;
   const loadCode =
     skeleton.changed || escapedXml !== resolved.xml ? xmlToShareCode(loadXml) : resolved.code;
-  const rec = host.getSlotRecord(target);
 
   const forceReload = params.force === true;
   const intakeRequested = params.intake === true;
   const explicitBuildInfo = isRecord(params.buildInfo) ? params.buildInfo : null;
-  let buildInfo: Record<string, unknown> =
-    explicitBuildInfo !== null ? { ...explicitBuildInfo } : { ...parseBuildInfoFromXml(loadXml) };
-  let notes: Record<string, unknown> = { ...extractNotesFromXmlFallback(loadXml) };
-  let fixupWarnings: readonly string[] = [];
-  let loadExtras: Record<string, unknown> = {};
-  let effectiveCode = loadCode;
-  let reused = false;
-  let baselineStats: Record<string, unknown> | undefined;
-  let intakePayload: Record<string, unknown> | null = null;
-  // Commit under the slot lock so concurrent loads never split record and engine.
-  const commitRecord = (): void => {
-    pushUndoSnapshot(rec);
-    rec.committedCode = effectiveCode;
-    rec.sourceLabel = sourceLabel;
-    rec.buildInfo = buildInfo;
-    rec.pendingRehydrate = false;
-    rec.rev += 1;
-    rec.lastLoadSnapshot = undefined;
-    clearSlotRedTextGate(rec);
-    host.getBridgePool()?.getElasticReadonlyPool()?.invalidateSlot(target);
-    host.persistSlotsRecovery();
-  };
-
   const bridgePool = host.getBridgePool();
   const engineMissingWarning =
     bridgePool === null ? buildEngineMissingLoadMessage(host.engineDir, false) : null;
@@ -344,8 +310,30 @@ export async function executeDaemonSlotLoad(
       },
     );
   }
-  if (bridgePool !== null) {
-    await bridgePool.runOnSlot(target, async (client) => {
+  const load = async (client: BridgeClient | null): Promise<Record<string, unknown>> => {
+    const rec = host.getSlotRecord(target);
+    let buildInfo: Record<string, unknown> =
+      explicitBuildInfo !== null ? { ...explicitBuildInfo } : { ...parseBuildInfoFromXml(loadXml) };
+    let notes: Record<string, unknown> = { ...extractNotesFromXmlFallback(loadXml) };
+    let fixupWarnings: readonly string[] = [];
+    let loadExtras: Record<string, unknown> = {};
+    let effectiveCode = loadCode;
+    let reused = false;
+    let baselineStats: Record<string, unknown> | undefined;
+    // Commit under the slot lock so concurrent loads never split record and engine.
+    const commitRecord = (): void => {
+      commitSlotSnapshot(
+        rec,
+        { code: effectiveCode, sourceLabel, buildInfo },
+        { kind: "load" },
+        {
+          replicas: host.getBridgePool()?.getElasticReadonlyPool(),
+          persist: () => host.persistSlotsRecovery(),
+        },
+      );
+    };
+
+    if (client !== null) {
       const snap = rec.lastLoadSnapshot;
       const committedCode = rec.committedCode;
       const cachedBuildInfo = rec.buildInfo;
@@ -389,7 +377,7 @@ export async function executeDaemonSlotLoad(
       }
 
       if (intakeRequested) {
-        intakePayload = await runIntakeWithGateFallback(host, client, rec, {
+        return runIntakeWithGateFallback(host, client, rec, {
           target,
           params,
           reused,
@@ -406,43 +394,40 @@ export async function executeDaemonSlotLoad(
           importSummary: resolved.summary,
         });
       }
-    });
-  } else {
-    const offlineFixup = await runOfflineNoEngineFixups(loadXml, buildInfo);
-    fixupWarnings = offlineFixup.fixupWarnings;
-    loadExtras = offlineFixup.loadExtras;
-    commitRecord();
-  }
+    } else {
+      const offlineFixup = await runOfflineNoEngineFixups(loadXml, buildInfo);
+      fixupWarnings = offlineFixup.fixupWarnings;
+      loadExtras = offlineFixup.loadExtras;
+      commitRecord();
+    }
 
-  if (intakePayload !== null) {
-    return intakePayload;
-  }
-
-  const allWarnings = mergeUniqueWarnings(
-    resolved.warnings,
-    fixupWarnings,
-    engineMissingWarning !== null ? [engineMissingWarning] : [],
-  );
-  return {
-    ok: true,
-    game: GAME_ID,
-    loaded: true,
-    ...(reused ? { reused: true } : {}),
-    target,
-    sourceKind: resolved.sourceKind,
-    sourceLabel,
-    rev: rec.rev,
-    undoDepth: rec.undoStack.length,
-    redoDepth: rec.redoStack.length,
-    buildInfo,
-    notes,
-    importWarnings: resolved.warnings,
-    ...(Object.keys(resolved.stats).length > 0 ? { importStats: resolved.stats } : {}),
-    fixupWarnings,
-    ...(Object.keys(resolved.summary).length > 0 ? { importSummary: resolved.summary } : {}),
-    ...loadExtras,
-    ...(allWarnings.length > 0 ? { warnings: allWarnings } : {}),
+    const allWarnings = mergeUniqueWarnings(
+      resolved.warnings,
+      fixupWarnings,
+      engineMissingWarning !== null ? [engineMissingWarning] : [],
+    );
+    return {
+      ok: true,
+      game: GAME_ID,
+      loaded: true,
+      ...(reused ? { reused: true } : {}),
+      target,
+      sourceKind: resolved.sourceKind,
+      sourceLabel,
+      rev: rec.rev,
+      undoDepth: rec.undoStack.length,
+      redoDepth: rec.redoStack.length,
+      buildInfo,
+      notes,
+      importWarnings: resolved.warnings,
+      ...(Object.keys(resolved.stats).length > 0 ? { importStats: resolved.stats } : {}),
+      fixupWarnings,
+      ...(Object.keys(resolved.summary).length > 0 ? { importSummary: resolved.summary } : {}),
+      ...loadExtras,
+      ...(allWarnings.length > 0 ? { warnings: allWarnings } : {}),
+    };
   };
+  return bridgePool !== null ? bridgePool.runOnSlot(target, load) : load(null);
 }
 
 export async function executeDaemonSlotUndoRedo(
@@ -466,23 +451,23 @@ export async function executeDaemonSlotUndoRedo(
     }
 
     // call() respawns a dead engine, so the engine confirms every restore.
+    let restored = nextEntry;
     if (client !== null) {
-      const restoredCode = ensureCodeAndXml(nextEntry.code).code;
-      await client.call("import_code", { code: restoredCode, mode: "replace" });
+      const code = ensureCodeAndXml(nextEntry.code).code;
+      await client.call("import_code", { code, mode: "replace" });
       const info = await client.call("get_build_info", {}).catch(() => nextEntry.buildInfo);
-      client.recordLoadedBuild(restoredCode, info ?? undefined);
+      restored = { ...nextEntry, code, buildInfo: info ?? nextEntry.buildInfo };
     }
-
-    stepHistory(rec, direction, slotHistoryEntry(rec));
-    rec.committedCode = nextEntry.code;
-    rec.sourceLabel = nextEntry.sourceLabel;
-    rec.buildInfo = nextEntry.buildInfo;
-    rec.pendingRehydrate = false;
-    rec.rev += 1;
-    rec.lastLoadSnapshot = undefined;
-    clearSlotRedTextGate(rec);
-    host.getBridgePool()?.getElasticReadonlyPool()?.invalidateSlot(target);
-    host.persistSlotsRecovery();
+    commitSlotSnapshot(
+      rec,
+      restored,
+      { kind: direction },
+      {
+        client,
+        replicas: host.getBridgePool()?.getElasticReadonlyPool(),
+        persist: () => host.persistSlotsRecovery(),
+      },
+    );
     if (client !== null) {
       await refreshSlotRedTextGate(rec, client).catch(() => markSlotRedTextProbeDegraded(rec));
     }

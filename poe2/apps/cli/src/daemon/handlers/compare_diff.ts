@@ -1,27 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import {
-  type AnalyzerWorker,
   compareBuilds,
   createBuildSourceResolver,
   diffBuilds,
   ensureCodeAndXml,
 } from "@pob4agents/analyzer";
 import { AppError, EXIT_CODES, nonBlankString } from "@pob4agents/core";
-import { type BridgeClient, normalizeSlotName } from "@pob4agents/lua-bridge";
+import { normalizeSlotName } from "@pob4agents/lua-bridge";
 import type { DaemonRpcHost } from "../types.js";
 import { requireBridgePool } from "./engine.js";
 
-export type RunAnalyzerOnSlotFn = <T extends object>(
-  host: DaemonRpcHost,
-  rawTarget: string | undefined,
-  fn: (worker: AnalyzerWorker, client: BridgeClient) => Promise<T>,
-) => Promise<Record<string, unknown>>;
+import { runAnalyzerOnSlot } from "./slot_worker.js";
 
-export function registerCompareDiffRpcHandlers(
-  host: DaemonRpcHost,
-  runAnalyzerOnSlot: RunAnalyzerOnSlotFn,
-): void {
+export function registerCompareDiffRpcHandlers(host: DaemonRpcHost): void {
   const buildResolver = (offline?: boolean) =>
     createBuildSourceResolver({
       engineDir: host.engineDir,

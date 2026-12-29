@@ -42,36 +42,13 @@ import {
 } from "@pob4agents/solvers";
 import { loadCraftEngine, loadRuneInstillCatalog } from "../../assets/data_loader.js";
 import type { DaemonRpcHost } from "../types.js";
-import { requireBridgePool } from "./engine.js";
 import { runLiveFixGaps } from "./live_rebalance.js";
+import { runAnalyzerOnSlot } from "./slot_worker.js";
 import {
   buildSpiritAuditWarnings,
   detectMainSkillDamageStyle,
   extractCampaignSpiritFlags,
 } from "./spirit_live_helpers.js";
-import { runKeepingRev, wrapBridgeClientAsAnalyzerWorker } from "./worker_bridge.js";
-
-async function runOnSlot<T extends object>(
-  host: DaemonRpcHost,
-  rawTarget: string | undefined,
-  fn: (worker: AnalyzerWorker) => Promise<T>,
-): Promise<Record<string, unknown>> {
-  const target = normalizeSlotName(rawTarget);
-  const rec = host.requireLoadedSlot(target);
-  const pool = requireBridgePool(host);
-  return pool.runOnSlot(target, async (client) => {
-    await host.ensureSlotRehydrated(target, client);
-    const worker = wrapBridgeClientAsAnalyzerWorker(
-      client,
-      rec,
-      host.engineDir,
-      () => host.persistSlotsRecovery(),
-      pool.getElasticReadonlyPool(),
-    );
-    const result = await fn(worker);
-    return Object.fromEntries(Object.entries(result));
-  });
-}
 
 function parseCandidateBundles(raw: unknown): CraftSlotCandidateBundle[] {
   if (!isUnknownArray(raw)) {
@@ -363,11 +340,10 @@ async function handleLiveSpiritRpc(
   params: Readonly<DaemonRpcOutput<"spirit">>,
 ): Promise<Record<string, unknown>> {
   const target = normalizeSlotName(nonBlankString(params.target));
-  host.requireLoadedSlot(target);
   const metric = nonBlankString(params.metric) ?? "CombinedDPS";
   const fullRepack = params.full_repack === true;
   const catalog = loadRuneInstillCatalog({ assetsDir: host.assetsDir, env: host.getEnv() });
-  return runOnSlot(host, target, (worker) =>
+  return runAnalyzerOnSlot(host, target, (worker) =>
     runLiveSpiritAudit(worker, {
       target,
       metric,
@@ -387,11 +363,10 @@ export function registerRebalanceRuneRpcHandlers(host: DaemonRpcHost): void {
 
   host.registerRpcHandler("rune_rank", async (params) => {
     const target = nonBlankString(params.target);
-    const rec = host.requireLoadedSlot(target);
     const ack = nonBlankString(params.red_text_ack);
     const autonomous = params.autonomous === true;
     const catalog = loadRuneInstillCatalog({ assetsDir: host.assetsDir, env: host.getEnv() });
-    const report = await runOnSlot(host, target, async (worker) => {
+    return runAnalyzerOnSlot(host, target, async (worker, _client, rec) => {
       const gate = await ensureSlotRedTextGate(rec, worker);
       const decision = enforceSlotRedTextGate(rec, gate, { ack, autonomous });
       const out = await evaluateRunesLive(worker, {
@@ -416,16 +391,14 @@ export function registerRebalanceRuneRpcHandlers(host: DaemonRpcHost): void {
         decision,
       );
     });
-    return report;
   });
 
   host.registerRpcHandler("rank_instill", async (params) => {
     const target = nonBlankString(params.target);
-    const rec = host.requireLoadedSlot(target);
     const ack = nonBlankString(params.red_text_ack);
     const autonomous = params.autonomous === true;
     const catalog = loadRuneInstillCatalog({ assetsDir: host.assetsDir, env: host.getEnv() });
-    return runOnSlot(host, target, async (worker) => {
+    return runAnalyzerOnSlot(host, target, async (worker, _client, rec) => {
       const gate = await ensureSlotRedTextGate(rec, worker);
       const decision = enforceSlotRedTextGate(rec, gate, { ack, autonomous });
       const out = await evaluateInstillsLive(worker, {
@@ -451,7 +424,6 @@ export function registerRebalanceRuneRpcHandlers(host: DaemonRpcHost): void {
 
   host.registerRpcHandler("fix_gaps", async (params) => {
     const target = nonBlankString(params.target);
-    const rec = host.requireLoadedSlot(target);
     const ack = nonBlankString(params.red_text_ack);
     const autonomous = params.autonomous === true;
     const overcapTarget = params.overcap ?? 20;
@@ -459,12 +431,11 @@ export function registerRebalanceRuneRpcHandlers(host: DaemonRpcHost): void {
     const apply = params.apply === true;
     const catalog = loadRuneInstillCatalog({ assetsDir: host.assetsDir, env: host.getEnv() });
 
-    return runOnSlot(host, target, async (worker) => {
+    return runAnalyzerOnSlot(host, target, async (worker, _client, rec) => {
       const gateRev = rec.rev;
       const gate = await ensureSlotRedTextGate(rec, worker);
       const decision = enforceSlotRedTextGate(rec, gate, { ack, autonomous, expectedRev: gateRev });
-      const run = () => runLiveFixGaps(worker, catalog, { overcapTarget, chaosTarget, apply });
-      const res = await (apply ? run() : runKeepingRev(rec, run));
+      const res = await runLiveFixGaps(worker, catalog, { overcapTarget, chaosTarget, apply });
       const stamped = stampRedTextGateDecision({ ...res }, decision);
       if (apply) {
         await refreshSlotRedTextGate(rec, worker).catch(() => markSlotRedTextProbeDegraded(rec));
@@ -477,7 +448,6 @@ export function registerRebalanceRuneRpcHandlers(host: DaemonRpcHost): void {
 
   host.registerRpcHandler("craft_for_slot", async (params) => {
     const target = nonBlankString(params.target);
-    const rec = host.requireLoadedSlot(target);
     const ack = nonBlankString(params.red_text_ack);
     const autonomous = params.autonomous === true;
     const slot = nonBlankString(params.slot);
@@ -495,7 +465,7 @@ export function registerRebalanceRuneRpcHandlers(host: DaemonRpcHost): void {
     const rawRealm = nonBlankString(params.realm);
     const realm = rawRealm === "tw" || rawRealm === "cn" ? rawRealm : "intl";
 
-    return runOnSlot(host, target, async (worker) => {
+    return runAnalyzerOnSlot(host, target, async (worker, _client, rec) => {
       const gate = await ensureSlotRedTextGate(rec, worker);
       const decision = enforceSlotRedTextGate(rec, gate, { ack, autonomous });
       const out = await optimizeCraftForSlot({

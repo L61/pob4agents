@@ -6,8 +6,7 @@ import type { Poe2DbPageLang } from "@pob4agents/build-import";
 import { AppError, EXIT_CODES, nonBlankString, parseChangelogLang } from "@pob4agents/core";
 import { normalizeSlotName } from "@pob4agents/lua-bridge";
 import type { DaemonRpcHost } from "../types.js";
-import { requireBridgePool } from "./engine.js";
-import { runKeepingRev, wrapBridgeClientAsAnalyzerWorker } from "./worker_bridge.js";
+import { runAnalyzerOnSlot } from "./slot_worker.js";
 
 function parseOptionalLang(raw: unknown): Poe2DbPageLang | undefined {
   if (typeof raw !== "string") {
@@ -80,48 +79,34 @@ export function registerExtremeRpcHandler(host: DaemonRpcHost): void {
         });
       }
 
-      const rec = host.requireLoadedSlot(target);
-      const pool = requireBridgePool(host);
-
-      return await pool.runOnSlot(target, async (client) => {
-        await host.ensureSlotRehydrated(target, client);
-        const worker = wrapBridgeClientAsAnalyzerWorker(
-          client,
-          rec,
-          host.engineDir,
-          () => host.persistSlotsRecovery(),
-          pool.getElasticReadonlyPool(),
-        );
-        const execute = () =>
-          runExtremePipeline(worker, {
-            targetSlot: target,
-            profile,
-            budgetDiv: params.budget_div ?? undefined,
-            overcap: params.overcap ?? undefined,
-            chaosFloor: params.chaos_floor ?? undefined,
-            maxRounds: params.max_rounds ?? undefined,
-            maxSeconds: params.max_seconds ?? undefined,
-            injectAllocates: allocates?.length ? allocates : undefined,
-            userOverrides,
-            allowInGameUnverified: params.allow_in_game_unverified ?? undefined,
-            outDir: nonBlankString(params.out_dir),
-            exportFormats,
-            full: params.full === true,
-            apply,
-            applyTier,
-            realm,
-            lang,
-            env: host.getEnv(),
-            offline,
-            redTextAck: nonBlankString(params.red_text_ack),
-            autonomous: params.autonomous === true,
-            slotState: rec,
-            engineDir: host.engineDir,
-            assetsDir: host.assetsDir,
-          });
-        const output = apply ? await execute() : await runKeepingRev(rec, execute);
-        return Object.fromEntries(Object.entries(output));
-      });
+      return await runAnalyzerOnSlot(host, target, (worker, _client, rec) =>
+        runExtremePipeline(worker, {
+          targetSlot: target,
+          profile,
+          budgetDiv: params.budget_div ?? undefined,
+          overcap: params.overcap ?? undefined,
+          chaosFloor: params.chaos_floor ?? undefined,
+          maxRounds: params.max_rounds ?? undefined,
+          maxSeconds: params.max_seconds ?? undefined,
+          injectAllocates: allocates?.length ? allocates : undefined,
+          userOverrides,
+          allowInGameUnverified: params.allow_in_game_unverified ?? undefined,
+          outDir: nonBlankString(params.out_dir),
+          exportFormats,
+          full: params.full === true,
+          apply,
+          applyTier,
+          realm,
+          lang,
+          env: host.getEnv(),
+          offline,
+          redTextAck: nonBlankString(params.red_text_ack),
+          autonomous: params.autonomous === true,
+          slotState: rec,
+          engineDir: host.engineDir,
+          assetsDir: host.assetsDir,
+        }),
+      );
     } finally {
       if (useEphemeralSlot) {
         await host.dropSlot?.(target).catch(() => null);
