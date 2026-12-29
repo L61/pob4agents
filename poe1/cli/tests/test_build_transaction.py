@@ -490,6 +490,36 @@ def test_apply_and_load_each_write_the_slot_once(saved_slot: tuple[_CowFakeWorke
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize("operation", ["load", "edit"])
+@pytest.mark.parametrize("invalid_code", [None, "", "  ", 42])
+def test_unusable_export_rolls_back_without_publishing_a_build(
+    saved_slot: tuple[_CowFakeWorker, list[dict[str, Any]]],
+    monkeypatch: pytest.MonkeyPatch,
+    operation: str,
+    invalid_code: object,
+) -> None:
+    worker, writes = saved_slot
+    before = worker._serialize()
+    hist = history_of(worker)
+    original = worker.call
+
+    def call(method: str, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        if method == "export_code":
+            return {"code": invalid_code}
+        return original(method, *args, **kwargs)
+
+    monkeypatch.setattr(worker, "call", call)
+    with pytest.raises(BridgeError, match="export_code"), BuildTransaction(worker, will_commit=True) as tx:
+        worker.dps = 1.0
+        if operation == "load":
+            tx.commit_load("new")
+        else:
+            tx.commit()
+    assert worker._serialize() == before == worker.last_good_code == hist.committed
+    assert hist.rev == 0 and not hist.undo and not hist.redo
+    assert not writes
+
+
 def test_transaction_rolls_back_on_error_and_restores_last_good_code() -> None:
     w = _CowFakeWorker(caps={})
     orig = w._serialize()

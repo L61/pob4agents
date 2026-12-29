@@ -6,6 +6,7 @@ from __future__ import annotations
 import enum
 from typing import Any
 
+from ..bridge_protocol import BridgeError
 from .checkpoint import (
     BuildSnapshot,
     drop_snapshot,
@@ -257,18 +258,22 @@ class BuildTransaction:
         self.release()
         self._committed = True
 
-    def _export(self) -> str:
-        return str(self.worker.call("export_code", {}).get("code") or "")
+    def _commit_code(self, supplied: str | None = None) -> str:
+        # Keep the checkpoint until there is a usable code to persist and restore.
+        value = supplied if supplied is not None else self.worker.call("export_code", {}).get("code")
+        if not isinstance(value, str) or not value.strip():
+            raise BridgeError("export_code did not return a non-empty build code")
+        return value.strip()
 
     def commit(self, *, undoable: bool = True, after_code: str | None = None) -> None:
         """Keep the edited build: it becomes the committed build and the old one an undo step."""
-        after = after_code or self._export()
+        after = self._commit_code(after_code)
         self._end_committed()
         self.history.commit(self.before_code, after, undoable=undoable)
 
     def commit_load(self, source_label: str | None) -> None:
         """Keep a newly loaded build as the slot's committed build with an empty history."""
-        code = self._export()
+        code = self._commit_code()
         self._end_committed()
         self.history.load_build(code, source_label)
 
