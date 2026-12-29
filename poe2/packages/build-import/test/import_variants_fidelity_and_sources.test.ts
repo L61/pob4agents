@@ -456,7 +456,12 @@ describe("pob.codes unblocking, Maxroll guidance, and stale pre-1.0 build banner
     const poe1Xml =
       '<?xml version="1.0" encoding="UTF-8"?><PathOfBuilding><Build level="90" className="Marauder"/><Tree activeSpec="1"><Spec treeVersion="3_26" nodes="1,2"/></Tree></PathOfBuilding>';
 
+    const resolveHost = async (host: string) => {
+      assert.equal(host, "api.pob.codes");
+      return ["93.184.216.34"];
+    };
     const resolved = await resolvePoe2BuildSource("https://pob.codes/test123", {
+      resolveHost,
       textFetcher: async (url) => {
         assert.equal(url, "https://api.pob.codes/test123/raw");
         return xmlToShareCode(poe2Xml);
@@ -471,6 +476,7 @@ describe("pob.codes unblocking, Maxroll guidance, and stale pre-1.0 build banner
     await assert.rejects(
       () =>
         resolvePoe2BuildSource("https://pob.codes/poe1id", {
+          resolveHost,
           textFetcher: async () => xmlToShareCode(poe1Xml),
         }),
       (err: unknown) => err instanceof AppError && err.code === "POE2-CROSS-GAME-BLOCK",

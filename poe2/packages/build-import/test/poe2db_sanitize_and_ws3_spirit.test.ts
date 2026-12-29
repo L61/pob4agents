@@ -271,6 +271,10 @@ describe("poe2db XML duplicate group, decoupled support, and bogus rune sanitiza
   it("runs automatically during resolvePoe2BuildSource for poe2db.tw/cn/pob/* URLs", async () => {
     const shareCode = xmlToShareCode(DIRTY_POE2DB_XML);
     const resolved = await resolvePoe2BuildSource("https://poe2db.tw/cn/pob/cOQC1jYAAy", {
+      resolveHost: async (host) => {
+        assert.equal(host, "poe2db.tw");
+        return ["93.184.216.34"];
+      },
       textFetcher: async () => shareCode,
     });
 
