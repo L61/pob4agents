@@ -108,6 +108,7 @@ A failed build edit followed by a failed rollback returns `POE2-BRIDGE-ERROR` (e
 - `search` counts distinct matches on the requested original IDs or all ordinary notables. Each `--want` is an effect name or ID optionally pinned by `nodeId=`. Results sort by hits descending then seed ascending. `totalMatches` precedes the limit and an empty result is successful.
 - `rank` uses 1–256 distinct integer seeds. Heroic Tragedy accepts 100–8000 and no overrides. Undying Hate accepts 79–30977 and up to two ordered overrides. Both ranges include their endpoints. The read-only `timeless_rank` RPC rejects `apply` in the outer parameters or in `request`. Invalid requests fail with `POE2-INVALID-ARGS` before slot access.
 - The red-text gate runs before evaluation on the allocated socket. The engine reports a common baseline and DPS key. Results include `verified`, `applied=false`, `complete` and `excluded`. A trial checks the restored stats and build XML. It preserves the committed code, revision, undo and redo stacks, and recovery file. If rollback cannot be verified, the worker is invalidated and the next engine operation reloads the committed build. An unverified restore or no rankable seeds exits 5.
+- If evaluation fails, roll back once and verify both the digest and the build XML. A verified rollback preserves the original evaluation error. If rollback or verification also fails, keep the evaluation error first and the recovery error second in an internal `AggregateError`. Return `POE2-BRIDGE-ERROR` (exit 5) without either diagnostic. Keep the worker unloaded until the committed build is reloaded.
 - `--trade` requires a matching conqueror and emits only exact seed and leader `securable` links. It does not filter desecrated overrides. Cross-family leaders, unsupported sockets, out-of-range seeds and unknown filters exit 1.
 
 ## 4. Gate 2 — Map Device Tablet (`tablet plan | inspect`)
@@ -253,7 +254,7 @@ regex waystone (--avoid <b1,b2,...> | --list) [--min-quant N] [--min-pack N] [--
 
 ---
 
-## 7. Intentional Tightening vs the Frozen Python Oracle (`#TG-TS1 ~ #TG-TS22`)
+## 7. Intentional Tightening vs the Frozen Python Oracle
 
 The Python oracle was frozen during Phase 1, retired in Phase 2 and later deleted; the comparison with its recorded outputs is retired too (section 6), and the rows below stand as the TypeScript contract. The TypeScript track intentionally tightens these behaviors (`#TG-TS1 ~ #TG-TS10`) to prevent agent context blowups, Windows argv overflow (`WinError 206`), silent no-op regressions and malformed-URL redaction crashes, to keep PoE1 refusals from naming PoE1 commands, and to install only third-party engine files their publisher signed.
 

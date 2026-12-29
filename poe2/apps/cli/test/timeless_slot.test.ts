@@ -39,9 +39,9 @@ class TrialBridge extends BridgeClient {
   code = "";
   snapshot = "";
   calls: string[] = [];
-  failEval = false;
+  evaluationError?: Error;
   failRestore = false;
-  failImport = false;
+  importError?: Error;
   driftOnImport = false;
   sameStats = false;
   reformatXml = false;
@@ -67,7 +67,7 @@ class TrialBridge extends BridgeClient {
     this.calls.push(method);
     switch (method) {
       case "import_code":
-        if (this.failImport) throw new Error("test reimport failure");
+        if (this.importError) throw this.importError;
         assert.equal(typeof args.code, "string");
         this.code = this.driftOnImport ? candidateCode : String(args.code);
         this.hasLoadedBuild = true;
@@ -110,7 +110,7 @@ class TrialBridge extends BridgeClient {
         return {};
       case "eval_timeless":
         this.code = candidateCode;
-        if (this.failEval) throw new Error("test evaluation failure");
+        if (this.evaluationError) throw this.evaluationError;
         return {
           dpsKey: "FullDPS",
           baseline: { dps: 100 },
@@ -183,6 +183,29 @@ async function loadedSlot(t: TestContext, redText = false) {
   };
 }
 
+function assertBothFailures(error: unknown, evaluation: Error, recovery: Error | RegExp) {
+  assert.ok(error instanceof AppError);
+  assert.equal(error.code, "POE2-BRIDGE-ERROR");
+  assert.equal(error.category, "BridgeError");
+  assert.equal(error.exitCode, 5);
+  assert.ok(error.cause instanceof AggregateError);
+  const causes: readonly unknown[] = error.cause.errors;
+  assert.equal(causes.length, 2);
+  assert.equal(causes[0], evaluation);
+  if (recovery instanceof RegExp) {
+    assert.ok(causes[1] instanceof Error);
+    assert.match(causes[1].message, recovery);
+  } else {
+    assert.equal(causes[1], recovery);
+  }
+  assert.match(error.message, /rollback failed/i);
+  assert.doesNotMatch(
+    JSON.stringify(error.toCliErrorEnvelope()),
+    /private|test restore failure|changed the restored build XML|uncommitted trial/i,
+  );
+  return true;
+}
+
 describe("timeless_rank on a loaded build", () => {
   it("restores a successful trial without changing export, revision, recovery or history", async (t) => {
     const { manager, bridge, before, check } = await loadedSlot(t);
@@ -212,10 +235,12 @@ describe("timeless_rank on a loaded build", () => {
 
   it("rolls back a partially evaluated batch when the engine throws", async (t) => {
     const { manager, bridge, before, check } = await loadedSlot(t);
-    bridge.failEval = true;
-    await assert.rejects(manager.dispatch("timeless_rank", params), /test evaluation failure/);
+    const evaluation = new Error("private evaluation failure");
+    bridge.evaluationError = evaluation;
+    await assert.rejects(manager.dispatch("timeless_rank", params), (err) => err === evaluation);
     assert.equal(bridge.hasLoadedBuild, true);
-    assert.ok(bridge.calls.includes("cow_restore"));
+    assert.equal(bridge.calls.filter((m) => m === "cow_restore").length, 1);
+    assert.equal(bridge.calls.filter((m) => m === "save_xml").length, 2);
     assert.equal(bridge.code, before.code);
     await check();
   });
@@ -248,14 +273,56 @@ describe("timeless_rank on a loaded build", () => {
     await check();
   });
 
-  it("keeps the committed snapshot when evaluation and both restore paths throw", async (t) => {
+  it("retains both errors privately when evaluation and fallback import fail", async (t) => {
     const { manager, bridge, check } = await loadedSlot(t);
-    bridge.failEval = true;
+    const evaluation = new Error("private evaluation failure");
+    const reimport = new Error("private reimport failure");
+    bridge.evaluationError = evaluation;
     bridge.failRestore = true;
-    bridge.failImport = true;
-    await assert.rejects(manager.dispatch("timeless_rank", params), /test reimport failure/);
+    bridge.importError = reimport;
+    await assert.rejects(manager.dispatch("timeless_rank", params), (err) =>
+      assertBothFailures(err, evaluation, reimport),
+    );
+    assert.equal(bridge.calls.filter((m) => m === "cow_restore").length, 1);
+    assert.equal(bridge.calls.filter((m) => m === "import_code").length, 1);
     assert.equal(bridge.hasLoadedBuild, false);
     assert.equal(bridge.code, candidateCode);
+    await check();
+
+    // The next request must reload first. A persistent import failure cannot run another trial.
+    bridge.calls.length = 0;
+    await assert.rejects(manager.dispatch("timeless_rank", params), (err) => err === reimport);
+    assert.deepEqual(bridge.calls, ["import_code"]);
+    assert.equal(bridge.hasLoadedBuild, false);
+    await check();
+  });
+
+  it("retains evaluation and XML drift errors even when the fallback restores the stats", async (t) => {
+    const { manager, bridge, before, check } = await loadedSlot(t);
+    const evaluation = new Error("private evaluation failure");
+    bridge.evaluationError = evaluation;
+    bridge.failRestore = true;
+    bridge.driftOnImport = true;
+    bridge.sameStats = true;
+    await assert.rejects(manager.dispatch("timeless_rank", params), (err) =>
+      assertBothFailures(err, evaluation, /changed the restored build XML/),
+    );
+    assert.equal(bridge.calls.filter((m) => m === "cow_restore").length, 1);
+    assert.equal(bridge.calls.filter((m) => m === "import_code").length, 1);
+    assert.equal(bridge.calls.filter((m) => m === "save_xml").length, 2);
+    assert.equal(bridge.hasLoadedBuild, false);
+    assert.equal(bridge.code, candidateCode);
+    await check();
+
+    delete bridge.evaluationError;
+    bridge.failRestore = false;
+    bridge.driftOnImport = false;
+    bridge.sameStats = false;
+    bridge.calls.length = 0;
+    const result = await manager.dispatch("timeless_rank", params);
+    assert.equal(bridge.calls[0], "import_code");
+    assert.equal(bridge.code, before.code);
+    assert.equal(result.verified, true);
     await check();
   });
 

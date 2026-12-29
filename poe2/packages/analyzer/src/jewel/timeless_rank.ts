@@ -159,14 +159,8 @@ async function buildXml(worker: AnalyzerWorker) {
 async function evaluateBatch(worker: AnalyzerWorker, params: EngineMethodParams["eval_timeless"]) {
   const before = await captureDigest(worker);
   const originalXml = await buildXml(worker);
-  const tx = new BuildTransaction(worker);
-  await tx.begin(before);
-  // A failed evaluation can also fail to roll back. Never expose the trial
-  // through export or a later read. The slot rehydrates from its committed code.
-  async function restore() {
-    try {
-      const check = await tx.rollbackVerified(before);
-      if (!check.verified) engineError("Timeless Jewel trial could not verify the restored build.");
+  const tx = new BuildTransaction(worker, {
+    async verifyAfterRollback() {
       // Equal stats alone cannot detect a changed inactive weapon set, item or note.
       const restoredXml = await buildXml(worker);
       if (
@@ -175,19 +169,17 @@ async function evaluateBatch(worker: AnalyzerWorker, params: EngineMethodParams[
       ) {
         engineError("Timeless Jewel trial changed the restored build XML.");
       }
-      return check.fallback;
-    } catch (error) {
-      worker.hasLoadedBuild = false;
-      throw error;
-    }
-  }
+    },
+  });
+  await tx.begin(before);
 
   let detail: Record<string, unknown>;
-  let restoreFallback: string | undefined;
   try {
     detail = await worker.call("eval_timeless", params, 120_000);
-  } finally {
-    restoreFallback = await restore();
+  } catch (error) {
+    return tx.rollbackOnError(error);
   }
-  return { detail, restoreFallback };
+  const check = await tx.rollbackVerified(before);
+  if (!check.verified) engineError("Timeless Jewel trial could not verify the restored build.");
+  return { detail, restoreFallback: check.fallback };
 }

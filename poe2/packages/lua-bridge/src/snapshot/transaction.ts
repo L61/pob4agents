@@ -258,6 +258,7 @@ export class BuildTransaction {
   private entryCode: string | null = null;
   private closed = false;
   private committed = false;
+  private readonly verifyAfterRollback: (() => Promise<void>) | undefined;
 
   constructor(
     worker: SnapshotWorker,
@@ -265,12 +266,15 @@ export class BuildTransaction {
       readonly scope?: BuildScope | undefined;
       readonly willCommit?: boolean | undefined;
       readonly derivedStatKeys?: readonly string[] | undefined;
+      /** Check additional state after the restored digest matches. Throw to invalidate the worker. */
+      readonly verifyAfterRollback?: (() => Promise<void>) | undefined;
     } = {},
   ) {
     this.worker = worker;
     this.scope = options.scope ?? "ACTIVE_SETS";
     this.willCommit = options.willCommit ?? false;
     this.derivedStatKeys = options.derivedStatKeys ?? DERIVED_CACHE_STAT_KEYS;
+    this.verifyAfterRollback = options.verifyAfterRollback;
   }
 
   get useCow(): boolean {
@@ -386,6 +390,7 @@ export class BuildTransaction {
     let check: VerifyBuildResult;
     try {
       check = await this.verify(beforeDigest);
+      if (check.verified && this.verifyAfterRollback) await this.verifyAfterRollback();
     } catch (error) {
       this.invalidateWorker();
       throw error;
