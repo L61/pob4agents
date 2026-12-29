@@ -179,7 +179,7 @@ Verified real-engine and architecture traps to check before editing code:
 
 ### Selecting tests
 
-Run `POB_OFFLINE=1 python -m pytest poe1/cli/tests -m unit` for the PR suite. A test without a tier marker belongs to `unit`. Use one tier per test and separate optional assertions into their own tests. Pytest reports results by tier even when running the full suite.
+Run `POB_OFFLINE=1 python -m pytest poe1/cli/tests -m unit` for the PR suite. A test without a tier marker belongs to `unit`. Use one tier per test and separate optional assertions into their own tests. Pytest reports results by tier even when running the full suite. The offline gate reads the totals from a temporary JUnit report. A missing or invalid report fails the gate.
 
 | Pytest marker | Scope |
 | --- | --- |

@@ -3,7 +3,7 @@
 """Deterministic lint, architecture-DAG, and offline test gate for `pob_cli`.
 
 Modes:
-  python poe1/cli/scripts/check.py             # ruff + arch-lint + isolated offline pytest (>=905 passed, <=25 skipped)
+  python poe1/cli/scripts/check.py             # ruff + arch-lint + isolated offline pytest (tier-specific skip budget)
   python poe1/cli/scripts/check.py --min-passed 1331 --max-skipped 8  # CI ratchet for a POSIX real-engine run
   python poe1/cli/scripts/check.py --fast      # ruff + AST arch-lint only (<3s)
   python poe1/cli/scripts/check.py --self-test # mutation checks in %TEMP% proving every rule fires
@@ -13,11 +13,11 @@ from __future__ import annotations
 
 import argparse
 import os
-import re
 import subprocess
 import sys
 import tempfile
 import time
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 _SCRIPT_DIR = Path(__file__).resolve().parent
@@ -113,6 +113,20 @@ def run_ruff(pob_cli_root: Path) -> tuple[bool, str]:
     return proc.returncode == 0, combined
 
 
+def _pytest_counts(report: Path) -> tuple[int, int, int, int]:
+    """Read pytest's JUnit totals without treating tier labels or test output as counts."""
+    suites = list(ET.parse(report).iter("testsuite"))
+    if not suites:
+        raise ValueError("no test suites")
+    total, failed, skipped, errors = (
+        sum(int(suite.attrib[key]) for suite in suites) for key in ("tests", "failures", "skipped", "errors")
+    )
+    passed = total - failed - skipped - errors
+    if min(passed, failed, skipped, errors) < 0:
+        raise ValueError("inconsistent test counts")
+    return passed, failed, skipped, errors
+
+
 def run_isolated_pytest(
     pob_cli_root: Path,
     *,
@@ -135,17 +149,14 @@ def run_isolated_pytest(
         prev_pp = env.get("PYTHONPATH", "").strip()
         env["PYTHONPATH"] = f"{src_str}{os.pathsep}{prev_pp}" if prev_pp else src_str
 
-        cmd = [sys.executable, "-m", "pytest", str(pob_cli_root / "tests"), "-q"]
+        report = tmp_dir / "pytest.xml"
+        cmd = [sys.executable, "-m", "pytest", str(pob_cli_root / "tests"), "-q", f"--junitxml={report}"]
         proc = subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
         out = (proc.stdout + "\n" + proc.stderr).strip()
-        passed_m = re.search(r"(\d+)\s+passed", out)
-        failed_m = re.search(r"(\d+)\s+failed", out)
-        skipped_m = re.search(r"(\d+)\s+skipped", out)
-        errors_m = re.search(r"(\d+)\s+error", out)
-        passed = int(passed_m.group(1)) if passed_m else 0
-        failed = int(failed_m.group(1)) if failed_m else 0
-        skipped = int(skipped_m.group(1)) if skipped_m else 0
-        errors = int(errors_m.group(1)) if errors_m else 0
+        try:
+            passed, failed, skipped, errors = _pytest_counts(report)
+        except (OSError, ET.ParseError, KeyError, ValueError) as exc:
+            return False, f"Cannot read pytest report: {exc}\n{out}"
 
         ok = (
             proc.returncode == 0
