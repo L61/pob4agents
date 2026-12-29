@@ -5,6 +5,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
+import { decodeXmlEntities } from "@pob4agents/game-data";
 import {
   evaluateTriggerModel,
   hasTriggerSkillAssociation,
@@ -21,7 +22,6 @@ import {
   type ExtremeVetoContext,
   evaluateCandidateSevenGates,
 } from "../src/extreme/p4_veto.js";
-import { decodeXmlEntitiesLinear } from "../src/extreme/xml_hygiene.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CATALOG_PATH = path.resolve(HERE, "../../../../assets/data/rune_instill_catalog.json.gz");
@@ -289,15 +289,15 @@ describe("extreme 5-support cap, in-place replacement, trigger association, crit
 
   it("limits verisiumAnvilAlerts to forgeable armour/weapon slots and decodes XML entities like &apos;", () => {
     assert.equal(
-      decodeXmlEntitiesLinear("Pale Sovereign&apos;s Demand &amp; &quot;Test&quot; &#65;"),
+      decodeXmlEntities("Pale Sovereign&apos;s Demand &amp; &quot;Test&quot; &#65;"),
       'Pale Sovereign\'s Demand & "Test" A',
     );
     // Bounds check: surrogate & out-of-range numeric refs stay untouched
-    assert.equal(decodeXmlEntitiesLinear("x&#99999999;y&#xD800;z"), "x&#99999999;y&#xD800;z");
+    assert.equal(decodeXmlEntities("x&#99999999;y&#xD800;z"), "x&#99999999;y&#xD800;z");
 
     // Strictly O(n) bounded semicolon window on pathological bare '&' runs
     const bareAmps = "&".repeat(25_000);
-    const decodedLong = decodeXmlEntitiesLinear(`${bareAmps}Pale Sovereign&apos;s Demand`);
+    const decodedLong = decodeXmlEntities(`${bareAmps}Pale Sovereign&apos;s Demand`);
     assert.equal(decodedLong, `${bareAmps}Pale Sovereign's Demand`);
 
     const xml = `<PathOfBuilding2>

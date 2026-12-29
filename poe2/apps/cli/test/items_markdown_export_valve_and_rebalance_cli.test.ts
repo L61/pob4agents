@@ -10,7 +10,10 @@ import { inspectItemText } from "@pob4agents/craft";
 import { allHardFloorsMet, buildTreeGraph, MANIFOLD_MASTER_NODE_ID } from "@pob4agents/solvers";
 import { loadCraftEngine, loadRuneInstillCatalog } from "../src/assets/data_loader.js";
 import { formatItemsMarkdown } from "../src/cli/commands/builds/inspect_format.js";
-import { statSnapshotFromBuildSummary } from "../src/cli/commands/builds/rebalance_xml.js";
+import {
+  extractOfflineFixGapsFromXml,
+  statSnapshotFromBuildSummary,
+} from "../src/cli/commands/builds/rebalance_xml.js";
 import { formatAblationMarkdown, formatInspectMarkdown } from "../src/cli/commands/craft/format.js";
 import { emitCommandOutput } from "../src/cli/output.js";
 import type { CliCommandContext } from "../src/cli/types.js";
@@ -159,6 +162,27 @@ describe("Output valve bypass for lossless XML and share-code export", () => {
 });
 
 describe("CLI fix-gaps --build-summary, live spirit archetype filtering, and Titan 2-set budget cap", () => {
+  it("limits offline estimates to the active equipment and configuration sets", () => {
+    const xml = `<PathOfBuilding2><Build level="80" className="Witch"/>
+      <Items activeItemSet='2'>
+        <Item id="1">Rarity: NORMAL\nGold Ring\n+40% to Fire Resistance</Item>
+        <Item id="2">Rarity: NORMAL\nIron Ring\n+12% to Fire Resistance</Item>
+        <ItemSet id="1"><Slot name="Ring 1" itemId="1"/></ItemSet>
+        <ItemSet title='early -> late' id='2'><Slot name="Ring 1" itemId="2"/></ItemSet>
+      </Items>
+      <Config activeConfigSet='2'>
+        <ConfigSet id='1'><Input name="customMods" string="+30% to Fire Resistance"/></ConfigSet>
+        <ConfigSet id='2'><Input name="customMods" string="+3% to Fire Resistance"/></ConfigSet>
+      </Config></PathOfBuilding2>`;
+    const catalog = loadRuneInstillCatalog({ assetsDir: ASSETS_DIR });
+    const result = extractOfflineFixGapsFromXml(xml, catalog);
+    assert.deepEqual(
+      result.slots.map((slot) => slot.itemId),
+      [2],
+    );
+    assert.equal(result.snap.fireTotal, -50 + 12 + 3);
+  });
+
   it("reports HardFloorsMet=false for Lightning 54/75, Fire +8% overcap, and Dex 93/94 in diagnose JSON", async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-cli-rebal-"));
     try {

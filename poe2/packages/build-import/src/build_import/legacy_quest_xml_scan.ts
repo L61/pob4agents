@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { findXmlOpenTagEnd, scanXmlAttributeSpans } from "@pob4agents/game-data";
+
 export interface XmlTagSpan {
   readonly start: number;
   readonly end: number;
@@ -73,25 +75,6 @@ function skipWhitespace(text: string, pos: number, limit: number): number {
     i += 1;
   }
   return i;
-}
-
-function findTagClose(text: string, from: number, limit: number): number {
-  let quote = 0;
-  for (let i = from; i < limit; i += 1) {
-    const ch = text.charCodeAt(i);
-    if (quote !== 0) {
-      if (ch === quote) {
-        quote = 0;
-      }
-      continue;
-    }
-    if (ch === 34 || ch === 39) {
-      quote = ch;
-    } else if (ch === 62) {
-      return i;
-    }
-  }
-  return -1;
 }
 
 function findSelfClosingSlash(text: string, attrsStart: number, closePos: number): number {
@@ -176,7 +159,7 @@ export function findOpenTags(
       cursor = lt + 1;
       continue;
     }
-    const closePos = findTagClose(maskedLower, nameEnd, rangeEnd);
+    const closePos = findXmlOpenTagEnd(maskedLower, lt, rangeEnd) - 1;
     if (closePos < 0) {
       break;
     }
@@ -217,7 +200,7 @@ export function findTagBlocks(
       cursor = lt + 1;
       continue;
     }
-    const closePos = findTagClose(maskedLower, nameEnd, rangeEnd);
+    const closePos = findXmlOpenTagEnd(maskedLower, lt, rangeEnd) - 1;
     if (closePos < 0) {
       break;
     }
@@ -253,59 +236,17 @@ export function findTagBlocks(
   return out;
 }
 
-function isXmlAttrNameChar(code: number): boolean {
-  return (
-    (code >= 65 && code <= 90) ||
-    (code >= 97 && code <= 122) ||
-    (code >= 48 && code <= 57) ||
-    code === 95 ||
-    code === 45 ||
-    code === 58
-  );
-}
-
 /** Append `nodesToAdd` to a `<Spec>`'s `nodes="..."` attribute in a single linear pass. */
 export function updateNodesAttr(rawAttrs: string, nodesToAdd: readonly number[]): string {
   if (nodesToAdd.length === 0) {
     return rawAttrs;
   }
   const addCsv = nodesToAdd.join(",");
-  const len = rawAttrs.length;
-  let i = 0;
-  while (i < len) {
-    i = skipWhitespace(rawAttrs, i, len);
-    const nameStart = i;
-    while (i < len && isXmlAttrNameChar(rawAttrs.charCodeAt(i))) {
-      i += 1;
-    }
-    const nameEnd = i;
-    i = skipWhitespace(rawAttrs, i, len);
-    if (i >= len || rawAttrs.charCodeAt(i) !== 61) {
-      i = Math.max(i + 1, nameEnd + 1);
-      continue;
-    }
-    i = skipWhitespace(rawAttrs, i + 1, len);
-    if (i >= len) {
-      break;
-    }
-    const quote = rawAttrs.charCodeAt(i);
-    if (quote !== 34 && quote !== 39) {
-      while (i < len && !isXmlWhitespace(rawAttrs.charCodeAt(i))) {
-        i += 1;
-      }
-      continue;
-    }
-    const valStart = i + 1;
-    const valEnd = rawAttrs.indexOf(quote === 34 ? '"' : "'", valStart);
-    if (valEnd < 0) {
-      break;
-    }
-    if (rawAttrs.slice(nameStart, nameEnd).toLowerCase() === "nodes") {
-      const cur = rawAttrs.slice(valStart, valEnd).trim();
-      const merged = cur.length > 0 ? `${cur},${addCsv}` : addCsv;
-      return `${rawAttrs.slice(0, valStart)}${merged}${rawAttrs.slice(valEnd)}`;
-    }
-    i = valEnd + 1;
+  for (const attr of scanXmlAttributeSpans(rawAttrs)) {
+    if (attr.key.toLowerCase() !== "nodes") continue;
+    const cur = attr.value.trim();
+    const merged = cur.length > 0 ? `${cur},${addCsv}` : addCsv;
+    return `${rawAttrs.slice(0, attr.quoteStart + 1)}${merged}${rawAttrs.slice(attr.attrEnd - 1)}`;
   }
   return `${rawAttrs} nodes="${addCsv}"`;
 }

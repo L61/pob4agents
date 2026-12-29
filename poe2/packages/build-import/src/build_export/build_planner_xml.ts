@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { asciiLowerSegment } from "../build_import/legacy_quest_xml_scan.js";
+import { parseXmlAttributes, scanXmlTagBlocks } from "@pob4agents/game-data";
 import { decodeXmlEntities } from "../build_import/xml_text.js";
 
 export interface XmlTagBlock {
@@ -77,121 +77,14 @@ export interface ParsedXmlSkillsSection {
   readonly skillSets: readonly ParsedXmlSkillSet[];
 }
 
-function isTagNameBoundary(ch: string | undefined): boolean {
-  return ch === undefined || ch === ">" || ch === "/" || /\s/.test(ch);
-}
+export { stripXmlComments as stripXmlCommentsLinear } from "@pob4agents/game-data";
 
-/**
- * Single-pass linear XML comment stripper (zero ReDoS, immune to nested/spliced comment bombs).
- */
-export function stripXmlCommentsLinear(xmlText: string): string {
-  if (!xmlText.includes("<!--")) {
-    return xmlText;
-  }
-  const out: string[] = [];
-  let cursor = 0;
-  let inComment = false;
-  while (cursor < xmlText.length) {
-    if (!inComment) {
-      const open = xmlText.indexOf("<!--", cursor);
-      if (open < 0) {
-        out.push(xmlText.slice(cursor));
-        break;
-      }
-      out.push(xmlText.slice(cursor, open));
-      cursor = open + 4;
-      inComment = true;
-    } else {
-      const close = xmlText.indexOf("-->", cursor);
-      if (close < 0) {
-        break;
-      }
-      cursor = close + 3;
-      inComment = false;
-    }
-  }
-  return out.join("");
-}
-
-/** Find the closing `>` of an XML opening tag respecting quoted attribute values. */
-function findOpenTagEnd(text: string, openStart: number): number {
-  let quote = 0;
-  for (let i = openStart + 1; i < text.length; i += 1) {
-    const code = text.charCodeAt(i);
-    if (quote !== 0) {
-      if (code === quote) {
-        quote = 0;
-      }
-      continue;
-    }
-    if (code === 34 || code === 39) {
-      quote = code;
-      continue;
-    }
-    if (code === 62) {
-      return i;
-    }
-  }
-  return -1;
-}
-
-/**
- * Linear scanner for non-nested XML tag blocks `<TagName .../>` or `<TagName ...>...</TagName>`.
- */
 export function findAllXmlTagBlocks(text: string, tagName: string): XmlTagBlock[] {
-  const blocks: XmlTagBlock[] = [];
-  const lowerText = asciiLowerSegment(text);
-  const lowerTag = asciiLowerSegment(tagName);
-  const needle = `<${lowerTag}`;
-  const closeNeedle = `</${lowerTag}`;
-  let cursor = 0;
-
-  while (cursor < text.length) {
-    const open = lowerText.indexOf(needle, cursor);
-    if (open < 0) {
-      break;
-    }
-    const afterName = open + needle.length;
-    if (!isTagNameBoundary(text[afterName])) {
-      cursor = afterName;
-      continue;
-    }
-    const openEnd = findOpenTagEnd(text, open);
-    if (openEnd < 0) {
-      break;
-    }
-    const rawInside = text.slice(afterName, openEnd);
-    const trimmedInside = rawInside.trimEnd();
-    const selfClosing = trimmedInside.endsWith("/");
-    const attrs = selfClosing ? trimmedInside.slice(0, -1).trim() : rawInside.trim();
-    if (selfClosing) {
-      blocks.push({ attrs, inner: "", selfClosing: true });
-      cursor = openEnd + 1;
-      continue;
-    }
-
-    let closePos = lowerText.indexOf(closeNeedle, openEnd + 1);
-    while (closePos >= 0) {
-      const afterClose = closePos + closeNeedle.length;
-      if (isTagNameBoundary(text[afterClose])) {
-        const closeEnd = text.indexOf(">", afterClose);
-        if (closeEnd >= 0) {
-          blocks.push({
-            attrs,
-            inner: text.slice(openEnd + 1, closePos),
-            selfClosing: false,
-          });
-          cursor = closeEnd + 1;
-          break;
-        }
-      }
-      closePos = lowerText.indexOf(closeNeedle, afterClose);
-    }
-    if (closePos < 0) {
-      break;
-    }
-  }
-  return blocks;
+  return scanXmlTagBlocks(text, tagName, { caseInsensitive: true }).map((block) => ({
+    attrs: block.header.trim(),
+    inner: block.inner,
+    selfClosing: block.selfClosing,
+  }));
 }
 
 export function findFirstXmlTagBlock(text: string, tagName: string): XmlTagBlock | null {
@@ -203,50 +96,8 @@ export function findFirstXmlTagBlock(text: string, tagName: string): XmlTagBlock
  */
 export function parseXmlAttrsMap(attrsText: string): ReadonlyMap<string, string> {
   const out = new Map<string, string>();
-  let i = 0;
-  const len = attrsText.length;
-
-  while (i < len) {
-    while (i < len && /\s/.test(attrsText[i] ?? "")) {
-      i += 1;
-    }
-    if (i >= len) {
-      break;
-    }
-    const nameStart = i;
-    while (i < len && /[A-Za-z0-9_:-]/.test(attrsText[i] ?? "")) {
-      i += 1;
-    }
-    const name = attrsText.slice(nameStart, i);
-    if (name.length === 0) {
-      i += 1;
-      continue;
-    }
-    while (i < len && /\s/.test(attrsText[i] ?? "")) {
-      i += 1;
-    }
-    if (attrsText[i] !== "=") {
-      continue;
-    }
-    i += 1;
-    while (i < len && /\s/.test(attrsText[i] ?? "")) {
-      i += 1;
-    }
-    const quote = attrsText[i];
-    if (quote !== '"' && quote !== "'") {
-      while (i < len && !/\s/.test(attrsText[i] ?? "")) {
-        i += 1;
-      }
-      continue;
-    }
-    i += 1;
-    const valStart = i;
-    const valEnd = attrsText.indexOf(quote, valStart);
-    if (valEnd < 0) {
-      break;
-    }
-    out.set(name.toLowerCase(), decodeXmlEntities(attrsText.slice(valStart, valEnd)));
-    i = valEnd + 1;
+  for (const [name, value] of Object.entries(parseXmlAttributes(attrsText))) {
+    out.set(name.toLowerCase(), decodeXmlEntities(value));
   }
   return out;
 }

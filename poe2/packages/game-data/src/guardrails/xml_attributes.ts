@@ -25,7 +25,7 @@ function isXmlAttrNameCont(code: number): boolean {
   );
 }
 
-function scanXmlAttributeSpans(text: string): XmlAttributeSpan[] {
+export function scanXmlAttributeSpans(text: string): XmlAttributeSpan[] {
   const spans: XmlAttributeSpan[] = [];
   const len = text.length;
   let i = 0;

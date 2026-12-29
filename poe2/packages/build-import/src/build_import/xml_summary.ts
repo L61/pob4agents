@@ -3,6 +3,7 @@
 import {
   scanXmlOpenTags,
   scanXmlTagBlocks,
+  selectXmlSet,
   translatePoe2ClassOrAscendancy,
 } from "@pob4agents/game-data";
 import { extractActiveSpecNodeIds } from "./classify.js";
@@ -37,20 +38,7 @@ function parseSkillsSummary(
   if (skillsBlock === undefined || skillsBlock.selfClosing) {
     return { skillGroupsCount: 0, mainSkillLabel: "" };
   }
-  const skillsAttrs = skillsBlock.header;
-  let region = skillsBlock.inner;
-  const activeSetId = (readXmlAttr(skillsAttrs, "activeSkillSet") ?? "1").trim();
-
-  const sets = scanXmlTagBlocks(region, "SkillSet", { caseInsensitive: true }).map((b) => ({
-    id: (readXmlAttr(b.header, "id") ?? "").trim(),
-    body: b.inner,
-  }));
-  if (sets.length > 0) {
-    const chosen = sets.find((s) => s.id === activeSetId) ?? sets[0];
-    if (chosen !== undefined) {
-      region = chosen.body;
-    }
-  }
+  const region = selectXmlSet(skillsBlock, "SkillSet").body;
 
   const labels: string[] = [];
   for (const skillBlock of scanXmlTagBlocks(region, "Skill", { caseInsensitive: true })) {

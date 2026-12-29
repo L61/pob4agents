@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-import { decodeXmlEntities } from "@pob4agents/build-import";
 import {
   type BridgeTransport,
   GAME_ID,
@@ -10,12 +9,15 @@ import {
   stripPobColorCodes,
 } from "@pob4agents/core";
 import {
+  decodeXmlEntities,
   formatEntwinedRealitiesOverrideNotice,
   isSquireItemSetTitle,
   normalizePoe2EquipmentSlot,
   normalizeSquireEquipmentSlot,
+  readXmlAttr,
   resolveLocalizedPoe2ClassName,
   resolvePoe2ClassLocale,
+  scanXmlTagBlocks,
 } from "@pob4agents/game-data";
 import { captureDigest, cleanPointsRecord, compactDigestSummary } from "@pob4agents/lua-bridge";
 import type {
@@ -465,20 +467,12 @@ export async function inspectEquippedItems(
     try {
       const xmlRes = await worker.call("save_xml", {});
       const xmlStr = readStringOr(xmlRes, "xml");
-      if (xmlStr.includes("<Item")) {
-        const itemRe = /<\s*Item\b([^>]*)>([\s\S]*?)<\s*\/\s*Item\s*>/gi;
-        const idAttrRe = /\bid\s*=\s*["'](\d+)["']/i;
-        let m = itemRe.exec(xmlStr);
-        while (m !== null) {
-          const rawId = idAttrRe.exec(m[1] ?? "")?.[1];
-          const iid = rawId !== undefined ? Number.parseInt(rawId, 10) : 0;
-          if (iid > 0 && equippedIds.has(iid)) {
-            const body = decodeXmlEntities((m[2] ?? "").trim());
-            if (body.length > 0) {
-              rawById.set(iid, body);
-            }
-          }
-          m = itemRe.exec(xmlStr);
+      for (const item of scanXmlTagBlocks(xmlStr, "Item", { caseInsensitive: true })) {
+        const id = readXmlAttr(item.header, "id")?.trim() ?? "";
+        const iid = /^\d+$/.test(id) ? Number(id) : 0;
+        if (equippedIds.has(iid)) {
+          const body = decodeXmlEntities(item.inner.trim());
+          if (body.length > 0) rawById.set(iid, body);
         }
       }
     } catch {

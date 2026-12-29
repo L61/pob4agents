@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import {
-  readXmlTagAttr,
+  escapeXmlText,
+  readXmlAttr,
   scanXmlOpenTags,
   scanXmlTagBlocks,
+  selectXmlSet,
   setTagAttribute,
 } from "@pob4agents/game-data";
 
@@ -43,25 +45,7 @@ export interface SupportGemXmlSpec {
 }
 
 export function readXmlAttrLinear(attrs: string, attrName: string): string {
-  return readXmlTagAttr(attrs, attrName) ?? "";
-}
-
-function escapeXmlAttr(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&apos;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
-}
-
-function decodeBasicXmlEntities(text: string): string {
-  return text
-    .replaceAll("&apos;", "'")
-    .replaceAll("&quot;", '"')
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&amp;", "&");
+  return readXmlAttr(attrs, attrName) ?? "";
 }
 
 function looksLikeSupportGem(gemId: string, skillId: string, variantId: string): boolean {
@@ -85,18 +69,10 @@ const CASE_INSENSITIVE = { caseInsensitive: true } as const;
 /** Keep offsets in the original XML. A missing or ambiguous selected set must never edit another set. */
 function activeSkills(xml: string): { body: string; offset: number } | null {
   const skills = scanXmlTagBlocks(xml, "Skills", CASE_INSENSITIVE)[0];
-  const body = skills?.inner ?? xml;
-  const offset = skills === undefined ? 0 : skills.start + skills.openTag.length;
-  const sets = scanXmlTagBlocks(body, "SkillSet", CASE_INSENSITIVE);
-  if (sets.length === 0) return { body, offset };
-  const activeId = readXmlAttrLinear(skills?.header ?? "", "activeSkillSet").trim();
-  const matches = sets.filter(
-    (set) => readXmlAttrLinear(set.header, "id").trim() === (activeId || "1"),
-  );
-  if (matches.length > 1) return null;
-  const chosen = matches[0] ?? (activeId ? undefined : sets[0]);
-  if (chosen === undefined) return null;
-  return { body: chosen.inner, offset: offset + chosen.start + chosen.openTag.length };
+  const region = selectXmlSet(skills ?? { header: "", inner: xml }, "SkillSet", { forEdit: true });
+  if (region === null) return null;
+  const start = skills === undefined ? 0 : skills.start + skills.openTag.length;
+  return { body: region.body, offset: start + region.offset };
 }
 
 export function scanSkillBlockSpansLinear(
@@ -121,7 +97,7 @@ export function scanSkillBlockSpansLinear(
 export function scanGemTagsInSkillBody(body: string): readonly ParsedGemTagSpan[] {
   return scanXmlTagBlocks(body, "Gem", CASE_INSENSITIVE).map((block, i) => {
     const attrs = block.header;
-    const nameSpec = decodeBasicXmlEntities(readXmlAttrLinear(attrs, "nameSpec")).trim();
+    const nameSpec = readXmlAttrLinear(attrs, "nameSpec").trim();
     const gemId = readXmlAttrLinear(attrs, "gemId").trim();
     const skillId = readXmlAttrLinear(attrs, "skillId").trim();
     const variantId = readXmlAttrLinear(attrs, "variantId").trim();
@@ -145,12 +121,12 @@ export function scanGemTagsInSkillBody(body: string): readonly ParsedGemTagSpan[
 function buildSupportGemTag(gem: SupportGemXmlSpec): string {
   const attrs: string[] = [
     `count="1"`,
-    `nameSpec="${escapeXmlAttr(gem.nameSpec.trim())}"`,
+    `nameSpec="${escapeXmlText(gem.nameSpec.trim())}"`,
     ...(gem.gemId !== undefined && gem.gemId.length > 0
-      ? [`gemId="${escapeXmlAttr(gem.gemId)}"`]
+      ? [`gemId="${escapeXmlText(gem.gemId)}"`]
       : []),
     ...(gem.skillId !== undefined && gem.skillId.length > 0
-      ? [`skillId="${escapeXmlAttr(gem.skillId)}"`]
+      ? [`skillId="${escapeXmlText(gem.skillId)}"`]
       : []),
     `level="${Math.trunc(gem.level ?? 20)}"`,
     `quality="${Math.trunc(gem.quality ?? 20)}"`,

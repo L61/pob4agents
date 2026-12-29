@@ -21,6 +21,7 @@ import {
   resolvePoe2Classes,
   scanXmlOpenTags,
   scanXmlTagBlocks,
+  stripXmlComments,
   validateBuildXml,
 } from "@pob4agents/game-data";
 import {
@@ -59,68 +60,6 @@ function buildClassIdToNameMap(
 
 const DEFAULT_CLASS_ID_TO_NAME: ReadonlyMap<number, string> =
   buildClassIdToNameMap(POE2_FALLBACK_CLASS_NAMES);
-
-function stripXmlCommentsOnce(text: string): string {
-  let out = "";
-  let cursor = 0;
-  let removed = false;
-  while (cursor < text.length) {
-    const open = text.indexOf("<!--", cursor);
-    if (open < 0) {
-      out += text.slice(cursor);
-      break;
-    }
-    const close = text.indexOf("-->", open + 4);
-    if (close < 0) {
-      out += text.slice(cursor, open);
-      removed = true;
-      break;
-    }
-    out += text.slice(cursor, open);
-    cursor = close + 3;
-    removed = true;
-  }
-  return removed ? out : text;
-}
-
-function collapseDeepXmlCommentSplices(text: string): string {
-  const out: number[] = [];
-  let openPos = -1;
-  for (let i = 0; i < text.length; i += 1) {
-    const ch = text.charCodeAt(i);
-    out.push(ch);
-    const n = out.length;
-    if (openPos === -1) {
-      if (ch === 45 && n >= 4 && out[n - 4] === 60 && out[n - 3] === 33 && out[n - 2] === 45) {
-        openPos = n - 4;
-      }
-    } else if (ch === 62 && n - openPos >= 7 && out[n - 3] === 45 && out[n - 2] === 45) {
-      out.length = openPos;
-      openPos = -1;
-    }
-  }
-  let result = "";
-  const chunkSize = 8192;
-  for (let start = 0; start < out.length; start += chunkSize) {
-    result += String.fromCharCode(...out.slice(start, start + chunkSize));
-  }
-  return result;
-}
-
-function stripXmlComments(xml: string): string {
-  let cur = xml;
-  for (let pass = 0; pass < 8; pass += 1) {
-    if (!cur.includes("<!--")) {
-      return cur;
-    }
-    const next = stripXmlCommentsOnce(cur);
-    if (next === cur) {
-      return cur;
-    }
-    cur = next;
-  }
-  return cur.includes("<!--") ? collapseDeepXmlCommentSplices(cur) : cur;
-}
 
 function readNonNegativeIntXmlAttr(attrs: string, name: string): number | null {
   const raw = readXmlAttr(attrs, name)?.trim();
@@ -319,7 +258,13 @@ export function parseBuildInfoFromXml(xml: string, options?: ParseBuildInfoOptio
   const className = rawClassName.length > 0 ? rawClassName : (idToName.get(classId) ?? "Unknown");
   const ascendClassName = readXmlAttr(buildAttrs, "ascendClassName")?.trim() ?? "";
   const treeVersion =
-    specMeta.treeVersion ?? (readXmlAttr(xmlNoComments, "treeVersion")?.trim() || "1_0");
+    specMeta.treeVersion ??
+    (readXmlAttr(buildAttrs, "treeVersion")?.trim() ||
+      readXmlAttr(
+        scanXmlOpenTags(xmlNoComments, "Tree", { caseInsensitive: true })[0]?.header ?? "",
+        "treeVersion",
+      )?.trim() ||
+      "1_0");
   return {
     level,
     classId,

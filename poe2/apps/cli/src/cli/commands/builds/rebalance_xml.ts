@@ -3,9 +3,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseBuildInfoFromXml } from "@pob4agents/analyzer";
-import { decodeXmlEntities, readXmlAttr } from "@pob4agents/build-import/pure";
+import { extractEquippedItemsFromXml } from "@pob4agents/build-import";
 import { AppError, EXIT_CODES, echoPath, isRecord, shareCodeToXml } from "@pob4agents/core";
-import { scanXmlOpenTags, scanXmlTagBlocks, validateBuildXml } from "@pob4agents/game-data";
+import {
+  readXmlAttr,
+  scanXmlOpenTags,
+  scanXmlTagBlocks,
+  selectXmlSet,
+  validateBuildXml,
+} from "@pob4agents/game-data";
 import {
   type EquippedSlotAudit,
   isUnknownArray,
@@ -243,18 +249,6 @@ export function extractOfflineFixGapsFromXml(
 ): XmlFixGapsExtraction {
   const buildInfo = parseBuildInfoFromXml(xml);
   const pstats = parsePlayerStats(xml);
-  const itemsBlock = scanXmlTagBlocks(xml, "Items", { caseInsensitive: true })[0]?.inner ?? "";
-
-  const slotById = new Map<number, string>();
-  for (const slotTag of scanXmlOpenTags(itemsBlock, "Slot", { caseInsensitive: true })) {
-    const sname = readXmlAttr(slotTag.header, "name")?.trim() ?? "";
-    const iidRaw = readXmlAttr(slotTag.header, "itemId")?.trim();
-    const iid = iidRaw !== undefined && /^\d+$/.test(iidRaw) ? Number.parseInt(iidRaw, 10) : 0;
-    if (sname.length > 0 && iid > 0 && !slotById.has(iid)) {
-      slotById.set(iid, sname);
-    }
-  }
-
   const acc = {
     fire: -50,
     cold: -50,
@@ -270,18 +264,7 @@ export function extractOfflineFixGapsFromXml(
   };
 
   const slots: EquippedSlotAudit[] = [];
-  for (const itemBlock of scanXmlTagBlocks(itemsBlock, "Item", { caseInsensitive: true })) {
-    if (itemBlock.selfClosing) {
-      continue;
-    }
-    const idRaw = readXmlAttr(itemBlock.header, "id")?.trim();
-    const itemId = idRaw !== undefined && /^\d+$/.test(idRaw) ? Number.parseInt(idRaw, 10) : 0;
-    const slotName = slotById.get(itemId);
-    const rawText = decodeXmlEntities(itemBlock.inner.trim());
-
-    if (slotName === undefined) {
-      continue;
-    }
+  for (const { slotName, itemId, rawText } of extractEquippedItemsFromXml(xml)) {
     const meta = extractItemMeta(rawText);
     accumulateTextStats(rawText, acc);
     const parity = resolveItemAugmentTypes({
@@ -314,7 +297,9 @@ export function extractOfflineFixGapsFromXml(
   }
 
   let customMods: string | undefined;
-  for (const inp of scanXmlOpenTags(xml, "Input", { caseInsensitive: true })) {
+  const config = scanXmlTagBlocks(xml, "Config", { caseInsensitive: true })[0];
+  const inputs = selectXmlSet(config ?? { header: "", inner: xml }, "ConfigSet").body;
+  for (const inp of scanXmlOpenTags(inputs, "Input", { caseInsensitive: true })) {
     if (readXmlAttr(inp.header, "name")?.trim().toLowerCase() === "custommods") {
       customMods = readXmlAttr(inp.header, "string");
       break;

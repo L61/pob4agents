@@ -1,8 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-import { decodeXmlEntities } from "@pob4agents/build-import";
 import { isPrototypePollutionKey, isRecord } from "@pob4agents/core";
-import { findXmlOpenTagEnd, parseXmlAttributes, scanXmlTagBlocks } from "@pob4agents/game-data";
+import {
+  activeXmlSpecIndex,
+  decodeXmlEntities,
+  findXmlOpenTagEnd,
+  parseXmlAttributes,
+  scanXmlTagBlocks,
+  selectXmlSet,
+} from "@pob4agents/game-data";
 
 export { parseXmlAttributes, removeTagAttribute, setTagAttribute } from "@pob4agents/game-data";
 
@@ -102,17 +108,9 @@ export function parseActiveConfigSetInputsFromXml(
   if (configBlock === null) {
     return out;
   }
-  const configAttrs = parseXmlAttributes(configBlock.header);
-  const targetId =
-    activeConfigSetId !== undefined && activeConfigSetId !== null
-      ? String(activeConfigSetId).trim()
-      : (configAttrs.activeConfigSet ?? "1").trim();
-
-  const configSets = findXmlTagBlocks(configBlock.inner, "ConfigSet");
-  const chosenSet =
-    configSets.find((cs) => (parseXmlAttributes(cs.header).id ?? "").trim() === targetId) ??
-    configSets[0];
-  const containerXml = chosenSet !== undefined ? chosenSet.inner : configBlock.inner;
+  const containerXml = selectXmlSet(configBlock, "ConfigSet", {
+    id: activeConfigSetId ?? null,
+  }).body;
 
   for (const inp of findXmlTagBlocks(containerXml, "Input")) {
     const attrs = parseXmlAttributes(inp.header);
@@ -172,9 +170,7 @@ export function parseActiveTreeSpecFromXml(xmlText: string): ParsedXmlTreeSpec {
     return { ...empty, level };
   }
 
-  const rawActive = (parseXmlAttributes(treeBlock.header).activeSpec ?? "1").trim();
-  const activeIdx = /^\d+$/.test(rawActive) ? Number.parseInt(rawActive, 10) : 1;
-  const chosen = activeIdx >= 1 && activeIdx <= specs.length ? specs[activeIdx - 1] : specs[0];
+  const chosen = specs[activeXmlSpecIndex(treeBlock.header, specs.length)];
   if (chosen === undefined) {
     return { ...empty, level };
   }

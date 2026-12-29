@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { detectImmutableItemFlag, scanXmlOpenTags, scanXmlTagBlocks } from "@pob4agents/game-data";
+import {
+  decodeXmlEntities,
+  detectImmutableItemFlag,
+  scanXmlOpenTags,
+  scanXmlTagBlocks,
+} from "@pob4agents/game-data";
 import type { ExtremeCloneRemovalDelta, ExtremeInjectAllocateSpec } from "@pob4agents/schema";
 import { extractBlueflameConversionPctLinear, PRESERVED_RAW_TAG_CHECKS } from "./rules.js";
 import {
@@ -30,73 +35,6 @@ const VERISIUM_ANVIL_FORGEABLE_SLOTS: ReadonlySet<string> = new Set([
 
 const NON_FORGEABLE_ITEM_BASE_RE =
   /\b(?:ring|signet|amulet|talisman|belt|sash|flask|charm|jewel|diamond|ruby|emerald|sapphire)\b/i;
-
-function decodeNumericXmlEntity(raw: string): string | null {
-  const isHex = raw.startsWith("x") || raw.startsWith("X");
-  const digits = isHex ? raw.slice(1) : raw;
-  if (digits.length === 0) {
-    return null;
-  }
-  const re = isHex ? /^[0-9a-fA-F]+$/ : /^[0-9]+$/;
-  if (!re.test(digits)) {
-    return null;
-  }
-  const code = Number.parseInt(digits, isHex ? 16 : 10);
-  if (!Number.isFinite(code) || code < 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) {
-    return null;
-  }
-  if (code === 9 || code === 10 || code === 13 || code >= 0x20) {
-    return String.fromCodePoint(code);
-  }
-  return null;
-}
-
-/**
- * Pure linear O(n) XML entity decoder (validates numeric Unicode scalar ranges safely).
- */
-export function decodeXmlEntitiesLinear(text: string): string {
-  if (!text.includes("&")) {
-    return text;
-  }
-  let out = "";
-  let cursor = 0;
-  while (cursor < text.length) {
-    const amp = text.indexOf("&", cursor);
-    if (amp < 0) {
-      out += text.slice(cursor);
-      break;
-    }
-    const maxSemi = Math.min(text.length, amp + 13);
-    let semi = -1;
-    for (let j = amp + 1; j < maxSemi; j += 1) {
-      if (text.charCodeAt(j) === 59) {
-        semi = j;
-        break;
-      }
-    }
-    if (semi < 0) {
-      out += text.slice(cursor, amp + 1);
-      cursor = amp + 1;
-      continue;
-    }
-    const ent = text.slice(amp + 1, semi);
-    let decoded: string | null = null;
-    if (ent === "apos") decoded = "'";
-    else if (ent === "quot") decoded = '"';
-    else if (ent === "lt") decoded = "<";
-    else if (ent === "gt") decoded = ">";
-    else if (ent === "amp") decoded = "&";
-    else if (ent.startsWith("#")) decoded = decodeNumericXmlEntity(ent.slice(1));
-    if (decoded !== null) {
-      out += text.slice(cursor, amp) + decoded;
-      cursor = semi + 1;
-    } else {
-      out += text.slice(cursor, amp + 1);
-      cursor = amp + 1;
-    }
-  }
-  return out;
-}
 
 export interface ParsedXmlHygieneSummary {
   readonly cloneGroupsDetected: readonly ExtremeCloneRemovalDelta[];
@@ -276,7 +214,7 @@ export function detectAndStripCloneSkillGroups(xml: string): {
 function collectSlotNameToItemIdMap(xml: string): ReadonlyMap<string, string> {
   const slotToItemId = new Map<string, string>();
   for (const attrs of scanOpeningTagAttrsLinear(xml, "slot")) {
-    const name = decodeXmlEntitiesLinear(readXmlAttrLinear(attrs, "name")).trim().toLowerCase();
+    const name = readXmlAttrLinear(attrs, "name").trim().toLowerCase();
     const id = readXmlAttrLinear(attrs, "itemId").trim();
     if (name.length > 0 && id.length > 0 && id !== "0" && !slotToItemId.has(name)) {
       slotToItemId.set(name, id);
@@ -298,7 +236,7 @@ function collectSlotNameToItemIdMap(xml: string): ReadonlyMap<string, string> {
 function collectItemIdToSlotMap(xml: string): ReadonlyMap<string, string> {
   const itemIdToSlot = new Map<string, string>();
   for (const attrs of scanOpeningTagAttrsLinear(xml, "slot")) {
-    const name = decodeXmlEntitiesLinear(readXmlAttrLinear(attrs, "name")).trim();
+    const name = readXmlAttrLinear(attrs, "name").trim();
     const id = readXmlAttrLinear(attrs, "itemId").trim();
     if (name.length > 0 && id.length > 0 && id !== "0" && !itemIdToSlot.has(id)) {
       itemIdToSlot.set(id, name);
@@ -414,7 +352,7 @@ export function inspectXmlHygiene(xml: string): ParsedXmlHygieneSummary {
 
   for (const blk of scanItemBlocksLinear(xml)) {
     const itemId = blk.id;
-    const body = decodeXmlEntitiesLinear(blk.body);
+    const body = decodeXmlEntities(blk.body);
     const slot = itemIdToSlot.get(itemId) ?? `Item#${itemId}`;
     const slotLow = slot.toLowerCase();
     const bodyLow = body.toLowerCase();

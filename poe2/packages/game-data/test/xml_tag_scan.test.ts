@@ -5,8 +5,11 @@ import {
   ensurePoe2XmlSkeletonSections,
   escapeQuotedGtInXmlTags,
   findXmlOpenTagEnd,
+  readXmlAttr,
+  readXmlTagAttr,
   scanXmlOpenTags,
   scanXmlTagBlocks,
+  selectXmlSet,
   validateBuildXml,
 } from "../src/index.js";
 
@@ -91,6 +94,38 @@ describe("xml_tag_scan & escapeQuotedGtInXmlTags", () => {
     const sockets = scanXmlOpenTags(specs[0]?.inner ?? "", "Socket", { caseInsensitive: true });
     assert.equal(sockets.length, 1);
     assert.ok(sockets[0]?.header.includes('itemId="2"'));
+  });
+
+  it("keeps examples in notes out of the build, including a quoted notes close in CDATA", () => {
+    const example = '<Notes><![CDATA[</Notes>]]><Build level="1"/></Notes>';
+    const actual = `<Build title='level="42" -> 85' level="85"/>`;
+    const xml = `${example}<Notes/>${actual}`;
+    assert.deepEqual(
+      scanXmlOpenTags(xml, "Build").map((t) => t.start),
+      [xml.indexOf(actual)],
+    );
+    assert.equal(scanXmlTagBlocks(xml, "Notes")[0]?.full, example);
+    assert.equal(readXmlAttr(actual, "level"), "85");
+  });
+
+  it("decodes references exactly once and only for decoded reads", () => {
+    const attrs = 'note="&amp;gt;&#x1F3F9;&#00065;&#0;"';
+    assert.equal(readXmlTagAttr(attrs, "note"), "&amp;gt;&#x1F3F9;&#00065;&#0;");
+    assert.equal(readXmlAttr(attrs, "note"), "&gt;🏹A&#0;");
+    assert.equal(readXmlAttr(attrs, "missing"), undefined);
+  });
+
+  it("preserves offsets for selected sets and distinguishes inspection from targeted edits", () => {
+    const inner = '<SkillSet id="7">A</SkillSet><SkillSet id="2">B</SkillSet>';
+    const container = { inner, header: 'activeSkillSet="8"' };
+    assert.equal(selectXmlSet(container, "SkillSet").body, "A");
+    assert.equal(selectXmlSet(container, "SkillSet", { forEdit: true }), null);
+    const selected = selectXmlSet(container, "SkillSet", { id: 2 });
+    assert.deepEqual(selected, { body: "B", offset: inner.indexOf("B") });
+    const duplicate = { inner: inner + inner, header: 'activeSkillSet="7"' };
+    assert.equal(selectXmlSet(duplicate, "SkillSet", { forEdit: true }), null);
+    const legacy = { inner: "<Skill/>", header: "" };
+    assert.deepEqual(selectXmlSet(legacy, "SkillSet"), { body: legacy.inner, offset: 0 });
   });
 
   it("ensurePoe2XmlSkeletonSections handles <Build> attributes containing quoted '>'", () => {

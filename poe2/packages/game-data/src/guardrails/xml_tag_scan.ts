@@ -78,6 +78,13 @@ function findNotesCloseEnd(xml: string, from: number): number {
     if (lt < 0) {
       return len;
     }
+    if (xml.startsWith("<![CDATA[", lt) || xml.startsWith("<!--", lt)) {
+      const isComment = xml.startsWith("<!--", lt);
+      const end = xml.indexOf(isComment ? "-->" : "]]>", lt + (isComment ? 4 : 9));
+      if (end < 0) return len;
+      pos = end + 3;
+      continue;
+    }
     let cur = lt + 1;
     while (cur < len && isAsciiWs(xml.charCodeAt(cur))) {
       cur += 1;
@@ -106,8 +113,8 @@ function findNotesCloseEnd(xml: string, from: number): number {
  * Locate the exclusive end offset (index right after `>`) of an XML tag starting at `openStart`,
  * linearly ignoring any `>` that appears inside single- or double-quoted attribute values.
  */
-export function findXmlOpenTagEnd(xml: string, openStart = 0): number {
-  const len = xml.length;
+export function findXmlOpenTagEnd(xml: string, openStart = 0, limit = xml.length): number {
+  const len = Math.min(xml.length, limit);
   let quote: 0 | 34 | 39 = 0;
   for (let i = openStart + 1; i < len; i += 1) {
     const code = xml.charCodeAt(i);
@@ -321,6 +328,13 @@ function scanNextXmlTagToken(
       const headerEnd = selfClosing ? end - 2 : end - 1;
       const header = xml.slice(cur + tagLen, headerEnd);
       return { isClose: false, start: lt, end, header, selfClosing };
+    }
+    // PoB notes can contain example builds. Never target their tags for analysis or edits.
+    if (!isClose && matchesTagNameAt(xml, cur, "notes", true) && isXmlTagBoundary(xml, cur + 5)) {
+      const end = findXmlOpenTagEnd(xml, lt);
+      if (end < 0) return null;
+      pos = xml.charCodeAt(end - 2) === 47 ? end : findNotesCloseEnd(xml, end);
+      continue;
     }
     pos = lt + 1;
   }

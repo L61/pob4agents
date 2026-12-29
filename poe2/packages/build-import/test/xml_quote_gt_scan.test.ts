@@ -10,6 +10,24 @@ import { sanitizePoe2DbImportedXml } from "../src/build_import/poe2db_sanitize.j
 import { extractXmlImportSummaryAndStats } from "../src/build_import/xml_summary.js";
 
 describe("build-import quote-aware XML scanning", () => {
+  it("ignores attribute-looking text inside labels across the tree, header and skill set", () => {
+    const xml = `<PathOfBuilding2>
+      <Build title='level="9" mainSocketGroup="2"' level="92" mainSocketGroup="1"/>
+      <Tree title='activeSpec="1"' activeSpec="2">
+        <Spec nodes="1"/><Spec title='nodes="99"' nodes="3,4"/>
+      </Tree>
+      <Skills title='activeSkillSet="1"' activeSkillSet="2">
+        <SkillSet id="1"><Skill label="Wrong"/></SkillSet>
+        <SkillSet title='id="3"' id="2"><Skill label="Right &amp; ready"/></SkillSet>
+      </Skills>
+    </PathOfBuilding2>`;
+    const { summary } = extractXmlImportSummaryAndStats(xml);
+    assert.equal(summary.level, 92);
+    assert.equal(summary.mainSocketGroup, 1);
+    assert.equal(summary.mainSkillLabel, "Right & ready");
+    assert.equal(summary.allocatedNodesCount, 2);
+  });
+
   it("parses Build, Spec, WeaponSet, Items, Slots, and SkillSets containing quoted '>'", () => {
     const xml = [
       '<?xml version="1.0" encoding="UTF-8"?>',

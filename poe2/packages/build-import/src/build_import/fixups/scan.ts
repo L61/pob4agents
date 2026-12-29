@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-import { scanXmlOpenTags, scanXmlTagBlocks } from "@pob4agents/game-data";
+import {
+  activeXmlSpecIndex,
+  scanXmlOpenTags,
+  scanXmlTagBlocks,
+  selectXmlSet,
+} from "@pob4agents/game-data";
 import {
   type AlternateClassStartBinding,
   findDisconnectedPassiveNodes,
@@ -103,21 +108,8 @@ export function extractEquippedItemsFromXml(xmlText: string): readonly XmlEquipp
   if (itemsBlock === undefined || itemsBlock.selfClosing) {
     return [];
   }
-  const itemsAttrs = itemsBlock.header;
   const itemsBody = itemsBlock.inner;
-  const activeSetId = (readXmlAttr(itemsAttrs, "activeItemSet") ?? "1").trim();
-
-  let slotSearchRegion = itemsBody;
-  const itemSets = scanXmlTagBlocks(itemsBody, "ItemSet", { caseInsensitive: true }).map((blk) => ({
-    id: (readXmlAttr(blk.header, "id") ?? "").trim(),
-    body: blk.inner,
-  }));
-  if (itemSets.length > 0) {
-    const chosen = itemSets.find((s) => s.id === activeSetId) ?? itemSets[0];
-    if (chosen !== undefined) {
-      slotSearchRegion = chosen.body;
-    }
-  }
+  const slotSearchRegion = selectXmlSet(itemsBlock, "ItemSet").body;
 
   const slotByItemId = new Map<number, string>();
   for (const slotTag of scanXmlOpenTags(slotSearchRegion, "Slot", { caseInsensitive: true })) {
@@ -196,12 +188,9 @@ export function extractAlternateClassStartsFromXml(
 
   const treeBlock = scanXmlTagBlocks(xmlText, "Tree", { caseInsensitive: true })[0];
   if (treeBlock !== undefined && !treeBlock.selfClosing) {
-    const activeSpecRaw = (readXmlAttr(treeBlock.header, "activeSpec") ?? "1").trim();
-    const activeSpecIdx = /^\d+$/.test(activeSpecRaw)
-      ? Math.max(1, Number.parseInt(activeSpecRaw, 10))
-      : 1;
     const specBlocks = scanXmlTagBlocks(treeBlock.inner, "Spec", { caseInsensitive: true });
-    const chosenBody = specBlocks[activeSpecIdx - 1]?.inner ?? specBlocks[0]?.inner ?? "";
+    const chosenBody =
+      specBlocks[activeXmlSpecIndex(treeBlock.header, specBlocks.length)]?.inner ?? "";
     for (const sockTag of scanXmlOpenTags(chosenBody, "Socket", { caseInsensitive: true })) {
       const attrs = sockTag.header;
       const nidRaw = (readXmlAttr(attrs, "nodeId") ?? "").trim();
@@ -265,12 +254,9 @@ export function extractActiveSpecWeaponSetNodeIds(xmlText: string): {
   if (treeBlock === undefined || treeBlock.selfClosing) {
     return empty;
   }
-  const activeSpecRaw = (readXmlAttr(treeBlock.header, "activeSpec") ?? "1").trim();
-  const activeSpecIdx = /^\d+$/.test(activeSpecRaw)
-    ? Math.max(1, Number.parseInt(activeSpecRaw, 10))
-    : 1;
   const specBlocks = scanXmlTagBlocks(treeBlock.inner, "Spec", { caseInsensitive: true });
-  const chosenBody = specBlocks[activeSpecIdx - 1]?.inner ?? specBlocks[0]?.inner ?? "";
+  const chosenBody =
+    specBlocks[activeXmlSpecIndex(treeBlock.header, specBlocks.length)]?.inner ?? "";
   const parseWs = (num: 1 | 2 | 3): Set<number> => {
     const out = new Set<number>();
     const wsTag = scanXmlOpenTags(chosenBody, `WeaponSet${num}`, { caseInsensitive: true })[0];

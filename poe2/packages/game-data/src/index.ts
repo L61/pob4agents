@@ -170,8 +170,10 @@ export {
   parseXmlAttributes,
   readXmlTagAttr,
   removeTagAttribute,
+  scanXmlAttributeSpans,
   setTagAttribute,
 } from "./guardrails/xml_attributes.js";
+export { activeXmlSpecIndex, selectXmlSet } from "./guardrails/xml_sets.js";
 export {
   ensurePoe2XmlSkeletonSections,
   type XmlSkeletonCompletionResult,
@@ -182,6 +184,14 @@ export {
   scanXmlOpenTags,
   scanXmlTagBlocks,
 } from "./guardrails/xml_tag_scan.js";
+export {
+  decodeXmlEntities,
+  escapeXmlText,
+  pob2XmlAttr,
+  readXmlAttr,
+  stripIllegalXmlChars,
+  stripXmlComments,
+} from "./guardrails/xml_text.js";
 export {
   evaluateFactCardAssertionValue,
   FACT_CARD_PROBE_ASSERTIONS,

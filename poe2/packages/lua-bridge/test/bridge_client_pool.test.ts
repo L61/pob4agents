@@ -332,6 +332,11 @@ describe("@pob4agents/lua-bridge BridgeClient & Engine Discovery", () => {
     assert.equal(dropped[0]?.issue, "#2582");
     assert.equal(dropped[0]?.severity, "critical");
     assert.equal(dropped[0]?.missingBase, "Missing 055 Sword");
+    const annotated = sampleXml
+      .replace('<Item id="1"', '<Item note=\'id="3" -> 1\' id="1"')
+      .replace('<Slot name="Weapon 1"', '<Slot note="maps -> boss" name="Weapon 1"')
+      .replace("<Items>", '<Items><!-- <Item id="9">Rarity: NORMAL\nDecoy</Item> -->');
+    assert.deepEqual(detectDroppedItemsAgainstLoaded(annotated, new Set([2])), dropped);
 
     // Verify Windows vs POSIX engine command rules (zero pob-zh.exe; zero stock PATH luajit)
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-engine-cmd-"));
