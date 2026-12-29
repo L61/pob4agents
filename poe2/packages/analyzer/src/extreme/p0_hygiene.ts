@@ -18,7 +18,7 @@ import {
 } from "@pob4agents/solvers";
 import { exportBuildFromWorker } from "../bridge_adapter.js";
 import { type AnalyzerWorker, readFiniteNumber, readRecord, roundTo } from "../worker_adapter.js";
-import { canonicalizePob2XmlDocument } from "./p0_xml_canonical.js";
+import { canonicalizePob2XmlDocument } from "../xml_canonical.js";
 
 export interface ExtremeP0Result {
   readonly baseCode: string;
@@ -36,7 +36,7 @@ export function sha256Hex(text: string): string {
 
 /**
  * Canonicalize PoB2 XML for Invariant I1 SHA-256 verification via the linear-time
- * structural normalizer in `p0_xml_canonical.ts` (order-independent attributes,
+ * structural normalizer in `xml_canonical.ts` (order-independent attributes,
  * self-closing/empty-tag equivalence, Lua `tostring(nil)` defaults, and unordered
  * `pairs()` child tables) while staying strictly sensitive to every real build change.
  */
