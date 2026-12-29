@@ -406,7 +406,6 @@ async function executeLiveFixGapsTransaction(
   });
   await tx.begin(beforeDigest);
 
-  let settled = false;
   try {
     for (const cname of params.slotAudit.activeCharmSlots) {
       await worker.call("set_slot_active", { slotName: cname, active: false }).catch(() => null);
@@ -441,7 +440,6 @@ async function executeLiveFixGapsTransaction(
 
     if (!hasMutations) {
       const chk = await tx.rollbackVerified(beforeDigest);
-      settled = true;
       if (chk.fallback !== undefined) {
         extraWarnings.push(chk.fallback);
       }
@@ -475,7 +473,6 @@ async function executeLiveFixGapsTransaction(
         await worker.call("set_slot_active", { slotName: cname, active: true }).catch(() => null);
       }
       const afterCode = await tx.commit();
-      settled = true;
       worker.slotHistory?.recordCommit(tx.beforeCode, afterCode);
       return {
         report,
@@ -487,7 +484,6 @@ async function executeLiveFixGapsTransaction(
     }
 
     const chk = await tx.rollbackVerified(beforeDigest);
-    settled = true;
     if (chk.fallback !== undefined) {
       extraWarnings.push(chk.fallback);
     }
@@ -498,10 +494,8 @@ async function executeLiveFixGapsTransaction(
       cowRollbackVerified: chk.verified && chk.fallback === undefined,
       extraWarnings,
     };
-  } finally {
-    if (!settled) {
-      await tx.rollback();
-    }
+  } catch (error) {
+    return tx.rollbackOnError(error);
   }
 }
 

@@ -76,6 +76,9 @@ For `ground` and `instill lookup`, an optional local `Data/poe2/zh-rTW` dictiona
 The CLI and daemon both use `SetIdSchema`. Set identifiers are positive safe integers or nonblank names of at most 64 characters on one line. Handlers receive schema output, including the `strict` flag on load and the `search` and `include_raw` filters on item searches. Mutations and nested bridge arguments retain their explicit extension data.
 
 ### 3.3 Core Daemon Subcommands
+
+A failed build edit followed by a failed rollback returns `POE2-BRIDGE-ERROR` (exit 5). The slot keeps its committed export, revision, undo and redo stacks, and recovery file. The next engine read must reload the committed snapshot or fail.
+
 - `status [--no-start] --json`:
   `{ok, game:"poe2", pid, alive, winLuaHost:true, stateFile, engineDir, main:{alive, hasLoadedBuild, buildInfo, hello}}`. When `--no-start` is passed and the daemon is stopped (`alive: false`), emit the status payload AND exit with code `5` (`ENGINE_UNAVAILABLE` / `DAEMON_ERROR`, matching Python Oracle).
 - `load <xml-file-or-code> [--target main] --json`:

@@ -17,6 +17,7 @@ import {
   type BridgeClientFactory,
 } from "@pob4agents/lua-bridge";
 import { DaemonManager } from "@pob4agents/pob2-cli";
+import { readSlotRecoveryFile } from "../src/daemon/slot_recovery.js";
 
 function buildXml(level: number): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -153,6 +154,78 @@ function readNumberField(value: unknown, key: string): number | undefined {
 }
 
 describe("daemon slot history", () => {
+  it("exports and reloads only the committed slot after both commit and rollback fail", async () => {
+    const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-slot-rollback-"));
+    const methods: string[] = [];
+    const switches: EngineSwitches = { failImports: false, children: [], methods };
+    const manager = new DaemonManager({
+      runtimeDir,
+      token: "t".repeat(64),
+      offline: true,
+      disableGlobalIdle: true,
+      env: { POB2_RUNTIME_DIR: runtimeDir },
+      bridgeClientFactory: createFactory(runtimeDir, switches),
+    });
+    try {
+      for (const level of [90, 92, 94]) {
+        await manager.dispatch("load", { xml: buildXml(level), sourceLabel: `level-${level}` });
+      }
+      await manager.dispatch("undo", {});
+      const rec = manager.getSlotRecord("main");
+      const client = manager.getBridgePool()?.getSlot("main");
+      assert.ok(client && rec.committedCode);
+      const snapshot = () =>
+        structuredClone({
+          code: rec.committedCode,
+          source: rec.sourceLabel,
+          rev: rec.rev,
+          undo: rec.undoStack,
+          redo: rec.redoStack,
+          recovery: readSlotRecoveryFile(runtimeDir).main,
+        });
+      const before = snapshot();
+      assert.equal(before.undo.length, 1);
+      assert.equal(before.redo.length, 1);
+      assert.equal(before.recovery?.committedCode, before.code);
+
+      // The mock cannot export a code. Refuse the reimport of the checkpoint as well.
+      switches.failImports = true;
+      methods.length = 0;
+      await assert.rejects(
+        manager.dispatch("what_if", { apply: true, level: 99 }),
+        /rollback failed/i,
+      );
+      assert.ok(methods.includes("set_build_field") && methods.includes("export_code"));
+      assert.ok(methods.includes("import_code"));
+      assert.equal(client.hasLoadedBuild, false);
+      assert.equal(client.lastGoodCode, before.code);
+      assert.deepEqual(snapshot(), before);
+
+      methods.length = 0;
+      const exported = await manager.dispatch("export", { include_xml: true });
+      assert.equal(exported.code, before.code);
+      assert.match(String(exported.xml), /level="92"/);
+      assert.equal(methods.length, 0);
+      await assert.rejects(manager.dispatch("bridge_rpc", { method: "get_build_info" }));
+      assert.deepEqual(snapshot(), before);
+
+      switches.failImports = false;
+      methods.length = 0;
+      await manager.dispatch("bridge_rpc", { method: "get_build_info" });
+      assert.ok(methods.includes("import_code"));
+      assert.ok(methods.indexOf("import_code") < methods.lastIndexOf("get_build_info"));
+      assert.equal(client.hasLoadedBuild, true);
+      assert.deepEqual(snapshot(), before);
+      await manager.dispatch("undo", {});
+      assert.equal(rec.committedCode, before.undo[0]?.code);
+      await manager.dispatch("redo", {});
+      assert.equal(rec.committedCode, before.code);
+    } finally {
+      await manager.shutdownAll();
+      fs.rmSync(runtimeDir, { recursive: true, force: true });
+    }
+  });
+
   it("keeps undo/redo stacks intact when the engine rejects the restored build", async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-slot-history-"));
     const switches: EngineSwitches = { failImports: false, children: [] };

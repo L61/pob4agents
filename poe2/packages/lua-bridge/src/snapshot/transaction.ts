@@ -279,9 +279,7 @@ export class BuildTransaction {
 
   async begin(baselineDigest?: BuildDigest): Promise<void> {
     this.entryCode = this.worker.lastGoodCode;
-    if (baselineDigest !== undefined) {
-      this.verifyDigest = baselineDigest;
-    }
+    this.verifyDigest = baselineDigest ?? null;
     this.base = await takeSnapshot(this.worker, {
       preferCow: this.useCow,
       freshFallback: true,
@@ -300,6 +298,12 @@ export class BuildTransaction {
     }
   }
 
+  private invalidateWorker(): void {
+    // Never let a later read or export trust a trial, even if the bridge stayed alive.
+    this.worker.lastGoodCode = this.entryCode;
+    this.worker.hasLoadedBuild = false;
+  }
+
   async rollback(): Promise<string | null> {
     if (this.closed) {
       return null;
@@ -313,11 +317,17 @@ export class BuildTransaction {
     if (this.base === null) {
       return null;
     }
-    const note = await restoreSnapshot(this.worker, this.base, {
-      drop: true,
-      rebuild: true,
-      derivedStatKeys: this.derivedStatKeys,
-    });
+    let note: string | null;
+    try {
+      note = await restoreSnapshot(this.worker, this.base, {
+        drop: true,
+        rebuild: true,
+        derivedStatKeys: this.derivedStatKeys,
+      });
+    } catch (error) {
+      this.invalidateWorker();
+      throw error;
+    }
     if (!this.committed) {
       this.worker.lastGoodCode = this.entryCode;
     }
@@ -333,7 +343,12 @@ export class BuildTransaction {
     }
     await this.fresh();
     if (this.base.kind !== "cow") {
-      return verifyBuildRestored(this.worker, beforeDigest, { code: this.base.token });
+      // On a write the export itself may have failed. Check the reloaded stats
+      // without depending on that same RPC to be available during recovery.
+      return verifyBuildRestored(this.worker, beforeDigest, {
+        code: this.base.token,
+        statsOnly: this.willCommit,
+      });
     }
 
     let check = await verifyBuildRestored(this.worker, beforeDigest);
@@ -368,11 +383,43 @@ export class BuildTransaction {
 
   async rollbackVerified(beforeDigest: BuildDigest): Promise<VerifyBuildResult> {
     const note = await this.rollback();
-    const check = await this.verify(beforeDigest);
+    let check: VerifyBuildResult;
+    try {
+      check = await this.verify(beforeDigest);
+    } catch (error) {
+      this.invalidateWorker();
+      throw error;
+    }
+    if (!check.verified) this.invalidateWorker();
     if (note && !check.fallback) {
       return { ...check, fallback: note };
     }
     return check;
+  }
+
+  /** Preserve the original failure on a clean rollback and both causes on a failed one. */
+  async rollbackOnError(error: unknown): Promise<never> {
+    if (this.closed) throw error;
+    try {
+      if (this.verifyDigest === null) {
+        await this.rollback();
+      } else {
+        const check = await this.rollbackVerified(this.verifyDigest);
+        if (!check.verified) throw new Error(check.detail);
+      }
+    } catch (rollbackError) {
+      // Keep raw engine diagnostics out of the public error envelope.
+      throw new AppError(
+        "POE2-BRIDGE-ERROR",
+        "BridgeError",
+        "Build operation and rollback failed. The current engine state cannot be trusted.",
+        {
+          exitCode: EXIT_CODES.ENGINE_UNAVAILABLE,
+          cause: new AggregateError([error, rollbackError]),
+        },
+      );
+    }
+    throw error;
   }
 
   async release(): Promise<void> {
@@ -396,8 +443,7 @@ export class BuildTransaction {
         );
       }
     } catch (error) {
-      await this.rollback().catch(() => null);
-      throw error;
+      return this.rollbackOnError(error);
     }
     await this.release();
     this.committed = true;
@@ -435,12 +481,7 @@ export async function withCowSnapshot<T>(
     detail = await mutateFn(worker);
     digestAfter = await captureDigest(worker);
   } catch (error) {
-    try {
-      await tx.rollbackVerified(digestBefore);
-    } catch {
-      // Preserve original mutation error.
-    }
-    throw error;
+    return tx.rollbackOnError(error);
   }
 
   const diff = diffDigest(digestBefore, digestAfter);

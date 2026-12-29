@@ -89,9 +89,9 @@ async function pointsAfter(
 export async function verifyBuildRestored(
   worker: SnapshotWorker,
   beforeDigest: BuildDigest,
-  options: { readonly code?: string | undefined } = {},
+  options: { readonly code?: string | undefined; readonly statsOnly?: boolean } = {},
 ): Promise<VerifyBuildResult> {
-  if (options.code) {
+  if (options.code && !options.statsOnly) {
     const exp = await worker.call("export_code", {});
     if (readOptionalString(exp, "code") === options.code) {
       return { verified: true, detail: "restored build exports identical code" };
@@ -122,6 +122,9 @@ export async function verifyBuildRestored(
     };
   }
 
+  if (options.statsOnly) {
+    return { verified: true, detail: "re-imported build recalculates identical stats" };
+  }
   if (options.code !== undefined) {
     return {
       verified: true,
