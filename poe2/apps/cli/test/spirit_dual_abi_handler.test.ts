@@ -13,6 +13,7 @@ import {
   resolveSpiritQuestAbi,
   runLiveSpiritAudit,
 } from "../src/daemon/handlers/rebalance_rune.js";
+import { captureCli } from "./support/cli.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CATALOG_PATH = path.resolve(HERE, "../../../../assets/data/rune_instill_catalog.json.gz");
@@ -82,6 +83,26 @@ function createSpiritMockWorker(opts: {
 }
 
 describe("live spirit handler dual-ABI quest detection", () => {
+  it("advertises only planning and rejects --apply before connecting to a slot", async () => {
+    const help = await captureCli(["spirit", "--help"]);
+    assert.equal(help.code, 0);
+    assert.doesNotMatch(help.stdout, /--apply/);
+    for (const args of [[], ["--budget", "220"], ["--build-summary", "{}"]]) {
+      const res = await captureCli(["spirit", ...args, "--apply", "--json"]);
+      assert.equal(res.code, 1);
+      const body: unknown = JSON.parse(res.stdout);
+      assert.ok(isRecord(body));
+      assert.equal(body.code, "POE2-INVALID-ARGS");
+      assert.match(String(body.error), /--apply.*read-only|read-only.*--apply/);
+    }
+    const preview = await captureCli(["spirit", "--budget", "220", "--json"]);
+    assert.equal(preview.code, 0);
+    const plan: unknown = JSON.parse(preview.stdout);
+    assert.ok(isRecord(plan));
+    assert.equal(plan.applied, false);
+    assert.ok(Array.isArray(plan.selected) && plan.selected.length > 0);
+  });
+
   it("routes v0.27.0 engines (no Data/QuestRewards.lua) through tree_nodes even with non-empty unrelated configFlags", async () => {
     const tmpEngine = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-spirit-abi-v0270-"));
     try {

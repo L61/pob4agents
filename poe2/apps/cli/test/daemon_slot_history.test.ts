@@ -322,6 +322,14 @@ describe("daemon slot history", () => {
       );
       await assert.rejects(manager.dispatch("bridge_rpc", {}), invalid(/'bridge_rpc': method: /));
       await assert.rejects(
+        manager.dispatch("spirit", { apply: true }),
+        invalid(/'spirit': apply:/),
+      );
+      await assert.rejects(
+        manager.dispatch("extreme", { full: "yes" }),
+        invalid(/'extreme': full:/),
+      );
+      await assert.rejects(
         manager.dispatch(`x${"y".repeat(100)}`, {}),
         invalid(/^Unknown daemon RPC action: '<101-char argument>'\.$/),
       );

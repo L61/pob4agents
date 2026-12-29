@@ -347,8 +347,13 @@ export const DAEMON_RPC_PARAMS = {
     red_text_ack: str,
     autonomous: bool,
   }),
-  // `apply` is sent by `spirit --apply`; the handler does not act on it yet.
-  spirit: z.object({ ...target, metric: str, full_repack: bool, apply: bool }),
+  // Older clients send apply=false even for a preview. Never accept a request to write.
+  spirit: z.object({
+    ...target,
+    metric: str,
+    full_repack: bool,
+    apply: z.literal(false).nullish(),
+  }),
   craft_for_slot: z.object({
     ...target,
     slot: str,
@@ -376,6 +381,7 @@ export const DAEMON_RPC_PARAMS = {
     allow_in_game_unverified: bool,
     out_dir: str,
     export_formats: z.array(ExtremeExportFormatSchema).readonly().nullish(),
+    full: bool,
     apply: bool,
     apply_tier: ExtremeTierNameSchema.nullish(),
     realm: Trade2RealmSchema.nullish(),

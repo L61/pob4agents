@@ -131,6 +131,8 @@ describe("extreme mode strict schemas and Same<> equality", () => {
     assert.throws(() => ExtremeUserOverridesSchema.parse({ extra: 1 }));
     assert.equal(DAEMON_RPC_PARAMS.extreme.safeParse({ budget_div: -5 }).success, false);
     assert.equal(DAEMON_RPC_PARAMS.extreme.safeParse({ budget_div: 0 }).success, true);
+    assert.deepEqual(DAEMON_RPC_PARAMS.extreme.parse({ full: true }), { full: true });
+    assert.deepEqual(DAEMON_RPC_PARAMS.spirit.parse({ apply: false }), { apply: false });
     assert.equal(
       DAEMON_RPC_PARAMS.extreme.safeParse({
         export_formats: ["code", "build"],

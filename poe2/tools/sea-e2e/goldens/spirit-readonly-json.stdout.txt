@@ -1,0 +1,7 @@
+{
+  "ok": false,
+  "game": "poe2",
+  "errorKind": "InvalidArgs",
+  "code": "POE2-INVALID-ARGS",
+  "error": "Spirit planning is read-only. Remove `--apply` to preview the recommendations."
+}

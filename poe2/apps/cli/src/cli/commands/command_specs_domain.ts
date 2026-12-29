@@ -188,7 +188,7 @@ export const DOMAIN_COMMAND_SPECS: readonly LazyCommandSpec[] = [
     summary:
       "PoE2 discrete Spirit knapsack solver (offline --budget packing, --build-summary, or daemon slot).",
     usage:
-      "[--budget <N>] [--build-summary <path|json>] [--target <slot>] [--metric CombinedDPS|TotalEHP] [--full-repack] [--apply]",
+      "[--budget <N>] [--build-summary <path|json>] [--target <slot>] [--metric CombinedDPS|TotalEHP] [--full-repack]",
   },
 
   // tablet

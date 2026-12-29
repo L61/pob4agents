@@ -469,19 +469,18 @@ async function handleSpiritCommand(ctx: CliCommandContext): Promise<number> {
 
   const budget = parseIntFlag(parsed.strings.get("--budget"), "--budget", { min: 1, max: 10_000 });
   const metric = parsed.strings.get("--metric") ?? "CombinedDPS";
-  const applyFlag = parsed.booleans.get("--apply") === true;
+  if (parsed.booleans.get("--apply") === true) {
+    throw new AppError(
+      "POE2-INVALID-ARGS",
+      "InvalidArgs",
+      "Spirit planning is read-only. Remove `--apply` to preview the recommendations.",
+      { exitCode: EXIT_CODES.INVALID_ARGS },
+    );
+  }
   const fullRepack = parsed.booleans.get("--full-repack") === true;
   const buildSummaryRaw = parsed.strings.get("--build-summary");
 
   if (budget !== undefined) {
-    if (applyFlag) {
-      throw new AppError(
-        "POE2-INVALID-ARGS",
-        "InvalidArgs",
-        "`--apply` cannot be combined with offline `--budget` forward packing.",
-        { exitCode: EXIT_CODES.INVALID_ARGS },
-      );
-    }
     const catalog = loadRuneInstillCatalog({
       assetsDir: ctx.options.assetsDir,
       cwd: ctx.cwd,
@@ -501,14 +500,6 @@ async function handleSpiritCommand(ctx: CliCommandContext): Promise<number> {
   }
 
   if (buildSummaryRaw !== undefined) {
-    if (applyFlag) {
-      throw new AppError(
-        "POE2-INVALID-ARGS",
-        "InvalidArgs",
-        "`--apply` cannot be combined with offline `--build-summary`.",
-        { exitCode: EXIT_CODES.INVALID_ARGS },
-      );
-    }
     const rawDoc = parseJsonOrFile(buildSummaryRaw, ctx.cwd);
     const snap = statSnapshotFromBuildSummary(rawDoc);
     const catalog = loadRuneInstillCatalog({
@@ -534,7 +525,7 @@ async function handleSpiritCommand(ctx: CliCommandContext): Promise<number> {
   const target = resolveTargetSlot(parsed.strings.get("--target"), ctx.env);
   const res = await callDaemon(
     "spirit",
-    { target, metric, apply: applyFlag, full_repack: fullRepack },
+    { target, metric, full_repack: fullRepack },
     { runtimeDir: ctx.runtimeDir, env: ctx.env, platform: ctx.options.platform },
   );
   return emitCommandOutput(

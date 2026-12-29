@@ -189,6 +189,14 @@ export const BUILD_CASES: readonly E2eCase[] = [
 
   // spirit and fix-gaps, from a budget or a build summary
   {
+    id: "spirit-readonly-json",
+    area: "build",
+    argv: ["spirit", "--apply", "--json"],
+    exit: 1,
+    stdout: GOLDEN,
+    json: { ok: false, code: "POE2-INVALID-ARGS", errorKind: "InvalidArgs" },
+  },
+  {
     id: "spirit-budget-json",
     area: "build",
     argv: ["spirit", "--budget", "100", "--json"],
