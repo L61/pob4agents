@@ -502,10 +502,8 @@ export async function handleTradeRecommend(
   }
 
   const finalQuery = applyTradeFilters(baseQuery, { budget, currency });
-  const evaluateItems = daemonAvailable
-    ? async (
-        items: ReadonlyArray<{ readonly id: string; readonly itemText: string }>,
-      ): Promise<readonly EvaluatedCandidateItem[]> => {
+  const evaluateItems: Parameters<typeof recommendForSlot>[0]["evaluateItems"] = daemonAvailable
+    ? async (items) => {
         const res = await callDaemon(
           "rpc",
           {
