@@ -117,6 +117,18 @@ export function parseTapSummary(tapText) {
   };
 }
 
+function passesLiveGate(exitCode, summary) {
+  return (
+    exitCode === 0 &&
+    summary.pass >= 1 &&
+    summary.pass === summary.tests &&
+    summary.fail === 0 &&
+    summary.skipped === 0 &&
+    summary.cancelled === 0 &&
+    summary.todo === 0
+  );
+}
+
 function parseCliArgs(argv) {
   const opts = {
     list: false,
@@ -198,6 +210,13 @@ function runSelfTest() {
     skipped: 0,
     todo: 0,
   });
+  assert.equal(passesLiveGate(0, summary), true);
+  assert.equal(passesLiveGate(1, summary), false);
+  for (const key of ["skipped", "cancelled", "todo", "fail"]) {
+    assert.equal(passesLiveGate(0, { ...summary, pass: 119, [key]: 1 }), false);
+    assert.equal(passesLiveGate(0, { ...summary, [key]: -1 }), false);
+  }
+  assert.equal(passesLiveGate(0, { ...summary, pass: 0, tests: 0 }), false);
 
   console.log(
     `run-live-engine-tests self-test OK: discovered ${all.length} live-engine test files (${filtered.length} without wegame_engine_coverage_gate).`,
@@ -274,15 +293,9 @@ async function main() {
     );
   }
   if (opts.requireZeroSkips) {
-    if (
-      exitCode !== 0 ||
-      !(summary.pass >= 1) ||
-      summary.fail !== 0 ||
-      summary.skipped !== 0 ||
-      summary.cancelled > 0
-    ) {
+    if (!passesLiveGate(exitCode, summary)) {
       console.error(
-        `Live engine gate failed: expected exitCode=0, pass>=1, fail=0, skipped=0, cancelled=0; got exitCode=${exitCode}, pass=${summary.pass}, fail=${summary.fail}, skipped=${summary.skipped}, cancelled=${summary.cancelled}`,
+        `Live engine gate failed: expected every test to pass, got exitCode=${exitCode}, tests=${summary.tests}, pass=${summary.pass}, fail=${summary.fail}, skipped=${summary.skipped}, cancelled=${summary.cancelled}, todo=${summary.todo}`,
       );
       return 1;
     }
