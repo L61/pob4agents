@@ -222,6 +222,7 @@ def test_bootstrap_missing_offline_when_no_engine(tmp_path: Path, monkeypatch: p
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.legacy_data
 @pytest.mark.skipif(REAL_LEGACY_DIR is None, reason="Legacy PobTools 2.67.2 snapshot not present (POB_LEGACY_DIR)")
 def test_real_manifest_sha1_detects_exact_tampered_update_check() -> None:
     poe1 = REAL_LEGACY_DIR / "PoE1"
@@ -690,6 +691,7 @@ def test_posix_engine_validation_command_and_manifest_filtering(
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.legacy_data
 @pytest.mark.skipif(REAL_LEGACY_DIR is None, reason="Legacy PobTools 2.67.2 snapshot not present (POB_LEGACY_DIR)")
 def test_real_probe_engine_gate() -> None:
     res = probe_engine_gate(REAL_LEGACY_DIR, timeout_sec=20.0)
@@ -699,6 +701,7 @@ def test_real_probe_engine_gate() -> None:
     assert isinstance(res["caps"], dict)
 
 
+@pytest.mark.legacy_data
 @pytest.mark.skipif(REAL_LEGACY_DIR is None, reason="Legacy PobTools 2.67.2 snapshot not present (POB_LEGACY_DIR)")
 def test_bridge_worker_dynamic_r2_and_import_code_deadlock_recovery(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch

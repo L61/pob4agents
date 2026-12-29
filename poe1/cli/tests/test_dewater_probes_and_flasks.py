@@ -436,6 +436,7 @@ Gains no Charges during Effect</Item>
 """
 
 
+@pytest.mark.engine
 def test_real_engine_dewater_provenance_and_envelope_delegation() -> None:
     engine = find_runnable_engine()
     if engine is None:

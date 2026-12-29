@@ -86,6 +86,7 @@ def test_legacy_worker_without_capability_makes_zero_probe_calls() -> None:
     assert worker.calls == []
 
 
+@pytest.mark.engine
 def test_real_engine_scan_unsupported_and_inspect_mod_interactions(tmp_path: Path) -> None:
     engine = find_runnable_engine()
     if engine is None:
@@ -236,6 +237,7 @@ Increases and Reductions to Spell Damage also apply to Attacks at 150% of their 
 """
 
 
+@pytest.mark.engine
 def test_real_engine_dot_flags_unticked_flask_and_conversions(tmp_path: Path) -> None:
     engine = find_runnable_engine()
     if engine is None:

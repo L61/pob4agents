@@ -405,6 +405,7 @@ def test_craft_ilvl_implicit_chaos_headroom_and_harvest_guards(monkeypatch: pyte
     assert enumerate_tattoo_steps(ts, nodes_db, d_fire, tattoo_catalog=legacy_only_cat) == []
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(not HAS_REAL_POB, reason="No runnable real PoB engine found")
 def test_real_pob_catalyst_scaling_intrinsic_and_prismatic(tmp_path: Path) -> None:
     from pob_cli.bridge_client import BridgeWorker

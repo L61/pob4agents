@@ -302,6 +302,7 @@ def test_borrow_batch_validation_and_daemon_guards() -> None:
         )
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(POB_DIR is None, reason="Real runnable PoB engine not available")
 def test_real_engine_sweep_borrow_pinnacle_zero_residue(tmp_path: Path) -> None:
     from pob_cli import mutators
@@ -682,6 +683,7 @@ def test_borrow_tree_missing_jewel_raw_skips_with_notice_while_explicit_fails() 
     assert not any("Skipped tree jewel" in n for n in res_no_j["detail"]["notices"])
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(POB_DIR is None, reason="Real runnable PoB engine not available")
 def test_real_engine_borrow_tree_with_cluster_jewel_subsocket(tmp_path: Path) -> None:
     from pob_cli import mutators

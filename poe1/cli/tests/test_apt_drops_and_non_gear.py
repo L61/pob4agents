@@ -226,14 +226,24 @@ def test_translate_engine_first_priority_and_cross_path_parity(
         assert res_offline["results"][0]["en"] == res_engine["results"][0]["en"]
         assert res_offline["results"][0].get("source") == "apt"
 
-    # Optional live-engine parity check when a real PoB checkout is available on the host.
+
+@pytest.mark.engine_data
+def test_translate_nightmare_map_matches_installed_data(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     from engine_paths import find_engine_data
 
     real_engine = find_engine_data()
-    if real_engine is not None:
-        live_eng = gd.query_local_data("translate", "Nightmare Map", pob_dir=real_engine, runtime_dir=tmp_path / "rt_live")
-        live_off = gd.query_local_data("translate", "Nightmare Map", pob_dir=missing_dir, runtime_dir=rt_offline)
-        assert live_eng["results"][0]["en"] == live_off["results"][0]["en"] == "Nightmare Map"
+    if real_engine is None:
+        pytest.skip("No installed PoE1 data for live translation parity")
+    monkeypatch.setenv("POB_OFFLINE", "1")
+    monkeypatch.delenv("POB_CACHE_DIR", raising=False)
+    monkeypatch.setenv("POB_LEGACY_DIR", str(tmp_path / "no_legacy"))
+    live = gd.query_local_data("translate", "Nightmare Map", pob_dir=real_engine, runtime_dir=tmp_path / "rt_live")
+    offline = gd.query_local_data(
+        "translate", "Nightmare Map", pob_dir=tmp_path / "no_engine", runtime_dir=tmp_path / "rt_offline"
+    )
+    assert live["results"][0]["en"] == offline["results"][0]["en"] == "Nightmare Map"
 
 
 def test_pob_price_resolves_chinese_queries_before_ninja_search(monkeypatch: pytest.MonkeyPatch) -> None:

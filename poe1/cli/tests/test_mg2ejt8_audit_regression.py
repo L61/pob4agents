@@ -368,6 +368,7 @@ Selected Variant: 1
 """
 
 
+@pytest.mark.engine
 def test_real_engine_audit_diagnose_calc_minion_and_batch_flask_regression() -> None:
     engine = find_runnable_engine()
     if engine is None:

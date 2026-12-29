@@ -599,6 +599,7 @@ def _make_socket_61834_build_code(engine_root: Path) -> tuple[str, str]:
         w.stop()
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(find_runnable_engine() is None, reason="No runnable PoE1 engine available")
 def test_real_engine_p1_notable_lut_speed_and_prng_parity() -> None:
     engine_root = find_runnable_engine()

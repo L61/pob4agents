@@ -328,6 +328,7 @@ def test_cli_trade_cluster_invalid_notables_count_exits_1() -> None:
     assert res.exit_code == 1
 
 
+@pytest.mark.engine_data
 def test_cli_trade_cluster_real_engine_shield_attack(monkeypatch: pytest.MonkeyPatch) -> None:
     engine = find_engine_data()
     if engine is None:

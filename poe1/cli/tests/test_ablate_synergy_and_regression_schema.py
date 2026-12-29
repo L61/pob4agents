@@ -290,6 +290,7 @@ Implicits: 1
 """
 
 
+@pytest.mark.engine
 def test_real_engine_pairwise_synergy_zero_residue(tmp_path: Path) -> None:
     engine = find_runnable_engine()
     if engine is None:

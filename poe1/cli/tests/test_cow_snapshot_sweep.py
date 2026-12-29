@@ -519,6 +519,7 @@ def live_cow_worker():
         worker.stop()
 
 
+@pytest.mark.engine
 def test_live_direct_calc_parity_and_skip_ehp(live_cow_worker: BridgeWorker) -> None:
     ref = live_cow_worker.call("get_stats", {})["stats"]
     got = live_cow_worker.call("direct_calc", {})
@@ -545,6 +546,7 @@ def test_live_direct_calc_parity_and_skip_ehp(live_cow_worker: BridgeWorker) -> 
             assert abs(sv - rv) / max(1.0, abs(rv)) < 1e-9
 
 
+@pytest.mark.engine
 def test_live_cow_snapshot_and_sweep_zero_residue(live_cow_worker: BridgeWorker) -> None:
     before_stats = live_cow_worker.call("get_stats", {})["stats"]
     before_items = live_cow_worker.call("list_items", {})["items"]
@@ -573,6 +575,7 @@ def test_live_cow_snapshot_and_sweep_zero_residue(live_cow_worker: BridgeWorker)
         assert after_stats.get(key) == pytest.approx(before_stats.get(key), rel=1e-9)
 
 
+@pytest.mark.engine
 def test_live_nested_cluster_jewel_cow_rollback_zero_drift(live_cow_worker: BridgeWorker) -> None:
     saved_code = live_cow_worker.call("export_code", {})["code"]
     b4_path = BENCH_FIXTURES_DIR / "B4_TimelessCluster.xml"
@@ -629,6 +632,7 @@ def test_live_nested_cluster_jewel_cow_rollback_zero_drift(live_cow_worker: Brid
         history_of(live_cow_worker).load_build(live_cow_worker.call("export_code", {})["code"], None)
 
 
+@pytest.mark.engine
 def test_live_sweep_rejects_fourth_suffix_on_3p3s_rare_amulet(live_cow_worker: BridgeWorker) -> None:
     saved_code = live_cow_worker.call("export_code", {})["code"]
     b1_path = BENCH_FIXTURES_DIR / "B1_DirectHit.xml"

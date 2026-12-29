@@ -218,6 +218,7 @@ def test_undirected_bfs_overrides_and_non_cluster_outer_occupant() -> None:
     assert outer["travelStats"] == ["+4% to Chaos Resistance"]
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(_ENGINE_DIR is None, reason="No runnable PoB engine found")
 def test_real_engine_lua_and_python_socket_parity() -> None:
     assert _ENGINE_DIR is not None

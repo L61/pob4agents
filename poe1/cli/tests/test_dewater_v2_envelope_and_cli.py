@@ -454,6 +454,7 @@ Hubris Circlet
 """
 
 
+@pytest.mark.engine
 def test_real_engine_v2_audit_boss_uber_cycle_envelope_and_cow_stability() -> None:
     engine = find_runnable_engine()
     if engine is None:

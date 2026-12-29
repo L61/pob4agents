@@ -44,6 +44,7 @@ def _load_example(worker: BridgeWorker) -> None:
     worker.call("import_code", {"code": _example_code(), "mode": "replace"})
 
 
+@pytest.mark.engine
 def test_import_character_json_lands_in_the_build(worker: BridgeWorker) -> None:
     # The host advertised importCharacterJson but read the build from `launch`, which has none.
     if not worker.caps.get("importCharacterJson"):
@@ -82,6 +83,7 @@ def test_import_character_json_lands_in_the_build(worker: BridgeWorker) -> None:
     assert worker.call("get_stats", {})["stats"]["Life"] > 0
 
 
+@pytest.mark.engine
 def test_agent_probe_build_reads_conditions_with_var_lists(worker: BridgeWorker) -> None:
     # Mods conditioned on `varList` crashed the probe in ModStore:GetCondition.
     if not worker.caps.get("agentProbes"):
@@ -94,6 +96,7 @@ def test_agent_probe_build_reads_conditions_with_var_lists(worker: BridgeWorker)
     assert gen["slotConstraints"]["slot"] == "Ring 1"
 
 
+@pytest.mark.engine
 def test_cow_restore_resets_weapon_swap(worker: BridgeWorker) -> None:
     if not worker.caps.get("cowSnapshot"):
         pytest.skip("host has no CoW snapshots")

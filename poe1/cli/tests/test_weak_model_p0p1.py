@@ -318,6 +318,7 @@ def test_cli_option_aliases_and_click_error_recovery(monkeypatch: pytest.MonkeyP
     assert "Did you mean" in r_opt.output and "--limit" in r_opt.output
 
 
+@pytest.mark.engine_data
 @pytest.mark.skipif(not HAS_REAL_POB, reason="Real PoE1 engine data not available")
 @pytest.mark.parametrize(
     ("kind", "slang", "expected_en"),
@@ -350,6 +351,7 @@ def test_player_slang_auto_resolution_in_game_data(kind: str, slang: str, expect
         assert any(expected_en.lower() in (r.get("name") or "").lower() for r in res["results"])
 
 
+@pytest.mark.engine_data
 @pytest.mark.skipif(not HAS_REAL_POB, reason="Real PoE1 engine data not available")
 def test_zero_empty_result_suggestions_and_hint() -> None:
     res = game_data.query_local_data("unique", "Mageblod", pob_dir=REAL_POB_DIR, limit=5)
@@ -366,6 +368,7 @@ def test_zero_empty_result_suggestions_and_hint() -> None:
     assert "Mageblood" in cli_res.output
 
 
+@pytest.mark.engine_data
 @pytest.mark.skipif(not HAS_REAL_POB, reason="Real PoE1 engine data not available")
 def test_ground_text_entities_speed_and_accuracy() -> None:
     prompt = "我玩正火想用神圣祝福开憎恨，再带法血和先祖战士长，异能魔力是不是把护盾转成魔力？还能用精魂吗？"
@@ -555,6 +558,7 @@ def test_diagnose_cli_and_markdown_rendering(monkeypatch: pytest.MonkeyPatch) ->
     assert _extract_json(r_poe2.output)["errorKind"] == "cross_game_hallucination"
 
 
+@pytest.mark.engine_data
 @pytest.mark.skipif(not HAS_REAL_POB, reason="Real PoE1 engine data not available")
 def test_round1_empirical_fixes_legacy_row_stdout_warn_and_dedup() -> None:
     # 1. Legacy Divine Blessing row in `pob data gem` is explicitly tagged legacyOnly + rendered in stdout Markdown
@@ -964,6 +968,7 @@ def test_diagnose_markdown_ci_and_rich_sections_no_scientific_notation() -> None
     assert "x3" in md and "[OFF]" in md
 
 
+@pytest.mark.engine_data
 @pytest.mark.skipif(not HAS_REAL_POB, reason="Real PoE1 engine data not available")
 def test_gem_quality_breakpoints_and_330_slang_grounding() -> None:
     # 1. Stratified active-only quality breakpoints (<100ms, includes integer_step + more_multiplier + qualityRule)

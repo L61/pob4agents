@@ -218,6 +218,7 @@ def _export(w: BridgeWorker) -> str:
     return str(w.call("export_code", {})["code"])
 
 
+@pytest.mark.engine
 @pytest.mark.parametrize(
     "ops",
     [
@@ -235,6 +236,7 @@ def test_live_set_switch_what_if_leaves_every_set_unchanged(live_sets_worker: Br
     assert _export(live_sets_worker) == before
 
 
+@pytest.mark.engine
 def test_live_stale_snapshot_is_refused_and_falls_back(live_sets_worker: BridgeWorker) -> None:
     before = _export(live_sets_worker)
 
@@ -256,6 +258,7 @@ def test_live_stale_snapshot_is_refused_and_falls_back(live_sets_worker: BridgeW
     assert _export(live_sets_worker) == before
 
 
+@pytest.mark.engine
 def test_live_skill_part_what_if_does_not_leak(live_sets_worker: BridgeWorker) -> None:
     before = _export(live_sets_worker)
     switch_main(live_sets_worker, skill_group=1, skill_part_index=2, apply=False)
@@ -270,6 +273,7 @@ def test_live_skill_part_what_if_does_not_leak(live_sets_worker: BridgeWorker) -
     assert _export(live_sets_worker) == before
 
 
+@pytest.mark.engine
 def test_live_snapshot_table_is_capped(live_sets_worker: BridgeWorker) -> None:
     ids = [live_sets_worker.call("cow_snapshot", {})["snapId"] for _ in range(20)]
     with pytest.raises(BridgeError, match="Unknown cow snapshot"):
@@ -279,6 +283,7 @@ def test_live_snapshot_table_is_capped(live_sets_worker: BridgeWorker) -> None:
         live_sets_worker.call("cow_drop", {"snapId": sid})
 
 
+@pytest.mark.engine
 def test_live_direct_calc_matches_main_warnings_points_and_keys(live_sets_worker: BridgeWorker) -> None:
     w = live_sets_worker
     sidebar_before = [x.get("text") for x in w.call("get_sidebar", {}).get("warnings", [])]

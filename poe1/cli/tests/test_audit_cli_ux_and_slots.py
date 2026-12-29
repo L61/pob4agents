@@ -591,6 +591,7 @@ def test_resolve_current_and_category_cobalt_vs_cluster_jewel(monkeypatch: pytes
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.engine_data
 def test_real_engine_tree_change_and_calc_selectors() -> None:
     from pob_cli.bridge_client import BridgeWorker
     from pob_cli.mutators.tree import change_tree

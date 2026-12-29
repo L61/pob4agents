@@ -469,6 +469,7 @@ def test_cli_data_tick_and_presets() -> None:
     assert payload["current"]["effectiveCdMs"] == 99
 
 
+@pytest.mark.engine_data
 @pytest.mark.skipif(not HAS_REAL_POB, reason="Real PoE1 3.30 engine not present")
 def test_real_0ms_data_unique_mod_and_tree_queries() -> None:
     # 1. `pob data unique --mod` reverse search finds Shavronne's Wrappings, Solaris Lorica, Coruscating Elixir, Esh's Visage

@@ -40,6 +40,7 @@ def _encode(xml: str) -> str:
     return base64.urlsafe_b64encode(zlib.compress(xml.encode("utf-8"), 9)).decode("ascii")
 
 
+@pytest.mark.engine
 @pytest.mark.parametrize(
     ("spell", "spell_id", "speed_mod"),
     [

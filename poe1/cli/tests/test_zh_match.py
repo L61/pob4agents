@@ -114,6 +114,7 @@ def test_gem_matches_traditional_label_by_fold(english_lookup: dict[str, str]) -
     assert cand is not None and cand["name"] == "Fireball"
 
 
+@pytest.mark.engine_data
 @pytest.mark.skipif(find_engine_data() is None, reason="Needs engine game data with zh dictionaries")
 @pytest.mark.parametrize(
     ("query", "english"),

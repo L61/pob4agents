@@ -477,6 +477,7 @@ def test_rebalance_suppression_partial_single_state_fallback_and_eval_budget() -
     assert res["verifiedPlans"][0]["deltaEhpPct"] > 0.0
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(not HAS_REAL_POB, reason="No runnable real PoB engine found")
 def test_real_pob_rebalance_tier3_catalyst_and_tier4_tattoo_e2e(tmp_path: Path) -> None:
     from collections import deque
@@ -581,6 +582,7 @@ def test_real_pob_rebalance_tier3_catalyst_and_tier4_tattoo_e2e(tmp_path: Path) 
         w.stop()
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(not HAS_REAL_POB, reason="No runnable real PoB engine found")
 def test_real_pob_rebalance_end_to_end_zero_residue(tmp_path: Path) -> None:
     from pob_cli.bridge_client import BridgeWorker

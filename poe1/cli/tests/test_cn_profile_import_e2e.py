@@ -155,6 +155,7 @@ def test_reconcile_integrity_and_load_exposes_raw_hash_counts(monkeypatch: pytes
     assert out["rawHashesCount"] == 3 and out["rawHashesExCount"] == 2
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(
     find_runnable_engine() is None or not has_zh_data(find_runnable_engine()),
     reason="requires runnable PoB 2.69.0 engine with zh-rCN data",
@@ -252,6 +253,7 @@ def test_real_engine_cn_clusters_runegraft_putrid_seed_tattoos_and_lv97_res_pena
         w.stop()
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(
     find_runnable_engine() is None or not has_zh_data(find_runnable_engine()),
     reason="requires runnable PoB 2.69.0 engine with zh-rCN data",

@@ -343,6 +343,7 @@ def test_tree_diff_markdown_sequential_section_numbering_without_keystones() -> 
     ]
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(_ENGINE_DIR is None, reason="No runnable PoB engine found")
 def test_real_engine_multistage_switching_and_spec_tree_diff() -> None:
     assert _ENGINE_DIR is not None

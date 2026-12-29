@@ -338,6 +338,7 @@ def test_cli_trade_shopping_list_markdown_and_json() -> None:
         assert "Executioner" in res_md.output
 
 
+@pytest.mark.engine_data
 def test_real_engine_shopping_list_anoint_and_tw_realm() -> None:
     engine_root = find_engine_data()
     if engine_root is None:

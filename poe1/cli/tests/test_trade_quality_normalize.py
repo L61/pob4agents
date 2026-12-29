@@ -349,6 +349,7 @@ def test_surrogate_prefilter_local_provenance_cap_gating_and_topk_parity() -> No
     assert [r["id"] for r in res_unsup["results"]] == ["low_20q_a"]
 
 
+@pytest.mark.engine
 def test_real_engine_quality_normalization_invariants() -> None:
     """Real-engine proof: lossless 2-step +20%Q normalization preserves Sacred Orb BasePercentile and guards ineligible items."""
     eng = find_runnable_engine()

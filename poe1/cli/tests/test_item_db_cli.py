@@ -167,6 +167,7 @@ def test_format_item_db_markdown_stat_sort_taken_hit_slot_note_and_build_slot(mo
     assert "Slot: alt-slot" in md_eq
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(find_runnable_engine() is None, reason="Needs runnable PoB engine (POB_ROOT or pob bootstrap)")
 def test_real_engine_item_db_slot_sort_guard_and_stateless_reset() -> None:
     engine_root = find_runnable_engine()

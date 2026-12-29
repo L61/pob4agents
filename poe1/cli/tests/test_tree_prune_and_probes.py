@@ -560,6 +560,7 @@ def test_threshold_probes_mre_coc_suppression_accuracy_and_speed() -> None:
     assert probes_est["manaReservation"]["extra50Aura"]["estimated"] is True
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(_ENGINE_DIR is None, reason="No runnable PoB engine found")
 def test_real_engine_tree_prune_latency_guardrails_and_threshold_probes() -> None:
     assert _ENGINE_DIR is not None
@@ -620,6 +621,7 @@ def test_real_engine_tree_prune_latency_guardrails_and_threshold_probes() -> Non
         w.stop()
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(_ENGINE_DIR is None, reason="No runnable PoB engine found")
 def test_real_engine_eval_kernel_exports_net_regen_with_self_degen() -> None:
     assert _ENGINE_DIR is not None
@@ -653,6 +655,7 @@ def test_real_engine_eval_kernel_exports_net_regen_with_self_degen() -> None:
         w.stop()
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(_ENGINE_DIR is None, reason="No runnable PoB engine found")
 def test_real_engine_mre_probe_ground_truth_with_sovereignty_and_auras() -> None:
     """Verify MRE probe reads true engine ManaReservationEfficiency + per-aura reservations and fits in PoB."""

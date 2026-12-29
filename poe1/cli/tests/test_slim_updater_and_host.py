@@ -468,6 +468,7 @@ def _find_real_win_lua51_dir() -> Path | None:
     return None
 
 
+@pytest.mark.lua
 @pytest.mark.skipif(_find_real_win_lua51_dir() is None, reason="No Windows PoE1/lua51.dll + zlib1.dll available")
 def test_real_win_lua_host_win32_ffi_and_lazy_hooks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     real_poe1 = _find_real_win_lua51_dir()

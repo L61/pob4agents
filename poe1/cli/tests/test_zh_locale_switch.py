@@ -354,6 +354,7 @@ def test_locale_cfg_l0_contracts_and_persistence(tmp_path: Path, monkeypatch: py
         assert resolve_runtime_dir_l0() == (leg_dir if expect_legacy else prim_dir)
 
 
+@pytest.mark.lua
 @pytest.mark.skipif(not _has_lua_runtime(), reason="No Windows lua51.dll or engine bin/luajit available")
 def test_zh_translate_lua_synthetic_and_missing_fallback(tmp_path: Path) -> None:
     eng = _build_synthetic_dual_locale_engine(tmp_path / "dual_eng")
@@ -426,6 +427,7 @@ f:close()
     assert out_file.read_text(encoding="utf-8") == "PASS"
 
 
+@pytest.mark.lua
 @pytest.mark.skipif(
     not _has_lua_runtime()
     or find_engine_data() is None
@@ -643,6 +645,7 @@ def test_dual_locale_game_data_zh_match_cn_zh2en_and_timeless(
     assert q_slot["count"] == 1 and q_slot["results"][0]["zh_name"] == "魔血"
 
 
+@pytest.mark.lua
 @pytest.mark.skipif(not _has_lua_runtime(), reason="No Windows lua51.dll or engine bin/luajit available")
 def test_zh_json_keeps_parsed_files_and_retries_missing_ones(tmp_path: Path) -> None:
     dict_dir = tmp_path / "zh-rCN"

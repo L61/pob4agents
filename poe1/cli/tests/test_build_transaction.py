@@ -578,6 +578,7 @@ def live_worker():
         worker.stop()
 
 
+@pytest.mark.engine
 def test_live_sweep_unchanged_variant_reads_base_calcs(live_worker: BridgeWorker) -> None:
     res = run_sweep(
         live_worker,
@@ -592,6 +593,7 @@ def test_live_sweep_unchanged_variant_reads_base_calcs(live_worker: BridgeWorker
     assert res["restoreCheck"]["verified"] is True
 
 
+@pytest.mark.engine
 def test_live_failed_undo_import_keeps_history(live_worker: BridgeWorker) -> None:
     hist = history_of(live_worker)
     committed = hist.committed
@@ -617,6 +619,7 @@ def _add_minion_main_group(w: BridgeWorker) -> None:
     w.call("set_build_field", {"field": "mainSocketGroup", "value": 2})
 
 
+@pytest.mark.engine
 def test_live_cow_restore_brings_back_the_exact_stat_key_set(live_worker: BridgeWorker) -> None:
     # The verifier compares the union of stat keys, so a restore must not leave keys an edit added or removed.
     before = set(live_worker.call("get_stats", {})["stats"])

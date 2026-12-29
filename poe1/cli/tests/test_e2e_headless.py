@@ -87,6 +87,7 @@ def e2e_runtime_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
             pass
 
 
+@pytest.mark.e2e
 def test_e2e_m1_load_summary_audit_calc(e2e_runtime_dir: Path, tmp_path: Path) -> None:
     """Verify M1: load AWqOLSSmyG, summary, audit 4-dimension dewatering, items/skills/tree/calc, XML roundtrip."""
     load_res = _run_pob("load", GOLDEN_URL, runtime_dir=e2e_runtime_dir)
@@ -129,6 +130,7 @@ def test_e2e_m1_load_summary_audit_calc(e2e_runtime_dir: Path, tmp_path: Path) -
     assert reload_res["buildInfo"]["level"] == 94
 
 
+@pytest.mark.e2e
 def test_e2e_m2_what_if_apply_undo_redo_and_anoint(e2e_runtime_dir: Path) -> None:
     """Verify M2: zero-residue what-if, --apply, undo/redo, idempotent tree change (R12), and anoint validation."""
     sum_before = _run_pob("summary", runtime_dir=e2e_runtime_dir)
@@ -204,6 +206,7 @@ def test_e2e_m2_what_if_apply_undo_redo_and_anoint(e2e_runtime_dir: Path) -> Non
         assert "Mastery" in proc_batch_bad.stdout or "Mastery" in proc_batch_bad.stderr
 
 
+@pytest.mark.e2e
 def test_e2e_m3_rankings_compare_and_borrow(e2e_runtime_dir: Path) -> None:
     """Verify M3: rank-gems, rank-nodes, 3-baseline compare, and borrow."""
     rg_res = _run_pob("rank-gems", "--group", "main", "--top", "5", runtime_dir=e2e_runtime_dir)
@@ -241,6 +244,7 @@ def test_e2e_m3_rankings_compare_and_borrow(e2e_runtime_dir: Path) -> None:
         _run_pob("undo", runtime_dir=e2e_runtime_dir)
 
 
+@pytest.mark.e2e
 def test_e2e_v02_build_ops_deadlock_recovery_and_local_data(e2e_runtime_dir: Path) -> None:
     """Verify v0.2 CLI integration: config list/--append-mods, items --all --raw, item edit/db, tree set-class, matrix, deadlock self-heal, local data."""
     sum_before = _run_pob("summary", runtime_dir=e2e_runtime_dir)
@@ -320,6 +324,7 @@ def test_e2e_v02_build_ops_deadlock_recovery_and_local_data(e2e_runtime_dir: Pat
     assert tr_res["count"] >= 1
 
 
+@pytest.mark.e2e
 def test_e2e_v02_degraded_network_alert_and_bootstrap_missing(tmp_path: Path) -> None:
     """Verify Gate 1: a dead POB_PROXY degrades fast with dual-channel warnings, and bootstrap_missing fails fast."""
     degraded_rt = tmp_path / "degraded_rt"

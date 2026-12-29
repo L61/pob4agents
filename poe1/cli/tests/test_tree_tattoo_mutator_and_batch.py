@@ -466,6 +466,7 @@ def test_connectivity_five_allocated_of_eight_and_unverified_warning(monkeypatch
     assert any("[UNVERIFIED-CONNECTIVITY]" in m for m in res_unv.get("warnings") or ())
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(not HAS_REAL_POB, reason="No runnable real PoB engine found")
 def test_real_pob_tree_tattoo_what_if_apply_clear_and_sweep(tmp_path: Path) -> None:
     from pob_cli.bridge_client import BridgeWorker

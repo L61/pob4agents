@@ -633,6 +633,7 @@ def test_replace_group_preserves_state_and_duplicate_order_and_allows_override()
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(_ENGINE_DIR is None, reason="No runnable PoB headless engine available")
 def test_real_engine_bodyswap_of_sacrifice_skill_part_preserved_and_dps_verified(
     tmp_path: Path,

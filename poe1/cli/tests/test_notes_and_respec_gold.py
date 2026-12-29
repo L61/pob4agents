@@ -371,6 +371,7 @@ def test_tree_diff_respec_gold_excludes_cluster_dynamic_nodes_and_renders_md() -
     assert "Estimated Respec Cost" not in format_tree_diff_markdown(unknown_lvl)
 
 
+@pytest.mark.engine_data
 def test_gold_respec_table_matches_real_pob_misc_lua() -> None:
     engine = find_engine_data()
     if engine is None:
@@ -382,6 +383,7 @@ def test_gold_respec_table_matches_real_pob_misc_lua() -> None:
     assert GOLD_RESPEC_PRICES == lua_prices
 
 
+@pytest.mark.engine
 def test_real_engine_notes_and_tree_diff_respec_gold(tmp_path: Path) -> None:
     engine = find_runnable_engine()
     if engine is None:

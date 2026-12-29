@@ -397,6 +397,7 @@ def test_proxy_benchmark_strict_isolation_and_cli_flags(monkeypatch: pytest.Monk
     assert "### Reachable Socket Reference ROI [Proxy Benchmark]" in r2.output
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(_ENGINE_DIR is None, reason="No runnable PoB engine found")
 def test_real_engine_rank_wheels_latency_mastery_and_zero_residue() -> None:
     assert _ENGINE_DIR is not None
@@ -537,6 +538,7 @@ def test_bridge_error_propagates_target_slot_and_eval_error_count() -> None:
     assert "pob tree change --target ref --allocate " in md
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(_ENGINE_DIR is None, reason="No runnable PoB engine found")
 def test_real_engine_rank_wheels_retains_es_for_bow_and_minion_attack_wheels() -> None:
     """Real-engine proof: Bow+Quiver keeps ES wheels and SRS Minion keeps Minion Attack/Melee wheels."""

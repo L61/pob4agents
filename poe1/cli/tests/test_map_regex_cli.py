@@ -235,6 +235,7 @@ def test_read_cache_supports_map_regex_action() -> None:
     assert hit["regex"] == '"!tal d"'
 
 
+@pytest.mark.engine
 def test_real_engine_map_regex_probe_and_daemon_cache(tmp_path: Path) -> None:
     engine = find_runnable_engine()
     if engine is None:
@@ -291,6 +292,7 @@ def test_real_engine_map_regex_probe_and_daemon_cache(tmp_path: Path) -> None:
         mgr.shutdown_all()
 
 
+@pytest.mark.engine
 def test_real_engine_map_probe_capability() -> None:
     engine = find_runnable_engine()
     if engine is None:
@@ -303,6 +305,7 @@ def test_real_engine_map_probe_capability() -> None:
         worker.stop()
 
 
+@pytest.mark.engine
 def test_real_engine_bow_attack_mainhand_hit_average_bricks_reflect_ele(tmp_path: Path) -> None:
     engine = find_runnable_engine()
     if engine is None:
@@ -379,6 +382,7 @@ def test_real_engine_bow_attack_mainhand_hit_average_bricks_reflect_ele(tmp_path
         mgr.shutdown_all()
 
 
+@pytest.mark.engine
 def test_real_engine_100pct_crit_attack_uses_crit_average_not_zero(tmp_path: Path) -> None:
     engine = find_runnable_engine()
     if engine is None:
@@ -405,6 +409,7 @@ def test_real_engine_100pct_crit_attack_uses_crit_average_not_zero(tmp_path: Pat
 _CI_EXAMPLE_XML = Path(__file__).resolve().parents[2] / "examples" / "builds" / "dark_bargain_ci_skeleton_330_clean.xml"
 
 
+@pytest.mark.engine
 def test_real_engine_map_sims_change_sustain_and_flag_infinite_ehp(tmp_path: Path) -> None:
     """CI ES build: PoB reports TotalEHP=inf and no NetLifeRegen; sims must still register real losses."""
     engine = find_runnable_engine()

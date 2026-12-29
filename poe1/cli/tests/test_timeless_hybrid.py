@@ -669,6 +669,7 @@ def _write_truncated_tables(lut_dir: Path) -> None:
     (lut_dir / "GloriousVanity.bin").write_bytes(bytes(1000))  # 3 nodes x 7901 seeds of sizes expected
 
 
+@pytest.mark.lua
 def test_truncated_lut_fails_cleanly_instead_of_crashing_luajit(tmp_path: Path) -> None:
     import shutil
     import subprocess

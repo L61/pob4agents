@@ -439,6 +439,7 @@ def test_normalize_tw_query_char_fallback_and_sentences() -> None:
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.engine_data
 @pytest.mark.skipif(not HAS_REAL_POB, reason="Real PoE1 engine data not available")
 def test_real_db_hexblast_cooldown_exceptional_bounds_and_tw_queries() -> None:
     # Hexblast of Contradiction: cooldown=1.0, stored_uses=3

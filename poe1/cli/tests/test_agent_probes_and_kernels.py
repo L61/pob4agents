@@ -613,6 +613,7 @@ def test_p1_1_exclude_periodic_reactive_triggers_and_p1_2_cospri_dedup() -> None
     assert "estimate, not engine-verified" in offline_overspeeds[0]["message"]
 
 
+@pytest.mark.engine
 def test_live_engine_p1_automation_cospri_and_auto_query_labels_constraints(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

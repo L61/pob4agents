@@ -222,6 +222,7 @@ def test_lua_tree_eval_kernel_mounted_in_headless_runner() -> None:
     assert "sdZh = r_sd_zh" in npk_txt
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(_ENGINE_DIR is None, reason="No runnable PoB engine found")
 def test_real_engine_mastery_alloc_spec_zh_eval_node_paths_and_tarjan_graph() -> None:
     assert _ENGINE_DIR is not None

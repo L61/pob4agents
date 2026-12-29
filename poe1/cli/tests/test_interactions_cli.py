@@ -220,6 +220,7 @@ def test_cli_interactions_json_and_markdown(monkeypatch: pytest.MonkeyPatch) -> 
     assert "Fireball" in format_interactions_markdown(fake_res)
 
 
+@pytest.mark.engine
 def test_real_engine_interactions_and_diagnose_red_mods(tmp_path: Path) -> None:
     engine = find_runnable_engine()
     if engine is None:
@@ -514,6 +515,7 @@ Unticked flask bogus unparsed line xyz
 """
 
 
+@pytest.mark.engine
 def test_real_engine_ignite_poison_minion_spiritual_aid_and_mageblood_noise(tmp_path: Path) -> None:
     engine = find_runnable_engine()
     if engine is None:

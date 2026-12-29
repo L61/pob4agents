@@ -177,6 +177,22 @@ Verified real-engine and architecture traps to check before editing code:
 - `python poe1/cli/scripts/check.py`: the fast gate plus isolated `pytest`, with a ratchet on passed and skipped tests (`--min-passed N --max-skipped N`). Without those flags the skip budget follows what the machine can actually run: 25 with the legacy PobTools seed, 32 with a bootstrapped slim engine (Windows keeps its POSIX-only and slim LUT skips), 120 with no engine at all, which prints a line saying so. `engine.yml` always passes explicit counts, so CI keeps an exact ratchet.
 - Real-engine tests find an engine through `POB_ROOT`, `<repo>/.runtime/engine`, then `<repo>/PobTools[20261102]` (`poe1/cli/tests/engine_paths.py`) and skip when there is none.
 
+### Selecting tests
+
+Run `POB_OFFLINE=1 python -m pytest poe1/cli/tests -m unit` for the PR suite. A test without a tier marker belongs to `unit`. Use one tier per test and separate optional assertions into their own tests. Pytest reports results by tier even when running the full suite.
+
+| Pytest marker | Scope |
+| --- | --- |
+| `unit` | Controlled fixtures, fakes, temporary files and local transports. Some fixtures need loopback ports. |
+| `engine` | Real PoE1 worker and build calculations |
+| `engine_data` | Installed data files and dictionaries |
+| `lua` | Lua runtime in isolation |
+| `legacy_data` | Checks tied to the archived PobTools snapshot |
+| `e2e` | CLI subprocess through daemon to engine, with isolated runtime directories |
+| `external` | Optional external API smoke test |
+
+For example, add `-m e2e --require-no-skips` to a pytest run with the engine provisioned. A missing prerequisite produces a skip and a nonzero result in strict mode. The full `check.py` run keeps its platform-specific pass and skip budgets. The frozen executable smoke tests remain separate CI steps.
+
 ## CI and releases
 
 - `ci.yml` (pull requests and `main`): lint and architecture gate; engine-less tests on Windows, Linux (Python 3.11 floor and 3.14) and macOS; the Windows package build with a no-engine smoke test; the POSIX LuaJIT runtime build; `install.ps1 -SelfTest` on PowerShell 7 and 5.1. The `install.sh` tests (`test_install_sh.py`) run it end to end against a fake signed release on localhost.

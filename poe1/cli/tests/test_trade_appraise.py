@@ -356,6 +356,7 @@ def test_appraise_dense_variant_awakened_lightning_penetration_tier_a() -> None:
     assert enl["ninjaFloorChaos"] == 55000.0
 
 
+@pytest.mark.engine_data
 def test_real_engine_appraise_anoint_and_offline_valuation() -> None:
     engine_root = find_engine_data()
     if engine_root is None:

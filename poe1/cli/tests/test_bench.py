@@ -233,6 +233,7 @@ class TestEmbeddedSnapshot:
 class TestLocalModMasterSource:
     """Authoritative local ModMaster.lua SQLite integration tests."""
 
+    @pytest.mark.engine_data
     def test_local_modmaster_loads_and_matches_snapshot_parity(self):
         engine_recipes, engine_meta = bench.load_recipes(allow_engine=True)
         assert engine_meta["mode"] == "local_modmaster"

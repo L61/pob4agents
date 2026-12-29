@@ -323,6 +323,7 @@ def test_stale_daemon_unknown_action_restarts_and_preserves_slots(monkeypatch: p
     assert replayed == {"aux": "PRIOR_AUX", "main": "SAVED_MAIN_CODE"} and not (rt_h / "recovery_slots.json").exists()
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(not HAS_REAL_POB_330, reason="Requires PoB 3.30+ engine")
 def test_real_pob_inspect_build_tattoo_slots_end_to_end(tmp_path: Path) -> None:
     from pob_cli.bridge_client import BridgeWorker

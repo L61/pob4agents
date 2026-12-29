@@ -77,6 +77,7 @@ def worker(tmp_path_factory: pytest.TempPathFactory) -> Iterator[BridgeWorker]:
     w.stop()
 
 
+@pytest.mark.lua
 @needs_luajit
 def test_legacy_mod_tables_iterate_with_pairs(tmp_path: Path) -> None:
     assert ENGINE is not None and LUAJIT is not None
@@ -96,6 +97,7 @@ io.write(count(LoadModule("Data/ModScourge")), " ", count(LoadModule("Data/Cruci
     assert int(out[0]) > 500 and int(out[1]) > 500
 
 
+@pytest.mark.engine
 @needs_engine
 @pytest.mark.skipif(not has_zh_data(ENGINE), reason="engine has no Chinese dictionaries")
 def test_chinese_item_text_is_reversed(worker: BridgeWorker) -> None:
@@ -117,6 +119,7 @@ def test_chinese_item_text_is_reversed(worker: BridgeWorker) -> None:
     assert added.get("reversed") is True
 
 
+@pytest.mark.engine
 @needs_engine
 def test_raw_deflate_share_code_imports(worker: BridgeWorker) -> None:
     comp = zlib.compressobj(wbits=-15)
@@ -143,6 +146,7 @@ def _private_engine(src: Path, dst: Path) -> Path:
     return dst
 
 
+@pytest.mark.engine
 @needs_engine
 @pytest.mark.skipif(sys.platform == "win32", reason="symlinked engine view needs POSIX symlinks")
 def test_build_on_omitted_tree_version(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -170,6 +174,7 @@ def test_build_on_omitted_tree_version(tmp_path: Path, monkeypatch: pytest.Monke
         w.stop()
 
 
+@pytest.mark.engine
 @needs_engine
 @pytest.mark.skipif(not has_zh_data(ENGINE), reason="engine has no Chinese dictionaries")
 def test_tree_names_follow_every_locale_switch(worker: BridgeWorker) -> None:

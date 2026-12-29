@@ -284,6 +284,7 @@ def test_cli_trade_search_dump_query_exact_gem_and_foulborn() -> None:
         }
 
 
+@pytest.mark.engine_data
 def test_real_engine_trade_site_stats_options_and_foulborn_map() -> None:
     engine_root = find_engine_data()
     if engine_root is None:
@@ -408,6 +409,7 @@ def test_foulborn_non_replaced_mod_preserved_and_cli_exact_edge_cases(tmp_path: 
     assert m_alt is not None and m_alt.option_id == 4
 
 
+@pytest.mark.engine_data
 def test_real_engine_all_5_option_templates_contract() -> None:
     engine_root = find_engine_data()
     if engine_root is None:

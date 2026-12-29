@@ -442,6 +442,7 @@ def test_catalog_cache_invalidates_and_retained_hash_overrides_counted(tmp_path:
     assert "tattoo of the first" not in cat2
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(not HAS_REAL_POB, reason="No runnable real PoB engine found")
 def test_real_pob_forged_override_xml_and_custom_mods_bypass(tmp_path: Path) -> None:
     from pob_cli.bridge_client import BridgeWorker

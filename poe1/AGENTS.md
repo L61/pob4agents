@@ -13,7 +13,9 @@ uv sync --project poe1/cli --extra dev                 # dev env in poe1/cli/.ve
 python poe1/cli/scripts/check.py --fast                # ruff + architecture lint, under 3 s
 python poe1/cli/scripts/check.py --self-test           # proves every lint rule still fires
 python poe1/cli/scripts/check.py                       # full gate: fast gate + pytest with a pass/skip ratchet (see Tests)
-POB_OFFLINE=1 python -m pytest poe1/cli/tests -q       # what PR CI runs: no engine, no network
+POB_OFFLINE=1 python -m pytest poe1/cli/tests -q -m unit    # PR CI, controlled tests including loopback fixtures
+POB_OFFLINE=1 python -m pytest poe1/cli/tests -q -m engine  # running PoB worker
+POB_OFFLINE=1 python -m pytest poe1/cli/tests -q -m e2e     # CLI through daemon to engine
 pob bootstrap                                          # managed engine in .runtime/engine, for real-engine tests
 poe1/cli/packaging/build_posix_runtime.sh ./runtime-dist      # macOS/Linux: LuaJIT + lua-utf8; copy its bin/ to .runtime/engine/bin before bootstrap
 pyinstaller --noconfirm --clean poe1/cli/packaging/pob.spec   # dist/pob; on macOS/Linux set POB_BUNDLE_RUNTIME=./runtime-dist first
@@ -53,7 +55,7 @@ Releases are cut by bumping `__version__` in `cli/src/pob_cli/__init__.py` and p
 ## Conventions
 
 - **Generated files:** `game_data/tables_han.py`, `data/bench_costs.json`, `data/map_mods_3_30.json`, `data/apt_*.json.gz`, `data/timeless_meta_3_30.lua.gz`, `cli/uv.lock` (change it with `uv add` / `uv lock`) and `bucket/pob.json`. Change the generator or its input.
-- **Tests.** Unit tests run offline on fakes. Real-engine tests skip when no engine is found. With no `--min-passed/--max-skipped` flags, `check.py` picks floors for the machine and prints an INFO line; against a bootstrapped engine, pass the flags defined in `.github/workflows/engine.yml` (each OS skips the tests written for the other). Feature PRs and bugfixes never edit the ratchets in `engine.yml` or `engine-pr.yml`; they are raised once before a release, to avoid cross-PR merge collisions. Timing assertions scale with `POB_TEST_PERF_SLACK`.
+- **Tests.** Unmarked tests default to `unit`. Mark tests by their actual inputs with `engine`, `engine_data`, `lua`, `legacy_data`, `external` or `e2e`. Report unavailable prerequisites with `pytest.skip`. Add `--require-no-skips` when every selected case must run. With no `--min-passed/--max-skipped` flags, `check.py` picks floors for the machine and prints an INFO line; against a bootstrapped engine, pass the flags defined in `.github/workflows/engine.yml` (each OS skips the tests written for the other). Feature PRs and bugfixes never edit the ratchets in `engine.yml` or `engine-pr.yml`; they are raised once before a release, to avoid cross-PR merge collisions. Timing assertions scale with `POB_TEST_PERF_SLACK`.
 - **Chinese text.** The display language defaults to Simplified (`zh-CN`) and can be switched to Traditional (`zh-TW`) or English with `pob lang` / `POB_LANG`, while queries and slang are mostly Simplified. Compare Chinese labels only after `game_data.fold_han`, and fall back to the English name from `game_data.english_for_zh`. Keep `--json` fields English; localize only human output.
 - **Exit codes are a contract:** `1` for a bad request (including `pob trade` usage errors, same-slot `compare`/`borrow`/`tree diff`, and strict field-type or pre-run validation failures in `pob batch` and mutation RPCs), `5` for a daemon or engine fault with a clean `Error: ...` line, `0`..`6` for trade (`2` = no results, `3` = cookie required, `4` = rate-limited). Agents branch on them.
 - **Docs that move with a command or flag:** `docs/guides/commands.md`, both READMEs here (`README.md` in Chinese, `README_EN.md`) and the skill's `SKILL.md` when it touches a recipe. A new doc goes into `docs/` and its index.

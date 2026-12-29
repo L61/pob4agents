@@ -528,6 +528,7 @@ def test_ablate_zh_locale_warning_alignment_and_daemon_handler_dispatch() -> Non
     assert by_idx[3]["bricksRequirements"] is True
 
 
+@pytest.mark.engine
 def test_real_engine_item_ablate_zero_residue_and_dead_mod(tmp_path: Path) -> None:
     engine = find_runnable_engine()
     if engine is None:
@@ -627,6 +628,7 @@ Implicits: 1
         worker.stop()
 
 
+@pytest.mark.engine
 def test_real_engine_boots_movement_speed_not_dead_mod(tmp_path: Path) -> None:
     engine = find_runnable_engine()
     if engine is None:

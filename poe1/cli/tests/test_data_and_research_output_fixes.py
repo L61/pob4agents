@@ -37,6 +37,7 @@ def test_trade_ground_truth_hint_finds_rolls_below_one(stat_line: str, text: str
     assert (request.text, request.min_value) == (text, minimum)
 
 
+@pytest.mark.engine_data
 @needs_engine_data
 def test_quality_scan_limit_zero_returns_every_match() -> None:
     capped = game_data.query_gem_quality_breakpoints(active_only=True, limit=10, pob_dir=REAL_POB_DIR)

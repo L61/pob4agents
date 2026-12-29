@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from engine_paths import find_runnable_engine, has_zh_data
+from engine_paths import find_engine_data, has_zh_data
 
 from pob_cli.game_data.tables_cn_tencent import TENCENT_RUNEGRAFT_ALIASES
 from pob_cli.profile_import import Zh2EnDictionary, translate_cn_bundle
@@ -173,12 +173,13 @@ def test_all_32_runegrafts_resolve_offline() -> None:
             assert d_offline.translate_passive(zh_name.replace("之符文", "符文")) == expected_en
 
 
+@pytest.mark.engine_data
 @pytest.mark.skipif(
-    find_runnable_engine() is None or not has_zh_data(find_runnable_engine()),
-    reason="requires runnable PoB 2.69.0 engine with zh-rCN data",
+    not has_zh_data(find_engine_data()),
+    reason="requires PoB zh-rCN data",
 )
 def test_all_32_runegrafts_resolve_with_engine_dict() -> None:
-    pob_root = find_runnable_engine()
+    pob_root = find_engine_data()
     assert pob_root is not None
     tp = pob_root / "PoE1" / "Data" / "TattooPassives.lua"
     assert tp.is_file()

@@ -1127,6 +1127,7 @@ def test_engine_start_worker_stops_on_failure_and_keeps_typeerror_fallback(
     assert stopped == ["failing"]
 
 
+@pytest.mark.engine_data
 def test_real_engine_tables_match_their_seed_ranges() -> None:
     """With a local engine: every flat table must be exactly notables x seeds bytes, or grouping would misread it."""
     from pob_cli.bridge_client import BridgeWorker

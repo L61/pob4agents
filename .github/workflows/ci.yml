@@ -91,7 +91,7 @@ jobs:
         env:
           POB_OFFLINE: "1"
         run: |
-          python -m pytest poe1/cli/tests -v
+          python -m pytest poe1/cli/tests -v -m unit
 
       - name: Check install.ps1's Ed25519 verifier (PowerShell 7 and Windows PowerShell 5.1)
         run: |
@@ -203,7 +203,7 @@ jobs:
         env:
           POB_OFFLINE: "1"
         run: |
-          python3 -m pytest poe1/cli/tests -q
+          python3 -m pytest poe1/cli/tests -q -m unit
 
       # install.sh users compile this runtime themselves, so the build script stays covered here.
       - name: Build native POSIX LuaJIT + lua-utf8 runtime

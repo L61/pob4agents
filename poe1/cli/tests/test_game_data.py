@@ -28,6 +28,7 @@ MANAGED_POB_DIR = REAL_POB_DIR
 HAS_MANAGED_POB = HAS_REAL_POB
 
 
+@pytest.mark.engine_data
 @pytest.mark.skipif(not HAS_REAL_POB, reason="No real PoB engine found (set POB_ROOT or run pob bootstrap)")
 def test_cold_build_and_warm_query_benchmarks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Verify cold SQLite index builds < 12s and warm queries execute < 15ms."""
@@ -76,6 +77,7 @@ def test_cold_build_and_warm_query_benchmarks(tmp_path: Path, monkeypatch: pytes
         assert elapsed_ms < limit_ms, f"Warm query {kind}({query!r}) took {elapsed_ms:.2f}ms (expected < {limit_ms:.0f}ms)"
 
 
+@pytest.mark.engine_data
 @pytest.mark.skipif(not HAS_REAL_POB, reason="No real PoB engine found (set POB_ROOT or run pob bootstrap)")
 def test_mod_bilingual_foulborn_bench_and_filters(tmp_path: Path) -> None:
     """Verify mod search in EN/ZH, Foulborn mods, ModMaster bench crafts, and slot/ilvl filters."""
@@ -139,6 +141,7 @@ def test_mod_bilingual_foulborn_bench_and_filters(tmp_path: Path) -> None:
     assert any(m["source"] == "JewelCluster" for m in res_cluster["results"])
 
 
+@pytest.mark.engine_data
 @pytest.mark.skipif(not HAS_REAL_POB, reason="No real PoB engine found (set POB_ROOT or run pob bootstrap)")
 def test_gem_stats_and_variants(tmp_path: Path) -> None:
     """Verify gem stats at levels 1/20/21, quality stats, ZH names, and transfigured/vaal/awakened variants."""
@@ -172,6 +175,7 @@ def test_gem_stats_and_variants(tmp_path: Path) -> None:
     assert any(v["name"] == "Awakened Added Fire Damage" and v["relation"] == "awakened" for v in sup["variants"])
 
 
+@pytest.mark.engine_data
 @pytest.mark.skipif(not HAS_REAL_POB, reason="No real PoB engine found (set POB_ROOT or run pob bootstrap)")
 def test_unique_and_base_and_translate(tmp_path: Path) -> None:
     """Verify unique (incl. Foulborn), base, and bidirectional translate queries."""
@@ -723,6 +727,7 @@ def test_concurrent_build_lockfile_prevents_thundering_herd_and_recovers_stale_l
     assert list(cache_dir.glob("*.tmp")) == []
 
 
+@pytest.mark.engine_data
 @pytest.mark.skipif(not HAS_REAL_POB, reason="No real PoB engine found (set POB_ROOT or run pob bootstrap)")
 def test_real_pob_diacritics_special_uniques_item_skills_and_partial_zh_translate(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch

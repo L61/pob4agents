@@ -509,6 +509,7 @@ def test_weighted_sum_group_parsing_and_query_building() -> None:
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.engine_data
 @pytest.mark.skipif(not _local_lua_exists(), reason="Local PoB engine TradeSiteStats.lua not present")
 def test_real_local_trade_site_stats_resolution_and_latency() -> None:
     entries, source = tq.load_trade_stats()

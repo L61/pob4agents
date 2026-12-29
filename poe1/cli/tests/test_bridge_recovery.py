@@ -241,6 +241,7 @@ def test_engine_rejection_keeps_the_worker_and_carries_the_lua_code(
     w.stop()
 
 
+@pytest.mark.engine
 def test_real_engine_rejects_a_bad_share_code_as_a_request_error(tmp_path: Path) -> None:
     from engine_paths import find_runnable_engine
 

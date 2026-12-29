@@ -120,6 +120,7 @@ def _ids(query: str, slot: str, runtime_dir: Path, **kw: Any) -> set[str]:
     return {m["id"] for m in res["results"]}
 
 
+@pytest.mark.engine_data
 @needs_engine_data
 def test_real_mods_follow_the_first_carried_key(runtime_dir: Path) -> None:
     # `Strength1` is keyed by `str_armour`, a tag no slot list carried.
@@ -145,6 +146,7 @@ def test_real_mods_follow_the_first_carried_key(runtime_dir: Path) -> None:
     assert tincture["count"] > 0 and {m["source"] for m in tincture["results"]} == {"Tincture"}
 
 
+@pytest.mark.engine_data
 @needs_engine_data
 def test_real_elevated_mods_show_on_their_slot_only(runtime_dir: Path) -> None:
     query = "Level of Socketed Skill Gems"
@@ -152,6 +154,7 @@ def test_real_elevated_mods_show_on_their_slot_only(runtime_dir: Path) -> None:
     assert "LocalIncreaseSocketedActiveGemLevelUberMaven" not in _ids(query, "helmet", runtime_dir)
 
 
+@pytest.mark.engine_data
 @needs_engine_data
 @pytest.mark.parametrize(
     ("alias", "canonical"),
@@ -169,6 +172,7 @@ def _inspect(item_class: str, base: str, lines: list[str], slot: str, runtime_di
     )
 
 
+@pytest.mark.engine_data
 @needs_engine_data
 def test_real_item_inspect_reads_influence_mods(runtime_dir: Path) -> None:
     # Both suffixes are keyed by `body_armour_<influence>` alone, so a rule that only knows the base's own tags

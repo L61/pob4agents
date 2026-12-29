@@ -921,6 +921,7 @@ def test_shared_cache_dir_ro_fallback_and_detailed_stash_partial_fallback_and_wi
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.external
 @pytest.mark.skipif(os.environ.get("POB_OFFLINE") == "1", reason="POB_OFFLINE=1")
 def test_live_smoke_external_apis() -> None:
     # 1. poe.ninja character code with hyphenated account Song_ycs-4781

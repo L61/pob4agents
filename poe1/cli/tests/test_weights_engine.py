@@ -38,6 +38,7 @@ def _state(worker: BridgeWorker) -> tuple[int, dict[str, object], str]:
     return history_of(worker).rev, {k: stats.get(k) for k in _KEYS}, worker.call("export_code", {})["code"]
 
 
+@pytest.mark.engine
 def test_live_weights_probe_deltas_and_zero_residue(live_worker: BridgeWorker) -> None:
     before = _state(live_worker)
     res = run_sweep(live_worker, build_weight_variants(["20% increased Spell Damage", "+50 to maximum Life"]))
@@ -54,6 +55,7 @@ def test_live_weights_probe_deltas_and_zero_residue(live_worker: BridgeWorker) -
     assert after[2] == before[2]
 
 
+@pytest.mark.engine
 def test_live_weights_bandit_preset_zero_residue(live_worker: BridgeWorker) -> None:
     before = _state(live_worker)
     res = run_sweep(live_worker, build_preset_variants("bandit"))

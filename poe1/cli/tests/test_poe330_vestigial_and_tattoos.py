@@ -145,6 +145,7 @@ def test_parse_crafted_header_and_author_divider_and_vestigial_roundtrip() -> No
     assert reparsed_vest[0].raw == "+200 to maximum Life"
 
 
+@pytest.mark.engine_data
 def test_inspect_item_skips_pob_crafted_true_header(
     isolated_engine_env: dict[str, Path],
     monkeypatch: pytest.MonkeyPatch,
@@ -168,6 +169,7 @@ def test_inspect_item_skips_pob_crafted_true_header(
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.engine_data
 def test_vestigial_mod_indexing_and_donor_unique_notes(
     isolated_engine_env: dict[str, Path],
     monkeypatch: pytest.MonkeyPatch,
@@ -265,6 +267,7 @@ def test_vestigial_mod_indexing_and_donor_unique_notes(
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.engine_data
 def test_tattoo_and_runegraft_queries_bilingual_and_legacy(
     isolated_engine_env: dict[str, Path],
     monkeypatch: pytest.MonkeyPatch,
@@ -347,6 +350,7 @@ def test_tattoo_and_runegraft_queries_bilingual_and_legacy(
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.engine_data
 def test_tree_exact_numeric_node_id_lookup(
     isolated_engine_env: dict[str, Path],
     monkeypatch: pytest.MonkeyPatch,

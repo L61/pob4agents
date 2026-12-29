@@ -278,6 +278,7 @@ def test_compare_omits_viscera_when_neither_build_has_viscera_equipped() -> None
     assert callable(compare_builds)
 
 
+@pytest.mark.engine
 @pytest.mark.skipif(POB_DIR is None, reason="Real runnable PoB engine not available")
 def test_real_engine_330_viscera_and_inactive_socket_resolution(tmp_path: Path) -> None:
     from pob_cli import mutators

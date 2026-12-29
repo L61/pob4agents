@@ -321,6 +321,7 @@ def test_trade_stats_cli_surfaces_polarity_inverted_flag(monkeypatch: pytest.Mon
     assert "bounds inverted (negated)" in res_md.output
 
 
+@pytest.mark.engine_data
 def test_real_trade_site_stats_reduced_boots_and_mana_cost() -> None:
     engine = find_engine_data()
     if engine is None:

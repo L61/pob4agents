@@ -633,6 +633,7 @@ def test_skill_and_reference_docs_330_wickerman_vestigial_and_cli_contracts() ->
         assert "stop exploring" not in low, f"Nagging prompt leaked into {doc_name}"
 
 
+@pytest.mark.engine_data
 def test_the_minion_skill_tables_are_what_pob_types_them() -> None:
     """The id tables against the engine's skill files, so a PoB update that adds a gem shows up here."""
     import re

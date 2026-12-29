@@ -372,6 +372,7 @@ def pob_worker():
         worker.stop()
 
 
+@pytest.mark.engine
 def test_inspect_config(pob_worker: BridgeWorker) -> None:
     cfg = inspect_config(pob_worker)
     assert cfg["activeConfigSetId"] is not None
@@ -389,6 +390,7 @@ def test_inspect_config(pob_worker: BridgeWorker) -> None:
     assert cfg_all["totalCount"] == len(cfg_all["variables"])
 
 
+@pytest.mark.engine
 def test_inspect_items_all_raw_and_backward_compat(pob_worker: BridgeWorker) -> None:
     res = inspect_items(pob_worker, all_raw=True)
     assert res["allRaw"] is True
@@ -410,6 +412,7 @@ def test_inspect_items_all_raw_and_backward_compat(pob_worker: BridgeWorker) -> 
     assert "+40% to Cold Resistance" in (single["raw"] or "")
 
 
+@pytest.mark.engine
 def test_search_calcs_breakdown_bilingual(pob_worker: BridgeWorker) -> None:
     # 1. English spaced query
     res_avg = search_calcs_breakdown(pob_worker, "Average Hit")
@@ -466,6 +469,7 @@ def _capture_semantic_state(worker: BridgeWorker) -> dict:
     }
 
 
+@pytest.mark.engine
 def test_modify_config_append_custom_mods_what_if_and_apply(pob_worker: BridgeWorker) -> None:
     before_state = _capture_semantic_state(pob_worker)
     before_life = float(before_state["stats"]["Life"])
@@ -515,6 +519,7 @@ def test_modify_config_append_custom_mods_what_if_and_apply(pob_worker: BridgeWo
     assert _capture_semantic_state(pob_worker) == before_state
 
 
+@pytest.mark.engine
 def test_edit_item_mods_what_if_and_apply(pob_worker: BridgeWorker) -> None:
     before_state = _capture_semantic_state(pob_worker)
     cold_before = float(before_state["stats"]["ColdResist"])
@@ -554,6 +559,7 @@ def test_edit_item_mods_what_if_and_apply(pob_worker: BridgeWorker) -> None:
     assert _capture_semantic_state(pob_worker) == before_state
 
 
+@pytest.mark.engine
 def test_search_and_try_item_db(pob_worker: BridgeWorker) -> None:
     before_state = _capture_semantic_state(pob_worker)
 
@@ -605,6 +611,7 @@ def test_search_and_try_item_db(pob_worker: BridgeWorker) -> None:
     assert _capture_semantic_state(pob_worker) == before_state
 
 
+@pytest.mark.engine
 def test_set_class_ascendancy_what_if_and_apply(pob_worker: BridgeWorker) -> None:
     before_state = _capture_semantic_state(pob_worker)
     zh = _has_zh_ui(pob_worker)
@@ -644,6 +651,7 @@ def test_set_class_ascendancy_what_if_and_apply(pob_worker: BridgeWorker) -> Non
     assert _capture_semantic_state(pob_worker) == before_state
 
 
+@pytest.mark.engine
 def test_run_matrix_zero_residue(pob_worker: BridgeWorker) -> None:
     before_state = _capture_semantic_state(pob_worker)
     before_undo = list(history_of(pob_worker).undo)
@@ -1467,6 +1475,7 @@ def test_calc_names_the_calcs_tab_skill_and_warns_when_it_is_not_the_main_one(
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.engine
 def test_standalone_helpers_new_build_groups_unequip(pob_worker: BridgeWorker) -> None:
     before_state = _capture_semantic_state(pob_worker)
 
@@ -1527,6 +1536,7 @@ def test_standalone_helpers_new_build_groups_unequip(pob_worker: BridgeWorker) -
     assert _capture_semantic_state(pob_worker) == before_state
 
 
+@pytest.mark.engine
 def test_expanded_run_batch_ops_and_return_sections(pob_worker: BridgeWorker) -> None:
     before_state = _capture_semantic_state(pob_worker)
 
@@ -1558,6 +1568,7 @@ def test_expanded_run_batch_ops_and_return_sections(pob_worker: BridgeWorker) ->
     assert _capture_semantic_state(pob_worker) == before_state
 
 
+@pytest.mark.engine
 def test_run_sweep_real_engine_with_scenario_calcs_and_fault_isolation(pob_worker: BridgeWorker) -> None:
     before_state = _capture_semantic_state(pob_worker)
     before_undo = list(history_of(pob_worker).undo)

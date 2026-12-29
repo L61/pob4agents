@@ -359,6 +359,7 @@ def test_solver_rejects_invalid_passive_count_front_ilvl_and_invalid_alt_geometr
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.engine_data
 def test_real_engine_cluster_data_and_front2_back1_solutions() -> None:
     engine = find_engine_data()
     if engine is None:
