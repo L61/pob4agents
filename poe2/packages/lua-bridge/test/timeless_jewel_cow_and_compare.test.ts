@@ -391,7 +391,7 @@ describe("@pob4agents/lua-bridge Timeless Jewel CoW limitDisabled, Tribute overr
   const liveEngineDir = resolveLiveEngineDir();
   const hasRealEngine = liveEngineDir.length > 0;
 
-  it("restores item.jewelData.limitDisabled before BuildAllDependsAndPaths, ignores +3 to Tribute in overrides_differ, and forces CoW in compare_slots_kernel", {
+  it("[lua] restores item.jewelData.limitDisabled before BuildAllDependsAndPaths, ignores +3 to Tribute in overrides_differ, and forces CoW in compare_slots_kernel", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-timeless-cow-lua-"));
@@ -416,7 +416,7 @@ describe("@pob4agents/lua-bridge Timeless Jewel CoW limitDisabled, Tribute overr
     }
   });
 
-  it("handles nil item.title across name/baseName/raw in compare_slots_kernel and symmetric Tribute provenance in cow_spec_snapshot", {
+  it("[lua] handles nil item.title across name/baseName/raw in compare_slots_kernel and symmetric Tribute provenance in cow_spec_snapshot", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-timeless-p2-lua-"));
