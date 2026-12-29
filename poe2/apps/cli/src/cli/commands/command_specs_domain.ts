@@ -4,6 +4,46 @@ import type { LazyCommandSpec } from "./command_specs_core.js";
 const COOKBOOK_BASE_URL = "https://cookbook.moulei.win";
 
 export const DOMAIN_COMMAND_SPECS: readonly LazyCommandSpec[] = [
+  {
+    group: "timeless",
+    name: "timeless",
+    summary:
+      "Predict and find PoE2 Timeless Jewel seeds on tree 1_0. Optional exact seed Trade2 links.",
+    usage: "<list|predict|search|rank> [heroic|undying] [options]",
+    examples: [
+      "pob2 timeless predict heroic --socket 21984 --seed 6790",
+      'pob2 timeless search heroic --socket 60735 --want "61104=Natural Energies" --conqueror Medved --trade',
+      'pob2 timeless predict undying --socket 60735 --seed 20173 --override "Certain Hand" --override "Unburdened Shadow"',
+    ],
+    subcommands: [
+      {
+        name: "list",
+        usage: "[heroic|undying] [--socket <node-id>]",
+        summary: "List eligible sockets, original notables and the replacement pools.",
+      },
+      {
+        name: "predict",
+        usage:
+          "<heroic|undying> --socket <node-id> --seed <n> [--conqueror <name>] [--override <name> ...] [--trade [--realm intl|tw|cn] [--league <L>]]",
+        summary:
+          "Predict base notables and optional Undying Hate overrides in item order. Trade needs a conqueror.",
+      },
+      {
+        name: "search",
+        usage:
+          "<heroic|undying> --socket <node-id> --want <[node-id=]name> ... [--nodes <ids>] [--limit 20] [--conqueror <name>] [--override <name> ...] [--trade [--realm intl|tw|cn] [--league <L>]]",
+        summary:
+          "Search all seeds offline. Repeat a name for multiple hits. Trade needs a conqueror.",
+      },
+      {
+        name: "rank",
+        usage:
+          "<heroic|undying> --socket <node-id> --conqueror <name> --seeds <csv> [--target main] [--metric dps|ehp] [--override <name> ...] [--trade [--realm intl|tw|cn] [--league <L>]]",
+        summary:
+          "Rank a shortlist in a loaded build by engine DPS or EHP. Does not change the build.",
+      },
+    ],
+  },
   // item
   {
     group: "item",

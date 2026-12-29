@@ -17,7 +17,7 @@ import { SquireSummarySchema } from "./squire.js";
  * its result change shape: a CLI only talks to a daemon with the same
  * protocol and CLI version, and restarts any other.
  */
-export const DAEMON_PROTOCOL_VERSION = 6;
+export const DAEMON_PROTOCOL_VERSION = 7;
 
 /** Largest RPC request body the daemon reads; the client refuses larger ones up front. */
 export const DAEMON_MAX_RPC_BODY_BYTES = 16 * 1024 * 1024;

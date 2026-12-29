@@ -23,7 +23,7 @@ export const TIMELOST_RADIUS_PREFIX = "explicit.stat_3891355829|" as const;
 export const TIMELESS_CONQUEROR_PREFIX = "explicit.stat_3418580811|" as const;
 
 export const TIMELESS_R01_DISCLOSURE =
-  "R-01: Trade search queries official conqueror/seed filters only and does not replace offline 60-socket seed hunting; single-build conquered notables and desecrated overrides are evaluated live in-engine via Zero-LUT TinyMT32 (see red_text_probe for unparsed Tribute threshold mods)." as const;
+  "R-01: Trade2 filters by conqueror and printed seed. Verify the desecrated mods and their order on the listing. The live engine uses Zero-LUT TinyMT32 for equipped jewels. Check red_text_probe for unparsed Tribute thresholds." as const;
 
 export const OFFICIAL_TRADE2_STAT_ID_RE =
   /^(?:(?:explicit|implicit|enchant|rune|fractured|desecrated|sanctified|crafted|sanctum)\.stat_\d+(?:\|\d+)?|pseudo\.pseudo_[a-z0-9_]+|explicit\.forgemarked\|\d+|sanctum\.sanctum_effect_\d+|skill\.(?:stat_\d+(?:\|\d+)?|(?!stat_|synthetic|placeholder|fake|dummy)[a-z][a-z0-9_]{3,63}))$/;
@@ -42,6 +42,10 @@ export const TIMELESS_CONQUEROR_OPTIONS = {
 } as const;
 
 export type TimelessConqueror = keyof typeof TIMELESS_CONQUEROR_OPTIONS;
+
+export function isTimelessConqueror(value: string): value is TimelessConqueror {
+  return Object.hasOwn(TIMELESS_CONQUEROR_OPTIONS, value);
+}
 
 export type SpecialJewelKind =
   | "megalomaniac"
@@ -459,7 +463,7 @@ export function buildTimeLostJewelQuery(
 
 /**
  * Timeless Jewel (`Heroic Tragedy` / `Undying Hate`) direct conqueror + explicit seed search.
- * Obeys `R-01`: NEVER fabricates notable seed LUTs; only queries explicit user seed or conqueror keystone.
+ * The search uses the official conqueror option and the printed seed.
  */
 export function buildTimelessJewelQuery(
   conqueror: TimelessConqueror,

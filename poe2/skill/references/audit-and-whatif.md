@@ -101,6 +101,12 @@ pob2 tree view [--last] [--diff] [--jewel <socketId>:<tier>]... [--nodes <csv>] 
 - **Tree Planning (`pob2 tree plan`)**: Run before `what-if tree`. Combines (a) Safe Prune (Tarjan clusters `<=14` pts, `[Defense/Spirit/Attr protected]`, validates `--protect`), (b) Distance-Tiered Notables (Near `<=4`, Mid `5–9` Steiner, Far `>=10` instill/jump jewel), (c) Minimal Wheel Sub-Packages (`[1.0 +1pt Socket]`/`Bridge`), and (d) Jewel Socket ROI Traffic Light (`[High Travel Cost Warning]` on `>4` pt RED detours).
 - **Resistance, Spirit & Multi Weapon Set Audit**: Cap + overcap (`--overcap 20`, Exposure `-30%`), never equalize ele res. Unreserved Spirit `< 0` cannot enter maps — check Weapon Set 1 / 2 / 3 (`set1`/`set2`/`set3`; WS3, `--ws3` & `what-if tree --alloc-mode 3` require `Master at Arms` + `#50042`), de-duplicated groups, node `allocMode 0|1|2|3`, and up to **6 Charm slots** (`Charm 1..6`, belt `+1–2`, weapon `Rune of Liberation` `+1`).
 
+## 3.4 史实珠宝（`pob2 timeless`，树 `1_0`）
+
+- `list heroic --socket 21984` 查看原始大点。`predict heroic --socket 21984 --seed 6790` 离线预测。`undying` 可按物品顺序重复提供最多两条 `--override "<英文名>"`。
+- `search heroic --socket 60735 --want "61104=Natural Energies" --conqueror Medved --trade` 反查并生成链接。重复 `--want` 要求多处命中。用 `--nodes <csv>` 限定已点的大点。市集只筛选征服者和编号，核对亵渎词缀及顺序。
+- 载入构筑并通过红字检查后用 `rank heroic --socket 60735 --conqueror Medved --seeds 6309,2722 --metric ehp` 比较候选。只报告实际试算的结果，保留 `excluded` 和 `restoreFallback`。不要把命中次数当作面板增益。
+
 ## 3.5 PoE2 `1.0` Grounding & Key Engine Boundaries
 - **Use `pob2 ground -q` for `1.0` Mechanics**: All 63 bundled fact cards (`assets/data/mechanics_facts.json`) and Mechanics Cookbook are reconciled to PoE2 `1.0.0` / PoB2 `v0.28.1` (`TreeData/1_0`). Query daemon-free (`<15 ms`) via `pob2 ground -q "<k1>" -q "<k2>"` or `pob2 knowledge show <topic>` instead of memorizing patch notes.
 - **`versionStamp` & Unmodeled Tagging**: Check `versionStamp` (`gamePatch`, `treeVersion`, `reviewStatus`); PoB2 `v0.28.1` ships native `TreeData/1_0` (`10` classes / `27` ascendancies, `63` Jewel Sockets with `-30%` radius, `3` Weapon Sets, tree-node quest rewards, and `Data/Affinities.lua`). Tag unmodeled mechanics (`Verglas`, `Verisium Manifestations`, `Glacial Bolt` 500ms overlap, `Sorcery Ward` 5,000 cap) `[PoB2未模拟]`.

@@ -9,6 +9,10 @@
 
 ---
 
+## Timeless Jewel links
+
+`pob2 timeless search heroic --socket 60735 --want "61104=Natural Energies" --conqueror Medved --trade --realm intl` produces one offline Trade2 link per returned seed. `predict` and `rank` accept the same trade flags. Choose `--realm intl|tw|cn` and optionally `--league <L>`. The link filters by the leader and the exact printed seed with `securable` status. Verify the actual listing's desecrated modifiers and order before buying an Undying Hate. They are outside this filter.
+
 ## Quick start
 
 ```bash

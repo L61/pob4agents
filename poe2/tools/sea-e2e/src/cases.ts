@@ -6,6 +6,7 @@ import { CRAFT_CASES } from "./cases_craft.js";
 import { ERROR_CASES } from "./cases_errors.js";
 import { MARKET_CASES } from "./cases_market.js";
 import { QUERY_CASES } from "./cases_queries.js";
+import { TIMELESS_CASES } from "./cases_timeless.js";
 import { goldenFileName } from "./golden.js";
 
 /**
@@ -15,6 +16,7 @@ import { goldenFileName } from "./golden.js";
  */
 export const ALL_CASES: readonly E2eCase[] = [
   ...CORE_CASES,
+  ...TIMELESS_CASES,
   ...QUERY_CASES,
   ...MARKET_CASES,
   ...CRAFT_CASES,

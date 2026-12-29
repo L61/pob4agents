@@ -8,7 +8,11 @@
  */
 
 import type { OfficialCnOverridePayload } from "@pob4agents/game-data";
-import type { EvalNodePathsRequest, EvalUnallocatedNotablesRequest } from "@pob4agents/schema";
+import type {
+  EvalNodePathsRequest,
+  EvalUnallocatedNotablesRequest,
+  TimelessEffect,
+} from "@pob4agents/schema";
 
 type NoParams = Readonly<Record<string, never>>;
 
@@ -169,6 +173,19 @@ export type EngineMethodParams = {
   };
   eval_node_paths: EvalNodePathsRequest;
   eval_unallocated_notables: EvalUnallocatedNotablesRequest;
+  eval_timeless: {
+    readonly socketId: number;
+    readonly socketIndex: number;
+    readonly treeVersion: string;
+    readonly nodeIds: readonly number[];
+    readonly keystoneId: string;
+    readonly overrides: readonly TimelessEffect[];
+    readonly candidates: readonly {
+      readonly seed: number;
+      readonly itemText: string;
+      readonly replacements: readonly string[];
+    }[];
+  };
 
   // Analysis kernels
   compute_grad_build: { readonly includeResists: boolean };

@@ -43,6 +43,7 @@ import { registerCompareDiffRpcHandlers } from "./compare_diff.js";
 import { registerItemEvalHandlers } from "./item_eval.js";
 import { registerSkillsSupportsHandler } from "./skills_supports.js";
 import { runAnalyzerOnSlot } from "./slot_worker.js";
+import { registerTimelessHandler } from "./timeless.js";
 import { handleTreeApplyRpc } from "./tree_apply.js";
 import { handleTreeOptimizeRpc } from "./tree_optimize.js";
 
@@ -456,6 +457,7 @@ export function registerAnalysisRpcHandlers(host: DaemonRpcHost): void {
   registerInspectAndTreeRpcHandlers(host, runGated);
   registerMutationAndItemRpcHandlers(host);
   registerAblateHandler(host, runGated);
+  registerTimelessHandler(host, runGated);
   registerSkillsSupportsHandler(host, runGated, {
     engineDir: host.engineDir,
     assetsDir: host.assetsDir,

@@ -126,7 +126,7 @@ export interface SpecialJewelRadarReport extends VersionStampMeta {
 }
 
 const R01_DISCLOSURE =
-  "R-01: Single-build Timeless Jewel (`Undying Hate` / `Heroic Tragedy`) conquered notables and desecrated overrides are simulated live via Zero-LUT TinyMT32; 60-socket offline seed-hunting LUTs are NOT fabricated (check `red_text_probe` for unparsed Tribute threshold mods).";
+  "R-01: Single-build Timeless Jewel (`Undying Hate` / `Heroic Tragedy`) conquered notables and desecrated overrides are simulated live via Zero-LUT TinyMT32; seed lookup tables are NOT fabricated. Use pob2 timeless search to find seeds offline and red_text_probe to check unparsed Tribute thresholds.";
 
 function occupancyDraftFields(
   occ: ReturnType<typeof buildOccupancyMeta>,

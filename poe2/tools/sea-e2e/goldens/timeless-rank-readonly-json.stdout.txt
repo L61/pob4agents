@@ -1,0 +1,8 @@
+{
+  "ok": false,
+  "game": "poe2",
+  "errorKind": "InvalidArgs",
+  "code": "POE2-INVALID-ARGS",
+  "error": "Unknown option '--apply' for 'timeless rank'.",
+  "hint": "Run 'pob2 help timeless rank' to see supported flags."
+}

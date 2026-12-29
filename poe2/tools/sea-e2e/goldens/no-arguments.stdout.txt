@@ -39,6 +39,7 @@ Build Inspection, Audit, Compare & What-If:
   items         Inspect equipped PoE2 items and slots (use --squire for Knight Squire 6-slot gear).
   skills        Inspect PoE2 skill groups, gems, weapon-set bindings, and live CoW support ranking.
   tree          Inspect, plan, prune, route, visualize (HTML/SVG/PoE2DB/Layer 0 anchors), split weapon sets, and run Special Jewel Radar on the PoE2 passive tree.
+  timeless      Predict and find PoE2 Timeless Jewel seeds on tree 1_0. Optional exact seed Trade2 links.
   config        Inspect PoB2 Configuration toggles and custom modifiers.
   what-if       Run CoW what-if mutations by domain (equip|tree|skill|config|set|apply); fails with exit 1 if an edit makes no change.
   verify        Assert a predicted change (--expect up|down|flat) on an item, tree node, gem or config, with rollback proof.

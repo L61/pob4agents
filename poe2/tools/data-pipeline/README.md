@@ -35,6 +35,14 @@ node tools/data-pipeline/dist/src/regenerate.js \
 pnpm trade2:refresh-cn -- --live --write
 ```
 
+## Timeless Jewels
+
+Use the raw `LegionPassives.lua` and `UndyingHateOverrides.zip` from [the pinned upstream data directory](https://github.com/vaisest/PathOfBuilding-PoE2/tree/1a9ef1c4e23e980e0373954262e57c0fb64362bd/src/Data/TimelessJewelData) in a temporary directory. Keep the ZIP intact. From `poe2/` run `pnpm --filter @pob4agents/data-pipeline build` and `pnpm --filter @pob4agents/data-pipeline build-timeless <input-dir>`.
+
+The generator verifies SHA-256 before parsing the files. It reads the TJO1 header for the precomputed placement sums and candidate order and verifies membership against the bundled tree's coordinates. The generated `timeless_1_0.json.gz` contains metadata only. Check `packages/analyzer/test/timeless.test.ts` against the matching upstream revision before changing inputs.
+
+For an exhaustive offline check, build `@pob4agents/analyzer` and run `node packages/analyzer/dist/test/verify_timeless.js` from `poe2/`. It checks 70,598,500 results against independent SHA-256 digests of the decompressed TJL2 and TJO1 payloads in file order, excluding headers. The second override has no lookup table and is checked against observed item pairs by the regular tests.
+
 ## Asset Bundle Budget (`TOTAL_BUNDLE_BUDGET_BYTES`)
 
 - The fail-closed SSOT `poe2/assets/data/` bundle budget (`TOTAL_BUNDLE_BUDGET_BYTES` / `TOTAL_DATA_BUNDLE_BUDGET_BYTES`) was raised from `1,572,864` B (`1.50 MiB`) to `2,097,152` B (`2.00 MiB`) to provide sustainable headroom (`~519 KiB` at PoE2 `1.0.0` launch) for ongoing PoE2 `1.0` passive tree, reference, and CN Trade2 dual-source localization refreshes while keeping single-file SEA packaging bounded.

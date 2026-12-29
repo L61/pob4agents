@@ -28,6 +28,7 @@ import { registerGroundAndDataCommands } from "../src/cli/commands/ground_data.j
 import { createDefaultCommandRegistry, DefaultCommandRegistry } from "../src/cli/commands/index.js";
 import { registerKnowledgeCommands } from "../src/cli/commands/knowledge.js";
 import { registerLifecycleCommands } from "../src/cli/commands/lifecycle.js";
+import { registerTimelessCommand } from "../src/cli/commands/timeless.js";
 import { registerTradeCommands } from "../src/cli/commands/trade/trade.js";
 import {
   clearReadyStamp,
@@ -105,7 +106,7 @@ function findLoadedMatching(urls: readonly string[], patterns: readonly RegExp[]
 }
 
 describe("@pob4agents/pob2-cli lazy command routing and readiness stamp", () => {
-  it("matches every command name, summary, usage, hidden flag, and subcommand of the 22 registrars", () => {
+  it("matches every command name, summary, usage, hidden flag, and subcommand of all registrars", () => {
     const eager = new DefaultCommandRegistry();
     registerCoreCommands(eager);
     registerLifecycleCommands(eager);
@@ -114,6 +115,7 @@ describe("@pob4agents/pob2-cli lazy command routing and readiness stamp", () => 
     registerInspectCommands(eager);
     registerCompareDiffCommands(eager);
     registerTreeCommands(eager);
+    registerTimelessCommand(eager);
     registerWhatIfCommands(eager);
     registerVerifyCommands(eager);
     registerAblateCommands(eager);
@@ -152,6 +154,7 @@ describe("@pob4agents/pob2-cli lazy command routing and readiness stamp", () => 
     const forbiddenHeavy = [
       /\/commands\/atlas\//i,
       /\/commands\/trade\//i,
+      /\/commands\/timeless\.js/i,
       /\/commands\/craft\//i,
       /\/packages\/atlas\//i,
       /\/packages\/market\//i,

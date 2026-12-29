@@ -38,6 +38,7 @@ export type {
   SupportsForwardQueryResult,
   SupportsReverseQueryResult,
 } from "./support_query_types.js";
+export { loadTimelessCatalog } from "./timeless.js";
 export {
   DEFAULT_ZH_TW_DICT_KINDS,
   getStoreRuntimeZhTwLookup,

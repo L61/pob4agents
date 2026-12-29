@@ -74,6 +74,12 @@ never committed into this repository.
 
 ---
 
+## PoE2 Timeless Jewels
+
+The solver independently implements the community descriptions of PoE2's TinyMT32 variant and weighted draws. Sources include [FrZRyZe's formula, example and spawn weights](https://github.com/FrZRyZe/poe2-timeless-jewels), [Eucelia's early observations](https://github.com/Eucelia/poe2-timeless-jewel-cracking/blob/master/fixtures.rs) and [vaisest's placement description and game records](https://gist.github.com/vaisest/fc25fb8c7f139db095bd4f49196eaeb3).
+
+`timeless_1_0.json.gz` contains game facts from the bundled tree and the [PoB2 contribution by vaisest](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/pull/3194), pinned at [1a9ef1c4](https://github.com/vaisest/PathOfBuilding-PoE2/tree/1a9ef1c4e23e980e0373954262e57c0fb64362bd/src/Data/TimelessJewelData). The generator extracts passive descriptions, ordered override candidates and socket parameters. It does not redistribute lookup tables or Solved Exile code. Game data belongs to Grinding Gear Games. See the PoB2 attribution above.
+
 ## 6. `pob4agents` Contributors
 
 `pob2` shares the layered architecture, slim LuaJIT host pattern, CoW transaction design, and CI

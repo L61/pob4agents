@@ -18,6 +18,7 @@ import {
   writeDaemonState,
 } from "@pob4agents/pob2-cli";
 import { DAEMON_PROTOCOL_VERSION } from "@pob4agents/schema";
+import { isCompatibleDaemon } from "../src/daemon/client.js";
 import { captureCli } from "./support/cli.js";
 
 /** A daemon stand-in that records each RPC action and its params; its process exits on `stop`. */
@@ -114,6 +115,32 @@ function listenDroppingServer(): Promise<{ readonly port: number; close(): Promi
 }
 
 describe("daemon client transport failures", () => {
+  it("reports the pre-timeless protocol as incompatible without sending an RPC on --no-start", async (t) => {
+    const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-protocol-"));
+    const transport = t.mock.method(http, "request", () => {
+      throw new Error("Unexpected request to protocol 6");
+    });
+    try {
+      writeState(runtimeDir, 1, { ...CURRENT, protocol: 6 });
+      const old = readDaemonState(runtimeDir);
+      assert.ok(old);
+      assert.equal(isCompatibleDaemon(old), false);
+      assert.equal(isCompatibleDaemon({ ...old, ...CURRENT }), true);
+      const status = await captureCli(["status", "--no-start", "--json"], { runtimeDir });
+      const body: unknown = JSON.parse(status.stdout);
+      assert.partialDeepStrictEqual(body, {
+        alive: true,
+        compatible: false,
+        protocol: 6,
+        cliVersion: CLI_VERSION,
+      });
+      assert.deepEqual(readDaemonState(runtimeDir), old);
+      assert.equal(transport.mock.callCount(), 0);
+    } finally {
+      fs.rmSync(runtimeDir, { recursive: true, force: true });
+    }
+  });
+
   it("keeps the state of a live daemon whose connection drops mid-request", async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-daemon-client-"));
     const server = await listenDroppingServer();
@@ -139,6 +166,7 @@ describe("daemon client transport failures", () => {
       {},
       { ...CURRENT, cli_version: "0.0.1" },
       { ...CURRENT, protocol: 2 },
+      { ...CURRENT, protocol: 6 },
       { ...CURRENT, protocol: 99 },
     ]) {
       const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-daemon-client-"));
@@ -152,6 +180,7 @@ describe("daemon client transport failures", () => {
         );
         const status = await getDaemonStatus({ runtimeDir, autoStart: false });
         assert.equal(status.compatible, false);
+        assert.equal(status.protocol, Reflect.get(handshake, "protocol"));
         assert.equal(status.cliVersion, Reflect.get(handshake, "cli_version"));
         assert.deepEqual(daemon.actions, [], JSON.stringify(handshake));
         // One that would start its own stops the old one first.
