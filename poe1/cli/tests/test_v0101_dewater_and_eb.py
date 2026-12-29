@@ -12,7 +12,6 @@ import pytest
 from click.testing import CliRunner
 
 from pob_cli import analyzer, comparator
-from pob_cli import cli as cli_mod
 from pob_cli.analyzer.dewater_auto import dewater_smart_in_place, infer_auto_keep_and_flask_notes
 from pob_cli.cli import main
 from pob_cli.daemon import rpc_handlers
@@ -415,7 +414,7 @@ def test_cli_and_rpc_no_auto_keep_and_audit_compare_markdown(monkeypatch: pytest
             }
         return {"env": {"slot": "main"}, "buildInfo": {}, "original": {}, "dewateredPinnacle": {}, "inflationStripped": {}}
 
-    monkeypatch.setattr(cli_mod, "_daemon_call", _fake_daemon_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_daemon_call)
     runner = CliRunner()
 
     r_aud = runner.invoke(main, ["audit", "--keep", "Flask 1", "--no-auto-keep"])

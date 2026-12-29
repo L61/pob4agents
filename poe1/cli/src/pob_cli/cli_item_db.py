@@ -5,12 +5,12 @@ from __future__ import annotations
 
 import click
 
+from . import cli_common
 from .cli_common import (
     _emit_json,
     _emit_text,
     _output_options,
     _target_option,
-    invoke_daemon,
 )
 
 
@@ -110,7 +110,7 @@ def cmd_item_db(
         "with_tooltips": with_tooltips,
         "with_raw": with_raw,
     }
-    res = invoke_daemon("item_db", payload, timeout=120.0 if sort_mode else 60.0)
+    res = cli_common.invoke_daemon("item_db", payload, timeout=120.0 if sort_mode else 60.0)
     if as_json:
         _emit_json(res, compact=compact, out_path=out_path)
         return

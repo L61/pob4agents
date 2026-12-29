@@ -14,7 +14,6 @@ from click.testing import CliRunner
 from engine_paths import find_runnable_engine
 
 import pob_cli.analyzer.pitfalls_tattoos as pt_mod
-import pob_cli.cli_tree as cli_tree_mod
 from pob_cli.analyzer.pitfalls_tattoos import _index_tattoo_records
 from pob_cli.cli_tree import grp_tree
 from pob_cli.daemon.rpc_mutate import MUTATE_ACTION_HANDLERS
@@ -360,8 +359,7 @@ def test_tattoo_req_deficit_cli_batch_and_sweep(monkeypatch: pytest.MonkeyPatch)
 
     # Daemon handler + CLI `pob tree tattoo`
     monkeypatch.setattr(
-        cli_tree_mod,
-        "_invoke_tree_daemon",
+        "pob_cli.cli_common.invoke_daemon",
         lambda action, params=None, **_kw: MUTATE_ACTION_HANDLERS[action](None, params or {}, w),  # type: ignore[arg-type]
     )
     runner = CliRunner()

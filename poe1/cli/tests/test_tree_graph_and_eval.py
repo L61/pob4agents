@@ -201,7 +201,7 @@ def test_rank_nodes_and_cli_surface_alloc_spec_for_masteries(monkeypatch: pytest
     assert res["byPerPoint"][0]["allocSpec"] == "34723:61097"
     assert res["byPerPoint"][1]["allocSpec"] == "12345"
 
-    monkeypatch.setattr("pob_cli.cli._daemon_call", lambda action, _params=None, **_kw: res)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda action, _params=None, **_kw: res)
     runner = CliRunner()
     cli_res = runner.invoke(main, ["rank-nodes"])
     assert cli_res.exit_code == 0, cli_res.output

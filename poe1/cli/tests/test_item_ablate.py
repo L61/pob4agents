@@ -406,7 +406,7 @@ def test_cli_item_inspect_ablate_flags_and_output(monkeypatch: pytest.MonkeyPatc
     history_of(worker).load_build("CODE_INIT", "unit")
     ablation_res = ablate_item_mods(worker, "Ring 1")  # type: ignore[arg-type]
 
-    monkeypatch.setattr("pob_cli.cli_item_inspect.invoke_daemon", lambda act, p, **_kw: ablation_res)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda act, p, **_kw: ablation_res)
     monkeypatch.setattr(
         "pob_cli.item_inspect.inspect_item",
         lambda *_a, **_kw: {

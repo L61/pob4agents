@@ -232,7 +232,7 @@ def test_load_and_diagnose_attach_notes_json_and_md(monkeypatch: pytest.MonkeyPa
     assert load_res["notesMeta"] == {"hasNotes": True, "lineCount": 2, "charCount": len(load_res["notes"])}
 
     # CLI `pob load` Markdown renders Author Notes when present, omits when absent.
-    monkeypatch.setattr("pob_cli.cli_build_io.invoke_daemon", lambda _act, _p, **_kw: load_res)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda _act, _p, **_kw: load_res)
     runner = CliRunner()
     res_md = runner.invoke(cli_mod.main, ["load", "dummy_code"])
     assert res_md.exit_code == 0, res_md.output
@@ -246,7 +246,7 @@ def test_load_and_diagnose_attach_notes_json_and_md(monkeypatch: pytest.MonkeyPa
     assert parsed["notesMeta"]["hasNotes"] is True
 
     empty_load = {**load_res, "notes": "", "notesMeta": {"hasNotes": False, "lineCount": 0, "charCount": 0}}
-    monkeypatch.setattr("pob_cli.cli_build_io.invoke_daemon", lambda _act, _p, **_kw: empty_load)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda _act, _p, **_kw: empty_load)
     res_empty = runner.invoke(cli_mod.main, ["load", "dummy_code"])
     assert res_empty.exit_code == 0
     assert "Author Notes" not in res_empty.output

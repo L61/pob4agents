@@ -177,6 +177,10 @@ Verified real-engine and architecture traps to check before editing code:
 - `python poe1/cli/scripts/check.py`: the fast gate plus isolated `pytest`, with a ratchet on passed and skipped tests (`--min-passed N --max-skipped N`). Without those flags the skip budget follows what the machine can actually run: 25 with the legacy PobTools seed, 32 with a bootstrapped slim engine (Windows keeps its POSIX-only and slim LUT skips), 120 with no engine at all, which prints a line saying so. `engine.yml` always passes explicit counts, so CI keeps an exact ratchet.
 - Real-engine tests find an engine through `POB_ROOT`, `<repo>/.runtime/engine`, then `<repo>/PobTools[20261102]` (`poe1/cli/tests/engine_paths.py`) and skip when there is none.
 
+### CLI test doubles
+
+The Click command modules call `cli_common.invoke_daemon` through the module at execution time. For a command test replace `pob_cli.cli_common.invoke_daemon`. To test error mapping leave that function intact and replace `pob_cli.daemon.call_daemon`. Language detection belongs to `pob_cli.cli_lang._installed_locales`. The CLI entry module owns command discovery, independent of which subcommands have already been imported.
+
 ### Selecting tests
 
 Run `POB_OFFLINE=1 python -m pytest poe1/cli/tests -m unit` for the PR suite. A test without a tier marker belongs to `unit`. Use one tier per test and separate optional assertions into their own tests. Pytest reports results by tier even when running the full suite. The offline gate reads the totals from a temporary JUnit report. A missing or invalid report fails the gate.

@@ -7,6 +7,7 @@ from typing import Any
 
 import click
 
+from . import cli_common
 from .cli_common import (
     _SLOT_SLUG_TYPE,
     _emit_json,
@@ -15,7 +16,6 @@ from .cli_common import (
     _prepare_load_source_with_stage,
     _ref_stage_options,
     _target_option,
-    invoke_daemon,
 )
 from .formatters import format_mutation_report, keep_rejected_warning, restore_warning
 
@@ -85,7 +85,7 @@ def cmd_compare(
         if eff and eff.strip():
             params[pkey] = eff.strip()
 
-    res = invoke_daemon("compare", params)
+    res = cli_common.invoke_daemon("compare", params)
     if as_json:
         _emit_json(res, compact=compact, out_path=out_path)
         return
@@ -173,7 +173,7 @@ def cmd_borrow(
         params["scenario"] = scenario.strip()
     if keep:
         params["keep"] = list(keep)
-    res = invoke_daemon("borrow", params)
+    res = cli_common.invoke_daemon("borrow", params)
     if as_json:
         _emit_json(res, compact=compact, out_path=out_path)
         return

@@ -75,7 +75,7 @@ def _patch_daemon(monkeypatch: pytest.MonkeyPatch, calls: list[tuple[str, dict[s
             return dict(_FAKE_DIAGNOSE_RES)
         return dict(_FAKE_LOAD_RES)
 
-    monkeypatch.setattr(cli_mod, "_daemon_call", _fake_daemon)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_daemon)
 
 
 # ---------------------------------------------------------------------------

@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import sys
 from typing import Any
 
 import click
@@ -29,20 +28,6 @@ def _installed_locales(rt_dir: Any) -> list[str] | None:
     except Exception:
         return None
     return [lang for lang, sub in (("zh-CN", "zh-rCN"), ("zh-TW", "zh-rTW")) if sub in names] + ["en"]
-
-
-_DEFAULT_INSTALLED_LOCALES = _installed_locales
-
-
-def _resolve_installed_locales(rt_dir: Any) -> list[str] | None:
-    """Honor monkeypatches on either `cli_lang._installed_locales` or `cli_lifecycle._installed_locales`."""
-    if _installed_locales is not _DEFAULT_INSTALLED_LOCALES:
-        return _installed_locales(rt_dir)
-    lc_mod = sys.modules.get("pob_cli.cli_lifecycle")
-    lc_fn = getattr(lc_mod, "_installed_locales", None) if lc_mod is not None else None
-    if callable(lc_fn) and lc_fn is not _DEFAULT_INSTALLED_LOCALES:
-        return lc_fn(rt_dir)
-    return _installed_locales(rt_dir)
 
 
 @click.command("lang")
@@ -80,7 +65,7 @@ def cmd_lang(
     )
 
     rt_dir = resolve_runtime_dir_l0()
-    installed = _resolve_installed_locales(rt_dir)
+    installed = _installed_locales(rt_dir)
 
     persisted_info: dict[str, Any] | None = None
     persisted_realm: dict[str, Any] | None = None

@@ -7,6 +7,7 @@ from typing import Any
 
 import click
 
+from . import cli_common
 from .cli_common import _default_target, _emit_json, _emit_text, _output_options, _target_option
 
 
@@ -59,7 +60,6 @@ def cmd_tree_rank_wheels(
     from click.core import ParameterSource
 
     from .cli_tree import (
-        _invoke_tree_daemon,
         _normalize_positional_slot,
         _resolve_tree_subcommand_opts,
     )
@@ -73,7 +73,7 @@ def cmd_tree_rank_wheels(
         ctx, target=target, as_json=as_json, compact=compact, out_path=out_path
     )
     eff_target = _normalize_positional_slot(slot_pos, target or _default_target(), target_explicit)
-    res: dict[str, Any] = _invoke_tree_daemon(
+    res: dict[str, Any] = cli_common.invoke_daemon(
         "tree_rank_wheels",
         {
             "target": eff_target,

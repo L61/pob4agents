@@ -8,6 +8,7 @@ from typing import Any
 
 import click
 
+from . import cli_common
 from .cli_common import (
     _echo_stderr_utf8,
     _emit_json,
@@ -16,7 +17,6 @@ from .cli_common import (
     _prepare_load_source,
     _prepend_warning,
     _target_option,
-    invoke_daemon,
 )
 from .cli_inspect_parts import _apply_loop_guard
 from .daemon.read_cache import compute_source_hash
@@ -231,7 +231,7 @@ def cmd_map_regex(
         if src_hash:
             params["source_hash"] = src_hash
 
-    res = invoke_daemon("map_regex", params, timeout=180.0)
+    res = cli_common.invoke_daemon("map_regex", params, timeout=180.0)
     if as_json:
         _apply_loop_guard(res)
         _emit_json(res, compact=compact, out_path=out_path, sanitize=False)

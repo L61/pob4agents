@@ -6,7 +6,6 @@ from typing import Any
 
 from click.testing import CliRunner
 
-import pob_cli.cli as cli_mod
 from pob_cli.cli import main
 from pob_cli.cli_weights import (
     DEFAULT_PROBES,
@@ -71,7 +70,7 @@ def test_cmd_weights_calls_sweep_with_probes(monkeypatch: Any) -> None:
             "restoreCheck": {"verified": True},
         }
 
-    monkeypatch.setattr(cli_mod, "_daemon_call", _fake_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_call)
     runner = CliRunner()
 
     r = runner.invoke(main, ["weights", "--json"])
@@ -98,7 +97,7 @@ def test_cmd_weights_preset_builds_config_variants(monkeypatch: Any) -> None:
         return {"baseline": {"summary": {"primaryDps": 1000, "totalEhp": 5000}},
                 "variants": [{"name": v["name"], "ok": True, "summary": {"primaryDps": 1000, "totalEhp": 5000}} for v in params["variants"]]}
 
-    monkeypatch.setattr(cli_mod, "_daemon_call", _fake_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_call)
     r = CliRunner().invoke(main, ["weights", "--preset", "pantheon-major"])
     assert r.exit_code == 0, r.output
     assert [v["name"] for v in captured[-1]["variants"]][1] == "pantheonMajorGod=TheBrineKing"
@@ -122,7 +121,7 @@ def test_cmd_weights_jewels_preset_unequips_each_jewel(monkeypatch: Any) -> None
         return {"baseline": {"summary": {"primaryDps": 1000, "totalEhp": 5000}},
                 "variants": [{"name": v["name"], "ok": True, "summary": {"primaryDps": 900, "totalEhp": 5000}} for v in params["variants"]]}
 
-    monkeypatch.setattr(cli_mod, "_daemon_call", _fake_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_call)
     r = CliRunner().invoke(main, ["weights", "--preset", "jewels", "--json"])
     assert r.exit_code == 0, r.output
     ops = [v["ops"][0] for v in captured[-1][1]["variants"]]

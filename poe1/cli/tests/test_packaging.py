@@ -165,7 +165,6 @@ def test_cli_timeless_has_zero_cli_trade_or_httpx_imports() -> None:
 def test_timeless_list_cli_json_compact_out_and_markdown(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from pob_cli import cli_timeless
     from pob_cli.bridge_client import BridgeError
     from pob_cli.errors import DaemonRequestError
 
@@ -196,7 +195,7 @@ def test_timeless_list_cli_json_compact_out_and_markdown(
         calls.append((action, params))
         return sample_info
 
-    monkeypatch.setattr(cli_timeless, "_daemon_call", fake_daemon_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", fake_daemon_call)
     runner = CliRunner()
 
     # 1. --target + --json + --compact + --out
@@ -225,7 +224,7 @@ def test_timeless_list_cli_json_compact_out_and_markdown(
     def raise_val(_action: str, _params: dict[str, object] | None = None) -> dict[str, object]:
         raise ValueError("bad timeless request")
 
-    monkeypatch.setattr(cli_timeless, "_daemon_call", raise_val)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", raise_val)
     res_val = runner.invoke(main, ["timeless", "list"])
     assert res_val.exit_code == 1
     assert "bad timeless request" in res_val.output
@@ -233,7 +232,7 @@ def test_timeless_list_cli_json_compact_out_and_markdown(
     def raise_req(_action: str, _params: dict[str, object] | None = None) -> dict[str, object]:
         raise DaemonRequestError("slot empty")
 
-    monkeypatch.setattr(cli_timeless, "_daemon_call", raise_req)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", raise_req)
     res_req = runner.invoke(main, ["timeless", "list"])
     assert res_req.exit_code == 1
     assert "slot empty" in res_req.output
@@ -241,7 +240,7 @@ def test_timeless_list_cli_json_compact_out_and_markdown(
     def raise_bridge(_action: str, _params: dict[str, object] | None = None) -> dict[str, object]:
         raise BridgeError("engine pipe closed")
 
-    monkeypatch.setattr(cli_timeless, "_daemon_call", raise_bridge)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", raise_bridge)
     res_bridge = runner.invoke(main, ["timeless", "list"])
     assert res_bridge.exit_code == 5
     assert "engine pipe closed" in res_bridge.output
@@ -309,7 +308,7 @@ def test_timeless_search_cli_output_inf_none_safety_and_exit_codes(
             prog("sampled 120")
         return sample_result
 
-    monkeypatch.setattr(cli_timeless, "_daemon_call", fake_daemon_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", fake_daemon_call)
     monkeypatch.setattr(cli_timeless, "search", fake_search)
     monkeypatch.setattr(cli_timeless, "set_idle_priority", lambda: idle_called.append(True))
     runner = CliRunner()

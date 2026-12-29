@@ -8,6 +8,7 @@ from typing import Any, NoReturn
 
 import click
 
+from . import cli_common
 from .cli_build_io import register_build_io_commands
 from .cli_common import (
     DAEMON_FAILURE_EXIT_CODE,
@@ -17,14 +18,8 @@ from .cli_common import (
     _emit_text,
     _output_options,
     _prepend_warning,
-    invoke_daemon,
 )
-from .cli_lang import (
-    _installed_locales as _installed_locales,
-)
-from .cli_lang import (
-    cmd_lang as cmd_lang,
-)
+from .cli_lang import cmd_lang as cmd_lang
 from .os_util import env_flag
 
 
@@ -384,7 +379,7 @@ def cmd_status(as_json: bool, compact: bool, out_path: str | None) -> None:
     from .updater import MIN_COMPATIBLE_POB_VERSION, apply_min_compat_to_status
 
     try:
-        res = invoke_daemon("status")
+        res = cli_common.invoke_daemon("status")
     except click.ClickException as exc:
         if as_json:
             cause = exc.__cause__

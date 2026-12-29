@@ -7,6 +7,7 @@ from typing import Any
 
 import click
 
+from . import cli_common
 from .cli_common import (
     _call_with_supported_kwargs,
     _emit_json,
@@ -14,7 +15,6 @@ from .cli_common import (
     _output_options,
     _prepend_warning,
     _target_option,
-    invoke_daemon,
 )
 from .cli_data_render import (
     _render_gem_quality_breakpoints_markdown,
@@ -43,7 +43,7 @@ def _run_local_data_query(
     out_path: str | None,
 ) -> None:
     warn_meta: dict[str, Any] = {}
-    build_slots = invoke_daemon("tree_tattoo_slots", {"target": target}) if for_build else None
+    build_slots = cli_common.invoke_daemon("tree_tattoo_slots", {"target": target}) if for_build else None
     if isinstance(build_slots, dict):
         for wk in ("slotDriftWarning", "updateWarning", "persistWarning"):
             val = build_slots.pop(wk, None)

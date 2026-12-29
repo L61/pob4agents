@@ -7,6 +7,7 @@ from typing import Any
 
 import click
 
+from . import cli_common
 from .cli_common import (
     _echo_stderr_utf8,
     _emit_json,
@@ -14,7 +15,6 @@ from .cli_common import (
     _output_options,
     _prepend_active_guardrail_warnings,
     _target_option,
-    invoke_daemon,
 )
 
 
@@ -51,7 +51,7 @@ def cmd_items(
 
         check_input(slot, scope=GuardrailScope.SLOT, expected_game="poe1")
 
-    res = invoke_daemon(
+    res = cli_common.invoke_daemon(
         "items",
         {"target": target, "slot": slot, "raw": bool(raw or all_items), "allRaw": bool(all_items)},
     )
@@ -150,7 +150,7 @@ def cmd_skills(group: str | None, target: str, as_json: bool, compact: bool, out
     """List all skill groups or inspect gems and per-gem DPS tooltips in a group."""
     from .formatters import fmt_num, format_bilingual, render_table
 
-    res = invoke_daemon("skills", {"target": target, "group": group})
+    res = cli_common.invoke_daemon("skills", {"target": target, "group": group})
     if as_json:
         _apply_loop_guard(res)
         _emit_json(res, compact=compact, out_path=out_path)
@@ -232,7 +232,7 @@ def _run_tree_inspect(
         "socket_radius": socket_radius,
         "limit": limit,
     }
-    res = invoke_daemon("tree", params)
+    res = cli_common.invoke_daemon("tree", params)
     if as_json:
         _emit_json(res, compact=compact, out_path=out_path)
         return
@@ -298,7 +298,7 @@ def cmd_calc(
         rpc_params["group"] = group
     if skill is not None:
         rpc_params["skill"] = skill
-    res = invoke_daemon("calc", rpc_params)
+    res = cli_common.invoke_daemon("calc", rpc_params)
     if as_json:
         _apply_loop_guard(res)
         _emit_json(res, compact=compact, out_path=out_path)

@@ -8,10 +8,9 @@ from typing import Any
 
 import click
 
-from . import cli_common as _cli_mod
+from . import cli_common
 from .bridge_client import BridgeError
 from .cli_common import (
-    _daemon_call,
     _echo_stderr_utf8,
     _emit_json,
     _emit_text,
@@ -99,17 +98,13 @@ def _is_abyss_timeless_jewel(jewel: str) -> bool:
     return mapped.strip().lower() in _ABYSS_TIMELESS_JEWELS
 
 
-def _daemon_exit_code() -> int:
-    return int(getattr(_cli_mod, "DAEMON_FAILURE_EXIT_CODE", 5))
-
-
 def _err_text(exc: BaseException) -> str:
     return str(exc).strip() or type(exc).__name__
 
 
 def _raise_engine_failure(exc: BaseException) -> None:
     err = click.ClickException(f"PoB timeless engine failure: {_err_text(exc)}")
-    err.exit_code = _daemon_exit_code()
+    err.exit_code = cli_common.DAEMON_FAILURE_EXIT_CODE
     raise err from exc
 
 
@@ -130,7 +125,7 @@ def cmd_timeless_list(
 ) -> None:
     """List timeless jewel types and the build's allocated jewel sockets."""
     try:
-        info = _daemon_call("timeless_list", {"target": target})
+        info = cli_common.invoke_daemon("timeless_list", {"target": target})
     except CrossGameHallucinationError:
         raise
     except (DaemonRequestError, ValueError) as exc:
@@ -312,7 +307,7 @@ def cmd_timeless_search(
         check_input(nspec, scope=GuardrailScope.DATA_QUERY, expected_game="poe1")
 
     try:
-        exported = _daemon_call("export", {"target": target, "include_xml": True})
+        exported = cli_common.invoke_daemon("export", {"target": target, "include_xml": True})
     except CrossGameHallucinationError:
         raise
     except (DaemonRequestError, ValueError) as exc:

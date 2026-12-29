@@ -16,7 +16,6 @@ import pytest
 from click.testing import CliRunner
 
 import pob_cli.bridge_client as bc
-from pob_cli import cli as cli_mod
 from pob_cli import daemon, updater
 from pob_cli.bridge_client import BridgeError, BridgeRejectedError, BridgeWorker
 from pob_cli.cli import main
@@ -269,7 +268,7 @@ def test_cli_status_text_and_json_render_min_compat_status(
     eng_old = _make_minimal_engine(tmp_path / "eng_old", "2.67.2")
     payload_old = build_status_payload(_fake_status_manager(eng_old, {"state": STATE_UP_TO_DATE, "offline": True}))
 
-    monkeypatch.setattr(cli_mod, "_daemon_call", lambda action, params=None, **_kw: dict(payload_old))
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda action, params=None, **_kw: dict(payload_old))
     res_json = CliRunner().invoke(main, ["status", "--json"])
     assert res_json.exit_code == 0, res_json.output
     data = json.loads(res_json.output)
@@ -291,7 +290,7 @@ def test_cli_status_text_and_json_render_min_compat_status(
     # Compatible 2.70.0 -> clean output without warning banner or below-min marker
     eng_ok = _make_minimal_engine(tmp_path / "eng_ok", "2.70.0")
     payload_ok = build_status_payload(_fake_status_manager(eng_ok, {"state": STATE_UP_TO_DATE, "offline": True}))
-    monkeypatch.setattr(cli_mod, "_daemon_call", lambda action, params=None, **_kw: dict(payload_ok))
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda action, params=None, **_kw: dict(payload_ok))
 
     res_ok_json = CliRunner().invoke(main, ["status", "--json"])
     assert res_ok_json.exit_code == 0, res_ok_json.output

@@ -70,7 +70,7 @@ def test_rank_nodes_and_cli_render_nearby_sockets_without_synthetic_dps(monkeypa
     for sock in res["nearbySockets"]:
         assert not ({"power", "pathPower", "dps", "gain"} & set(sock))
 
-    monkeypatch.setattr("pob_cli.cli_optimize.invoke_daemon", lambda *_a, **_k: res)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda *_a, **_k: res)
     out = CliRunner().invoke(cmd_rank_nodes, [])
     assert out.exit_code == 0, out.output
     assert "[EMPTY-ALLOCATED-SOCKET]" in out.output
@@ -81,7 +81,7 @@ def test_rank_nodes_and_cli_render_nearby_sockets_without_synthetic_dps(monkeypa
     res_d1 = rank_nodes(_FakeWorker(), stat="CombinedDPS", max_dist=1, top=5)  # type: ignore[arg-type]
     assert res_d1["socketSummary"] == res["socketSummary"]
     assert [s["nodeId"] for s in res_d1["nearbySockets"]] == [26725]
-    monkeypatch.setattr("pob_cli.cli_optimize.invoke_daemon", lambda *_a, **_k: res_d1)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda *_a, **_k: res_d1)
     out_d1 = CliRunner().invoke(cmd_rank_nodes, ["--max-dist", "1"])
     assert out_d1.exit_code == 0, out_d1.output
     assert "[EMPTY-ALLOCATED-SOCKET]" in out_d1.output

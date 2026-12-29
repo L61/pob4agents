@@ -206,7 +206,7 @@ def test_cli_interactions_json_and_markdown(monkeypatch: pytest.MonkeyPatch) -> 
             }
         ],
     }
-    monkeypatch.setattr("pob_cli.cli_interactions.invoke_daemon", lambda action, params, **_kw: fake_res)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda action, params, **_kw: fake_res)
     runner = CliRunner()
     r_json = runner.invoke(cli_mod.main, ["interactions", "--mod", "30% increased Attack Damage", "--json"])
     assert r_json.exit_code == 0, r_json.output

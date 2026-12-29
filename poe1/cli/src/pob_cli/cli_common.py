@@ -436,7 +436,7 @@ def _parse_gem_spec(spec: str) -> dict[str, Any]:
     return {"name": s}
 
 
-def _daemon_call(
+def invoke_daemon(
     action: str,
     params: dict[str, Any] | None = None,
     *,
@@ -486,17 +486,6 @@ def _daemon_call(
         err = click.ClickException(msg)
         err.exit_code = DAEMON_FAILURE_EXIT_CODE
         raise err from exc
-
-
-def invoke_daemon(
-    action: str,
-    params: dict[str, Any] | None = None,
-    **kwargs: Any,
-) -> dict[str, Any]:
-    """Dispatch daemon call respecting test monkeypatches on `pob_cli.cli._daemon_call`."""
-    cli_mod = sys.modules.get("pob_cli.cli")
-    fn = getattr(cli_mod, "_daemon_call", _daemon_call) if cli_mod is not None else _daemon_call
-    return fn(action, params, **kwargs)
 
 
 def _merge_keep_tokens(*sources: Any) -> list[str]:

@@ -90,8 +90,7 @@ def test_inspect_tree_default_100_and_unlimited_zero_scales_hover_limit(
 
     daemon_calls: list[tuple[str, dict[str, Any]]] = []
     monkeypatch.setattr(
-        cli,
-        "_daemon_call",
+        "pob_cli.cli_common.invoke_daemon",
         lambda action, params=None, **_: (daemon_calls.append((action, dict(params or {}))) or {"totalMatches": 0, "matches": []}),
     )
     _run_tree_inspect(
@@ -155,8 +154,7 @@ def test_calc_max_breakdowns_default_30_and_zero_unlimited(monkeypatch: pytest.M
 
     seen_rpc: list[dict[str, Any]] = []
     monkeypatch.setattr(
-        cli,
-        "_daemon_call",
+        "pob_cli.cli_common.invoke_daemon",
         lambda action, params=None, **_: (seen_rpc.append(dict(params or {})) or {"totalMatches": 0, "matches": []}),
     )
     runner = CliRunner()
@@ -472,7 +470,7 @@ def test_cli_diagnose_rank_defaults_sections_and_loop_guard_surface(
         calls.append(dict(params or {}))
         return dict(fake_res)
 
-    monkeypatch.setattr(cli, "_daemon_call", _fake_daemon)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_daemon)
     runner = CliRunner()
 
     # Plain `pob diagnose` defaults to no_rank=True (<1s fast mode)

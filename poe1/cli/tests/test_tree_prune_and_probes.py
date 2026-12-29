@@ -99,7 +99,7 @@ def test_pob_tree_compat_group_routes_positional_slot_and_subcommands(monkeypatc
             return {"applied": False, "mode": "WHAT-IF", "before": {}, "after": {}, "diff": {"deltas": []}}
         return {}
 
-    monkeypatch.setattr("pob_cli.cli._daemon_call", _fake_daemon)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_daemon)
     runner = CliRunner()
 
     r1 = runner.invoke(main, ["tree"])

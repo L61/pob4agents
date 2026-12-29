@@ -8,7 +8,6 @@ from typing import Any
 import pytest
 from click.testing import CliRunner
 
-import pob_cli.cli as cli_mod
 from pob_cli.cli import main
 from pob_cli.cli_weights import compute_weights, format_weights_markdown
 from pob_cli.scoring import floor_failures, parse_floors, parse_score, weighted_score
@@ -66,7 +65,7 @@ def test_compute_weights_default_order_unchanged() -> None:
 
 def test_cmd_weights_rejects_unknown_score_stat_before_sweep(monkeypatch: Any) -> None:
     calls: list[str] = []
-    monkeypatch.setattr(cli_mod, "_daemon_call", lambda action, *_a, **_k: calls.append(action) or {})
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda action, *_a, **_k: calls.append(action) or {})
     r = CliRunner().invoke(main, ["weights", "--score", "Bogus=1"])
     assert r.exit_code == 1 and "Unknown --score/--floor stat Bogus" in r.output
     r2 = CliRunner().invoke(main, ["weights", "--floor", "TotalEHP>8000"])

@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from pob_cli import cli_build_io, cli_inspect_parts, cli_optimize
 from pob_cli.cli import main
 from pob_cli.formatters import (
     clear_bilingual_cache,
@@ -189,8 +188,7 @@ def test_bilingual_integrated_into_main_formatters_and_cli(
 
     runner = CliRunner()
     monkeypatch.setattr(
-        cli_inspect_parts,
-        "invoke_daemon",
+        "pob_cli.cli_common.invoke_daemon",
         lambda action, _params=None: (
             {
                 "equippedSlots": [
@@ -230,8 +228,7 @@ def test_bilingual_integrated_into_main_formatters_and_cli(
     assert "啟蒙輔助 (Enlighten Support)" in res_skills.output
 
     monkeypatch.setattr(
-        cli_optimize,
-        "invoke_daemon",
+        "pob_cli.cli_common.invoke_daemon",
         lambda *_a, **_kw: {
             "groupIndex": 1,
             "groupLabel": "Arc",
@@ -247,8 +244,7 @@ def test_bilingual_integrated_into_main_formatters_and_cli(
     assert "Enlighten Support" in res_rank.output
 
     monkeypatch.setattr(
-        cli_build_io,
-        "invoke_daemon",
+        "pob_cli.cli_common.invoke_daemon",
         lambda *_a, **_kw: {
             "importMethod": "code",
             "buildInfo": {"className": "Scion", "ascendClassName": "Reliquarian", "level": 95, "points": {}},

@@ -7,6 +7,7 @@ from typing import Any
 
 import click
 
+from . import cli_common
 from .cli_common import _emit_json, _emit_text, _output_options, _target_option
 from .formatters.primitives import render_table, strip_pob_escapes
 
@@ -80,12 +81,12 @@ def cmd_tree_tattoo(
     Connectivity guards (`MinimumConnected` / `MaximumConnected`) count allocated adjacent passives
     rather than PoB's static `linkedId` degree.
     """
-    from .cli_tree import _format_mutation_report, _invoke_tree_daemon, _resolve_tree_subcommand_opts
+    from .cli_tree import _format_mutation_report, _resolve_tree_subcommand_opts
 
     target, as_json, compact, out_path = _resolve_tree_subcommand_opts(
         ctx, target=target, as_json=as_json, compact=compact, out_path=out_path
     )
-    res = _invoke_tree_daemon(
+    res = cli_common.invoke_daemon(
         "tree_tattoo",
         {
             "target": target,

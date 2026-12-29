@@ -4,11 +4,11 @@
 from __future__ import annotations
 
 import inspect
-import sys
 from typing import Any
 
 import click
 
+from . import cli_common
 from .cli_common import (
     _SLOT_SLUG_TYPE,
     _default_target,
@@ -16,7 +16,6 @@ from .cli_common import (
     _emit_text,
     _output_options,
     _target_option,
-    invoke_daemon,
 )
 
 
@@ -27,16 +26,6 @@ def _normalize_positional_slot(slot: str | None, target: str, target_explicit: b
     if s in ("current", "active") and not target_explicit:
         return _default_target()
     return _SLOT_SLUG_TYPE.convert(s, None, None)
-
-
-def _invoke_tree_daemon(action: str, params: dict[str, Any] | None = None, **kwargs: Any) -> dict[str, Any]:
-    """Dispatch daemon call respecting legacy test monkeypatches on `pob_cli.cli_mutate.invoke_daemon`."""
-    mut_mod = sys.modules.get("pob_cli.cli_mutate")
-    if mut_mod is not None:
-        mut_fn = getattr(mut_mod, "invoke_daemon", None)
-        if callable(mut_fn) and mut_fn is not invoke_daemon:
-            return mut_fn(action, params, **kwargs) if kwargs else mut_fn(action, params)
-    return invoke_daemon(action, params, **kwargs)
 
 
 def _format_mutation_report(title: str, res: dict[str, Any]) -> str:
@@ -345,7 +334,7 @@ def cmd_tree_prune(
         ctx, target=target, as_json=as_json, compact=compact, out_path=out_path
     )
     eff_target = _normalize_positional_slot(slot_pos, target, target_explicit)
-    res = _invoke_tree_daemon(
+    res = cli_common.invoke_daemon(
         "tree_prune",
         {
             "target": eff_target,
@@ -407,7 +396,7 @@ def cmd_tree_change(
     dealloc_chunks = (deallocate,) if isinstance(deallocate, str) else (deallocate or ())
     alloc_list = [x.strip() for chunk in alloc_chunks for x in chunk.split(",") if x.strip()]
     dealloc_list = [x.strip() for chunk in dealloc_chunks for x in chunk.split(",") if x.strip()]
-    res = _invoke_tree_daemon(
+    res = cli_common.invoke_daemon(
         "tree_change",
         {
             "target": target,
@@ -456,7 +445,7 @@ def cmd_tree_set_class(
     check_poe2_class_or_ascendancy(ascendancy, field="ascendancy")
     check_poe2_class_or_ascendancy(secondary_asc, field="secondary_ascendancy")
 
-    res = _invoke_tree_daemon(
+    res = cli_common.invoke_daemon(
         "tree_set_class",
         {
             "target": target,
@@ -517,7 +506,7 @@ def cmd_tree_diff(
     else:
         params["ref_target"] = against
 
-    res = _invoke_tree_daemon("tree_diff", params, timeout=90.0)
+    res = cli_common.invoke_daemon("tree_diff", params, timeout=90.0)
     if as_json:
         _emit_json(res, compact=compact, out_path=out_path)
         return

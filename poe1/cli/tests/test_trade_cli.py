@@ -493,7 +493,6 @@ def test_formatters_emit_json_sweep_matrix_and_tree(tmp_path: Path) -> None:
 
 
 def test_new_cli_commands_and_global_flags(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    import pob_cli.cli as cli_mod
 
     captured: list[tuple[str, dict[str, Any]]] = []
 
@@ -541,7 +540,7 @@ def test_new_cli_commands_and_global_flags(monkeypatch: pytest.MonkeyPatch, tmp_
             return {"dbType": "UNIQUE", "total": 0, "matches": []}
         return {}
 
-    monkeypatch.setattr(cli_mod, "_daemon_call", _fake_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_call)
     runner = CliRunner()
 
     # 1. pob new with named --slot alias + --compact + --out
@@ -680,7 +679,6 @@ def test_cli_variadic_data_price_wiki_poedb_and_serve(monkeypatch: pytest.Monkey
 def test_batch_no_undo_and_return_export_markdown_and_slug_guards(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import pob_cli.cli as cli_mod
     from pob_cli.formatters import format_sweep_markdown
 
     # 1. P0 #2: batch --apply --no-undo with before=None, diff=None renders cleanly in Markdown
@@ -702,7 +700,7 @@ def test_batch_no_undo_and_return_export_markdown_and_slug_guards(
             "returns": {"export": "eNrtW1tv4zgS_" + ("A" * 80)},
         }
 
-    monkeypatch.setattr(cli_mod, "_daemon_call", _fake_batch_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_batch_call)
     runner = CliRunner()
     res = runner.invoke(
         main,
@@ -780,7 +778,6 @@ def test_carbon_p1_new_calc_compare_borrow_and_tree_group_propagation(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    import pob_cli.cli as cli_mod
 
     captured: list[tuple[str, dict[str, Any]]] = []
 
@@ -853,7 +850,7 @@ def test_carbon_p1_new_calc_compare_borrow_and_tree_group_propagation(
             return {"slot": None, "item": None}
         return {}
 
-    monkeypatch.setattr(cli_mod, "_daemon_call", _fake_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_call)
     runner = CliRunner()
 
     # [P1-1] pob new Markdown reads nested detail.buildInfo & detail.level
@@ -1030,7 +1027,6 @@ def test_carbon_p2_sweep_dict_scenario_none_deltas_tuples_query_alignment_and_lo
     import subprocess
     import sys
 
-    import pob_cli.cli as cli_mod
     import pob_cli.external_data as ext_mod
     import pob_cli.game_data as gd_mod
     import pob_cli.poedb_client as pc_mod
@@ -1055,7 +1051,7 @@ def test_carbon_p2_sweep_dict_scenario_none_deltas_tuples_query_alignment_and_lo
             ],
         }
 
-    monkeypatch.setattr(cli_mod, "_daemon_call", _fake_sweep)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_sweep)
     sweep_file = tmp_path / "sweep.json"
     sc_dict = {"name": "Wither15", "base": "Pinnacle", "config": {"multiplierWitheredStackCount": 15}}
     sweep_file.write_text(json.dumps({"scenario": sc_dict, "variants": [{"name": "Partial", "ops": []}]}), encoding="utf-8")

@@ -199,7 +199,7 @@ def test_cli_daemon_dispatch_and_markdown_rendering(monkeypatch: pytest.MonkeyPa
             "availablePresets": ["reflect_ele", "no_regen"],
         }
 
-    monkeypatch.setattr("pob_cli.cli_map_regex.invoke_daemon", _fake_invoke)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_invoke)
     runner = CliRunner()
     res = runner.invoke(main, ["map-regex", "--tier", "t16", "--mode", "brick", "--client-lang", "en"])
     assert res.exit_code == 0, res.output

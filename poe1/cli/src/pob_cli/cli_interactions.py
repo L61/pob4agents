@@ -5,13 +5,13 @@ from __future__ import annotations
 
 import click
 
+from . import cli_common
 from .cli_common import (
     _emit_json,
     _emit_text,
     _output_options,
     _prepend_warning,
     _target_option,
-    invoke_daemon,
 )
 
 
@@ -51,7 +51,7 @@ def cmd_interactions(
     for ln in mod_lines:
         check_input(ln, scope=GuardrailScope.STAT_QUERY, expected_game="poe1")
 
-    res = invoke_daemon(
+    res = cli_common.invoke_daemon(
         "interactions_inspect",
         {
             "target": target,

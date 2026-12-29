@@ -5,13 +5,13 @@ from __future__ import annotations
 
 import click
 
+from . import cli_common
 from .cli_common import (
     _emit_json,
     _emit_text,
     _output_options,
     _target_option,
     enforce_safe_input_path,
-    invoke_daemon,
 )
 from .cli_item_db import cmd_item_db
 from .cli_item_inspect import cmd_item_inspect
@@ -72,7 +72,7 @@ def cmd_item_try(
         check_input(slot, scope=GuardrailScope.SLOT, expected_game="poe1")
     check_input_item_raw(raw_text, expected_game="poe1")
 
-    res = invoke_daemon(
+    res = cli_common.invoke_daemon(
         "item_try",
         {
             "target": target,
@@ -155,7 +155,7 @@ def cmd_item_edit(
     for new_mod in add_mods:
         check_input(new_mod, scope=GuardrailScope.ITEM_RAW, expected_game="poe1")
 
-    res = invoke_daemon(
+    res = cli_common.invoke_daemon(
         "item_edit",
         {
             "target": target,
@@ -207,7 +207,7 @@ def cmd_item_unequip(
     from .guardrails import GuardrailScope, check_input
 
     check_input(slot, scope=GuardrailScope.SLOT, expected_game="poe1")
-    res = invoke_daemon("item_unequip", {"target": target, "slot": slot, "apply": apply})
+    res = cli_common.invoke_daemon("item_unequip", {"target": target, "slot": slot, "apply": apply})
     if as_json:
         _emit_json(res, compact=compact, out_path=out_path)
     else:
@@ -231,7 +231,7 @@ def cmd_item_flask(
     out_path: str | None,
 ) -> None:
     """Toggle Flask 1..5 or `all` on or off."""
-    res = invoke_daemon(
+    res = cli_common.invoke_daemon(
         "item_flask",
         {
             "target": target,
@@ -271,7 +271,7 @@ def cmd_item_anoint(
     check_input(slot, scope=GuardrailScope.SLOT, expected_game="poe1")
     check_input(notable, scope=GuardrailScope.NOTABLE_OR_OIL, expected_game="poe1")
 
-    res = invoke_daemon(
+    res = cli_common.invoke_daemon(
         "item_anoint",
         {
             "target": target,

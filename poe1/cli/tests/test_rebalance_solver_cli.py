@@ -13,7 +13,6 @@ import pytest
 from click.testing import CliRunner
 from engine_paths import find_runnable_engine
 
-import pob_cli.cli_rebalance as cli_reb_mod
 from pob_cli.cli import main as cli_main
 from pob_cli.daemon.rpc_mutate import MUTATE_ACTION_HANDLERS
 from pob_cli.errors import DaemonRequestError
@@ -253,8 +252,7 @@ def test_rebalance_tier5_trade_fallback_and_cli(monkeypatch: pytest.MonkeyPatch)
 
     # CLI `pob rebalance` Markdown, --json, and --slot without --try-item usage guard
     monkeypatch.setattr(
-        cli_reb_mod,
-        "invoke_daemon",
+        "pob_cli.cli_common.invoke_daemon",
         lambda action, params=None, **_kw: MUTATE_ACTION_HANDLERS[action](None, params or {}, w_hard),  # type: ignore[arg-type]
     )
     runner = CliRunner()
@@ -300,8 +298,7 @@ def test_rebalance_bom_stripping_continuous_plan_index_and_error_accounting(
     bom_file = tmp_path / "hh_bom.txt"
     bom_file.write_bytes(bom_belt.encode("utf-8"))
     monkeypatch.setattr(
-        cli_reb_mod,
-        "invoke_daemon",
+        "pob_cli.cli_common.invoke_daemon",
         lambda action, params=None, **_kw: MUTATE_ACTION_HANDLERS[action](None, params or {}, w_bom),  # type: ignore[arg-type]
     )
     runner = CliRunner()

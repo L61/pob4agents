@@ -243,7 +243,7 @@ def test_zero_http_urls_only_and_pob_offline_fallback(monkeypatch: pytest.Monkey
 
     # POB_OFFLINE=1 degrades live --trade (default max_trade_batches=3) cleanly to urls_only with 0 HTTP
     monkeypatch.setenv("POB_OFFLINE", "1")
-    monkeypatch.setattr(cli_timeless, "_daemon_call", lambda action, params: {"code": "FAKE_CODE", "xml": "<PathOfBuilding/>"})
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda action, params: {"code": "FAKE_CODE", "xml": "<PathOfBuilding/>"})
     monkeypatch.setattr(cli_timeless, "search", lambda *args, **kwargs: _make_search_res(seed_count=5))
     runner = CliRunner()
     cli_res = runner.invoke(
@@ -270,7 +270,7 @@ def test_trade_errors_preserve_pob_table_and_fallback_urls_with_exact_exit_code(
     monkeypatch: pytest.MonkeyPatch, exc: TradeError, expected_code: int
 ) -> None:
     monkeypatch.delenv("POB_OFFLINE", raising=False)
-    monkeypatch.setattr(cli_timeless, "_daemon_call", lambda action, params: {"code": "FAKE_CODE", "xml": "<PathOfBuilding/>"})
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda action, params: {"code": "FAKE_CODE", "xml": "<PathOfBuilding/>"})
     monkeypatch.setattr(cli_timeless, "search", lambda *args, **kwargs: _make_search_res(seed_count=4))
     monkeypatch.setattr(cli_timeless_trade, "resolve_timeless_trade_league", lambda *a, **kw: ("Covens", None))
 
@@ -323,7 +323,7 @@ def test_trade_only_flags_without_trade_rejected_and_markdown_socket_column(monk
 
 def test_abyss_timeless_jewel_en_and_zh_emit_progress_notice(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("POB_OFFLINE", "1")
-    monkeypatch.setattr(cli_timeless, "_daemon_call", lambda action, params: {"code": "FAKE_CODE", "xml": "<PathOfBuilding/>"})
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda action, params: {"code": "FAKE_CODE", "xml": "<PathOfBuilding/>"})
     monkeypatch.setattr(
         cli_timeless, "search",
         lambda *args, **kwargs: _make_search_res(jewel="Festering Vengeance", conqueror="Tecrod", seed_count=2),

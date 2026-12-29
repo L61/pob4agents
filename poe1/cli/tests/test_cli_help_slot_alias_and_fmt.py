@@ -42,7 +42,7 @@ def test_build_slot_slugs_are_not_equipment(value: str) -> None:
 
 def test_slot_alias_refuses_equipment_slot_with_exit_1(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[str] = []
-    monkeypatch.setattr("pob_cli.cli._daemon_call", lambda action, *a, **k: calls.append(action) or {})
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda action, *a, **k: calls.append(action) or {})
     res = CliRunner().invoke(cli, ["skill", "set", "--slot", "gloves", "--group", "main", "--level", "21"])
     assert res.exit_code == 1
     assert "selects a build slot" in res.output and "--target" in res.output
@@ -56,14 +56,14 @@ def test_slot_alias_still_selects_a_build_slot(monkeypatch: pytest.MonkeyPatch) 
         seen.append(dict(params or {}))
         return {}
 
-    monkeypatch.setattr("pob_cli.cli._daemon_call", fake)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", fake)
     CliRunner().invoke(cli, ["summary", "--slot", "ref", "--json"])
     assert seen and seen[0].get("target") == "ref"
 
 
 def test_slot_alias_overrides_an_invalid_pob_slot_default(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: list[dict] = []
-    monkeypatch.setattr("pob_cli.cli._daemon_call", lambda action, params=None, **_: seen.append(dict(params or {})) or {})
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda action, params=None, **_: seen.append(dict(params or {})) or {})
     monkeypatch.setenv("POB_SLOT", "bad/slot")
     for flag in ("--slot", "--target"):
         seen.clear()
@@ -76,7 +76,7 @@ def test_slot_alias_overrides_an_invalid_pob_slot_default(monkeypatch: pytest.Mo
 
 def test_tree_diff_slot_follows_the_build_slot_rule(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: list[dict] = []
-    monkeypatch.setattr("pob_cli.cli._daemon_call", lambda action, params=None, **_: seen.append(dict(params or {})) or {})
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda action, params=None, **_: seen.append(dict(params or {})) or {})
     res = CliRunner().invoke(cli, ["tree", "diff", "--slot", "gloves"])
     assert res.exit_code == 1 and "selects a build slot" in res.output and seen == []
     res = CliRunner().invoke(cli, ["tree", "diff", "--target", "a", "--slot", "b"])

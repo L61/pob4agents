@@ -14,7 +14,6 @@ import pytest
 from click.testing import CliRunner
 from test_zh_locale_switch import _build_synthetic_dual_locale_engine
 
-import pob_cli.cli_lifecycle as cli_lifecycle
 import pob_cli.daemon as daemon_pkg
 from pob_cli.cli import main
 from pob_cli.daemon.slot_updates import handle_set_lang_action
@@ -103,7 +102,7 @@ def test_invalid_pob_lang_warns_once(
 def lang_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("POB_RUNTIME_DIR", str(tmp_path))
     monkeypatch.delenv("POB_LANG", raising=False)
-    monkeypatch.setattr(cli_lifecycle, "_installed_locales", lambda _rt: ["zh-CN", "en"])
+    monkeypatch.setattr("pob_cli.cli_lang._installed_locales", lambda _rt: ["zh-CN", "en"])
     monkeypatch.setattr(daemon_pkg, "read_daemon_state", lambda _rt=None: None)
     return tmp_path
 

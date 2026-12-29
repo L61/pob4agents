@@ -83,7 +83,7 @@ def test_cli_item_db_optional_query_and_all_new_flags(monkeypatch: pytest.Monkey
             }
         return dict(_SAMPLE_STAT_SORT_RES)
 
-    monkeypatch.setattr(cli_mod, "_daemon_call", _fake_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_call)
     runner = CliRunner()
 
     r1 = runner.invoke(

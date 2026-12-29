@@ -433,7 +433,7 @@ def test_cli_diagnose_compare_and_ask_routing_and_markdown(monkeypatch: pytest.M
             },
         }
 
-    monkeypatch.setattr(cli, "_daemon_call", _fake_daemon_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_daemon_call)
     runner = CliRunner()
     res = runner.invoke(cli.main, ["diagnose", "https://pobb.in/aaa", "--compare", "https://pobb.in/bbb", "-q", "CwC CDR?"])
     assert res.exit_code == 0, res.output

@@ -204,7 +204,7 @@ def test_dx2_calc_auto_switches_minion_actor_aligns_ag_itemset_and_restores() ->
 
 def test_dx2_cli_calc_renders_minion_actor_and_hybrid_hint(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        "pob_cli.cli_inspect_parts.invoke_daemon",
+        "pob_cli.cli_common.invoke_daemon",
         lambda method, params: {
             "keyword": "Life",
             "totalMatches": 1,

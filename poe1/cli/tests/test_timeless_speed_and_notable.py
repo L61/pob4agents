@@ -531,7 +531,7 @@ def test_cli_notable_option_guards_and_docs_fix(monkeypatch: pytest.MonkeyPatch)
         assert runner.invoke(main, ["timeless", "search", "--jewel", "Elegant Hubris", "--socket", "61834", *opt]).exit_code == 2
 
     errs: list[str] = []
-    monkeypatch.setattr(cli_timeless, "_daemon_call", lambda *_a, **_k: {"code": "C", "xml": "", "pobDir": None})
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda *_a, **_k: {"code": "C", "xml": "", "pobDir": None})
     monkeypatch.setattr(cli_timeless, "_echo_stderr_utf8", errs.append)
 
     def _fake_w16(*_a: Any, **kw: Any) -> dict[str, Any]:

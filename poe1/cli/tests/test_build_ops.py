@@ -1418,7 +1418,6 @@ def test_calc_names_the_calcs_tab_skill_and_warns_when_it_is_not_the_main_one(
     """PoB's Calcs tab keeps its own skill selection, so `pob calc` says whose numbers it shows."""
     from click.testing import CliRunner
 
-    from pob_cli import cli_inspect_parts
     from pob_cli.cli import main
 
     groups = [{"val": 1, "label": "Arc", "labelZh": "电弧"}, {"val": 2, "label": "Hexblast"}]
@@ -1451,7 +1450,7 @@ def test_calc_names_the_calcs_tab_skill_and_warns_when_it_is_not_the_main_one(
     assert (skill["socketGroup"], skill["label"], skill["mainSocketGroup"]) == (1, "Arc", 2)
     assert skill["isMainSkill"] is False
 
-    monkeypatch.setattr(cli_inspect_parts, "invoke_daemon", lambda *_a, **_kw: res)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda *_a, **_kw: res)
     out = CliRunner().invoke(main, ["calc", "Average Hit"]).output
     assert "- Calcs tab skill: #1 电弧 / Vaal Arc" in out
     assert "[WARN]" in out and "not the main skill (#2 Hexblast" in out
@@ -1460,13 +1459,13 @@ def test_calc_names_the_calcs_tab_skill_and_warns_when_it_is_not_the_main_one(
     main_group, main_skill = 1, 2
     other = search_calcs_breakdown(w, "Average Hit", no_breakdown=True)
     assert other["calcsSkill"]["isMainSkill"] is False
-    monkeypatch.setattr(cli_inspect_parts, "invoke_daemon", lambda *_a, **_kw: other)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda *_a, **_kw: other)
     assert "not the main skill (#1 电弧 / Arc)" in CliRunner().invoke(main, ["calc", "Average Hit"]).output
 
     main_skill = 1
     same = search_calcs_breakdown(w, "Average Hit", no_breakdown=True)
     assert same["calcsSkill"]["isMainSkill"] is True
-    monkeypatch.setattr(cli_inspect_parts, "invoke_daemon", lambda *_a, **_kw: same)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda *_a, **_kw: same)
     assert "[WARN]" not in CliRunner().invoke(main, ["calc", "Average Hit"]).output
 
 

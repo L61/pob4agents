@@ -48,7 +48,7 @@ def test_cli_tree_change_repeatable_and_csv_flags(monkeypatch: pytest.MonkeyPatc
             },
         }
 
-    monkeypatch.setattr("pob_cli.cli_mutate.invoke_daemon", _fake_invoke)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_invoke)
     runner = CliRunner()
     res = runner.invoke(
         cli,
@@ -429,7 +429,7 @@ def test_cli_calc_group_skill_suppresses_non_main_warn(monkeypatch: pytest.Monke
             ],
         }
 
-    monkeypatch.setattr("pob_cli.cli_inspect_parts.invoke_daemon", _fake_invoke)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_invoke)
     runner = CliRunner()
 
     # Without --group/--skill, the non-main CalcsTab warning IS shown.

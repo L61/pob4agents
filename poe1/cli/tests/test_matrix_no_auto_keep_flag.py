@@ -20,7 +20,7 @@ def test_matrix_passes_no_auto_keep_to_the_daemon(monkeypatch: pytest.MonkeyPatc
         sent.append((action, dict(params)))
         return dict(MATRIX_RESULT)
 
-    monkeypatch.setattr(cli, "_daemon_call", _fake_daemon_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_daemon_call)
     runner = CliRunner()
 
     plain = runner.invoke(cli.main, ["matrix", "Pinnacle", "--json"])

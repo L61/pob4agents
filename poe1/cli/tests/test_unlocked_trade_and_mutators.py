@@ -14,7 +14,7 @@ import httpx
 import pytest
 from click.testing import CliRunner
 
-from pob_cli import cli, cli_inspect_parts, cli_mutate_skills, cli_trade, item_inspect, mutators
+from pob_cli import cli_inspect_parts, cli_mutate_skills, cli_trade, item_inspect, mutators
 from pob_cli.cli import _LAZY_SUBCOMMANDS, main
 from pob_cli.daemon import rpc_handlers, rpc_mutate
 from pob_cli.errors import LegacyPatchTrapError
@@ -344,7 +344,7 @@ def test_cli_skill_allow_legacy_and_allow_illegal_level(monkeypatch: pytest.Monk
             "diff": {"deltas": []},
         }
 
-    monkeypatch.setattr(cli, "_daemon_call", _fake_daemon_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_daemon_call)
     runner = CliRunner()
 
     # Without --allow-legacy: still hard-blocked with exit 1

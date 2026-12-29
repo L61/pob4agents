@@ -7,6 +7,7 @@ from typing import Any
 
 import click
 
+from . import cli_common
 from .cli_common import (
     _emit_json,
     _emit_text,
@@ -15,7 +16,6 @@ from .cli_common import (
     _prepend_active_guardrail_warnings,
     _read_json_input,
     _target_option,
-    invoke_daemon,
 )
 
 
@@ -86,7 +86,7 @@ def cmd_skill_set(
         payload["allow_legacy"] = True
     if allow_illegal_level:
         payload["allow_illegal_level"] = True
-    res = invoke_daemon("skill_set", payload)
+    res = cli_common.invoke_daemon("skill_set", payload)
     if as_json:
         _emit_json(res, compact=compact, out_path=out_path)
     else:
@@ -138,7 +138,7 @@ def cmd_skill_add(
         payload["allow_legacy"] = True
     if allow_illegal_level:
         payload["allow_illegal_level"] = True
-    res = invoke_daemon("skill_add", payload)
+    res = cli_common.invoke_daemon("skill_add", payload)
     if as_json:
         _emit_json(res, compact=compact, out_path=out_path)
     else:
@@ -171,7 +171,7 @@ def cmd_skill_rm(
     out_path: str | None,
 ) -> None:
     """Remove a gem from a skill group."""
-    res = invoke_daemon(
+    res = cli_common.invoke_daemon(
         "skill_rm",
         {
             "target": target,
@@ -239,7 +239,7 @@ def cmd_skill_new_group(
         payload["allow_legacy"] = True
     if allow_illegal_level:
         payload["allow_illegal_level"] = True
-    res = invoke_daemon("skill_new_group", payload)
+    res = cli_common.invoke_daemon("skill_new_group", payload)
     if as_json:
         _emit_json(res, compact=compact, out_path=out_path)
     else:
@@ -320,7 +320,7 @@ def cmd_skill_replace_group(
         payload["allow_legacy"] = True
     if allow_illegal_level:
         payload["allow_illegal_level"] = True
-    res = invoke_daemon("skill_replace_group", payload)
+    res = cli_common.invoke_daemon("skill_replace_group", payload)
     if as_json:
         _emit_json(res, compact=compact, out_path=out_path)
     else:

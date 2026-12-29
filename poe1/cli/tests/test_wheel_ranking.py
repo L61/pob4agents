@@ -375,7 +375,7 @@ def test_proxy_benchmark_strict_isolation_and_cli_flags(monkeypatch: pytest.Monk
         calls.append((action, dict(params or {})))
         return res_no if not (params or {}).get("include_proxy_sockets", True) else res_with
 
-    monkeypatch.setattr("pob_cli.cli._daemon_call", _fake_daemon)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_daemon)
     runner = CliRunner()
 
     r1 = runner.invoke(main, ["tree", "rank-wheels", "ref", "--top", "8", "--max-dist", "10", "--max-pts", "8", "--sort", "ehp", "--all-tags", "--no-proxy-sockets", "--json"])

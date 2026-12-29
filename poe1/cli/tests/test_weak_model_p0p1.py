@@ -286,7 +286,7 @@ def test_cli_option_aliases_and_click_error_recovery(monkeypatch: pytest.MonkeyP
         captured.append((action, dict(params or {})))
         return {"applied": False, "mode": "WHAT-IF", "before": {}, "after": {}, "diff": {}, "detail": {}}
 
-    monkeypatch.setattr(cli, "_daemon_call", _fake_daemon_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_daemon_call)
     runner = CliRunner()
 
     # --oil alias for --notable on item anoint
@@ -531,7 +531,7 @@ def test_diagnose_cli_and_markdown_rendering(monkeypatch: pytest.MonkeyPatch) ->
         calls.append((action, dict(params or {})))
         return fake_diag
 
-    monkeypatch.setattr(cli, "_daemon_call", _fake_daemon_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_daemon_call)
     runner = CliRunner()
 
     r_md = runner.invoke(cli.main, ["diagnose", "--top", "5", "--keep", "useFrenzyCharges"])

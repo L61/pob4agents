@@ -12,7 +12,6 @@ import pytest
 from click.testing import CliRunner
 
 import pob_cli.cli as cli_mod
-import pob_cli.cli_optimize as cli_opt_mod
 import pob_cli.mutators as mutators
 import pob_cli.updater as updater
 from pob_cli.mutators.batch_validate import validate_batch_op
@@ -254,7 +253,7 @@ def test_batch_and_sweep_empty_inputs_fail_fast_and_baseline_variant_preserved(
         daemon_called = True
         raise AssertionError("CLI must fail fast before invoking daemon on empty batch/sweep input")
 
-    monkeypatch.setattr(cli_opt_mod, "invoke_daemon", _forbid_daemon)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _forbid_daemon)
 
     with pytest.raises(ValueError, match="cannot be empty"):
         mutators.run_batch(None, [])  # type: ignore[arg-type]

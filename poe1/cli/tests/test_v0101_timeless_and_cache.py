@@ -428,7 +428,7 @@ def test_putrid_seed_fails_in_0ms_before_spawning_workers(
 
     # CLI check: fails in 0ms BEFORE contacting daemon
     daemon_called: list[str] = []
-    monkeypatch.setattr(cli_timeless, "_daemon_call", lambda a, *_args, **_kw: daemon_called.append(a) or {})
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda a, *_args, **_kw: daemon_called.append(a) or {})
     res_cli = CliRunner().invoke(main, ["timeless", "search", "--jewel", bad_jewel, "--socket", "9"])
     assert res_cli.exit_code == 1
     assert daemon_called == []
@@ -570,8 +570,7 @@ def test_parse_socket_spec_and_multi_socket_single_pool_and_radius_summary(
 
     # CLI `--socket 61419,6230 --json` & Markdown
     monkeypatch.setattr(
-        cli_timeless,
-        "_daemon_call",
+        "pob_cli.cli_common.invoke_daemon",
         lambda _a, _p=None: {"code": "CODE", "xml": "", "pobDir": str(tmp_path)},
     )
     made_engines.clear()

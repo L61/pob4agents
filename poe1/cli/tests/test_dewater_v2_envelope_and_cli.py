@@ -218,8 +218,8 @@ def test_cycle_burst_line_and_dewater_md_across_audit_diagnose_sweep_batch_compa
             }
         raise AssertionError(action)
 
-    monkeypatch.setattr("pob_cli.cli_inspect.invoke_daemon", fake_invoke)
-    monkeypatch.setattr("pob_cli.cli_optimize.invoke_daemon", fake_invoke)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", fake_invoke)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", fake_invoke)
     runner = CliRunner()
 
     r_aud = runner.invoke(cli_mod.main, ["audit", "--boss", "Uber"])

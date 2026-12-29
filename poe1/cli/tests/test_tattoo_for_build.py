@@ -13,7 +13,6 @@ import pytest
 from click.testing import CliRunner
 from engine_paths import find_runnable_engine
 
-import pob_cli.cli_data as cli_data_mod
 import pob_cli.daemon as daemon_pkg
 import pob_cli.game_data as gd_mod
 from pob_cli.analyzer.tattoo_slots import (
@@ -159,7 +158,7 @@ def test_cli_for_build_warnings_target_guard_and_bilingual_cells(monkeypatch: py
 
     monkeypatch.setattr(gd_mod, "query_local_data", _q_local)
     monkeypatch.setattr(gd_mod, "query_local_data_multi", _q_multi, raising=False)
-    monkeypatch.setattr(cli_data_mod, "invoke_daemon", _fake_daemon)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_daemon)
     monkeypatch.setenv("POB_LANG", "zh-CN")
 
     runner = CliRunner()

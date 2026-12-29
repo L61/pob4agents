@@ -67,7 +67,7 @@ def test_another_group_is_not_filtered_or_annotated_by_the_main_skills_stats() -
 
 def test_rank_gems_markdown_names_the_supports_it_excluded(monkeypatch: pytest.MonkeyPatch) -> None:
     res = comparator.rank_gems(_IgniteMainWorker(), group_selector="1")  # type: ignore[arg-type]
-    monkeypatch.setattr(cli, "_daemon_call", lambda *_a, **_k: res)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", lambda *_a, **_k: res)
     out = CliRunner().invoke(cli.main, ["rank-gems"])
     assert out.exit_code == 0, out.output
     assert "Excluded conflicting supports: Elemental Focus Support (Cannot inflict Elemental Ailments" in out.output

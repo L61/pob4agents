@@ -7,6 +7,7 @@ from typing import Any
 
 import click
 
+from . import cli_common
 from .cli_common import (
     _emit_json,
     _emit_text,
@@ -16,7 +17,6 @@ from .cli_common import (
     _read_clipboard_build_source,
     _read_stdin_build_source,
     _target_option,
-    invoke_daemon,
 )
 
 
@@ -46,7 +46,7 @@ def cmd_new(
     check_poe2_class_or_ascendancy(ascendancy, field="ascendancy")
     check_poe2_class_or_ascendancy(secondary_asc, field="secondary_ascendancy")
 
-    res = invoke_daemon(
+    res = cli_common.invoke_daemon(
         "new_build",
         {
             "target": target,
@@ -204,7 +204,7 @@ def cmd_load(
             params[key] = eff.strip()
 
     try:
-        res = invoke_daemon("load", params)
+        res = cli_common.invoke_daemon("load", params)
     except CrossGameHallucinationError:
         raise
     except click.exceptions.Exit:
@@ -285,7 +285,7 @@ def cmd_save(xml_path: str, target: str, as_json: bool, compact: bool, out_path:
     """Save the current build to a local .xml file (written by CLI, R11)."""
     from pathlib import Path
 
-    res = invoke_daemon("export", {"target": target, "include_xml": True})
+    res = cli_common.invoke_daemon("export", {"target": target, "include_xml": True})
     out_file = Path(xml_path).resolve()
     out_file.parent.mkdir(parents=True, exist_ok=True)
     xml_content = res.get("xml") or ""
@@ -303,7 +303,7 @@ def cmd_save(xml_path: str, target: str, as_json: bool, compact: bool, out_path:
 @_output_options
 def cmd_export_code(target: str, as_json: bool, compact: bool, out_path: str | None) -> None:
     """Export current build as a URL-safe Base64 PoB share code."""
-    res = invoke_daemon("export", {"target": target, "include_xml": False})
+    res = cli_common.invoke_daemon("export", {"target": target, "include_xml": False})
     if as_json:
         _emit_json({"target": target, "code": res.get("code")}, compact=compact, out_path=out_path)
     else:
@@ -339,7 +339,7 @@ def cmd_switch_main(
     """Switch active passive tree spec, main skill group/part, item/skill/config set, or loadout."""
     from .formatters import format_mutation_report
 
-    res = invoke_daemon(
+    res = cli_common.invoke_daemon(
         "switch_main",
         {
             "target": target,
@@ -366,7 +366,7 @@ def _run_undo_redo(
     """Shared body of `pob undo` / `pob redo` (`action` is display label e.g. 'Undo'; RPC is `action.lower()`)."""
     from .formatters import render_table
 
-    res = invoke_daemon(action.lower(), {"target": target})
+    res = cli_common.invoke_daemon(action.lower(), {"target": target})
     if as_json:
         _emit_json(res, compact=compact, out_path=out_path)
         return

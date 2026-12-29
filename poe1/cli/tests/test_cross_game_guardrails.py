@@ -763,13 +763,11 @@ def test_timeless_cli_propagates_cross_game_error_from_foreign_daemon_and_search
     assert data_search["ruleId"] == "DAEMON_STATE_GAME_MISMATCH"
 
     # Also verify `search()` itself propagating `ENV_POE2_ENGINE_IN_POB1` through `cmd_timeless_search`
-    from pob_cli import cli_timeless as cli_timeless_mod
 
     poe2_only_root = tmp_path / "poe2_only"
     (poe2_only_root / "PoE2" / "Data").mkdir(parents=True)
     monkeypatch.setattr(
-        cli_timeless_mod,
-        "_daemon_call",
+        "pob_cli.cli_common.invoke_daemon",
         lambda _op, _params: {
             "code": "DUMMY_CODE",
             "xml": "<PathOfBuilding/>",

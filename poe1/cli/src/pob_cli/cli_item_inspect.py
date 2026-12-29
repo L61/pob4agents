@@ -8,13 +8,13 @@ from typing import Any
 
 import click
 
+from . import cli_common
 from .cli_common import (
     _emit_json,
     _emit_text,
     _output_options,
     _target_option,
     enforce_safe_input_path,
-    invoke_daemon,
 )
 
 
@@ -94,7 +94,7 @@ def cmd_item_inspect(
             timeout_sec = max(150.0, 90.0 + synergy_top * (synergy_top - 1) // 2 * 4.0)
         else:
             timeout_sec = 90.0
-        ablation_res = invoke_daemon("item_ablate", ablation_params, timeout=timeout_sec)
+        ablation_res = cli_common.invoke_daemon("item_ablate", ablation_params, timeout=timeout_sec)
         raw_text = str(ablation_res.get("raw") or "") or None
         slot = str(ablation_res.get("slotName") or slot)
 
@@ -107,7 +107,7 @@ def cmd_item_inspect(
     if raw_text is None:
         if not slot:
             raise click.UsageError("Pass SLOT / --slot, --raw, or --file.")
-        loaded = invoke_daemon("items", {"target": target, "slot": slot, "raw": True})
+        loaded = cli_common.invoke_daemon("items", {"target": target, "slot": slot, "raw": True})
         raw_text = loaded.get("raw")
         if not raw_text:
             raise click.ClickException(f"Slot {slot!r} is empty or its item text is unavailable.")

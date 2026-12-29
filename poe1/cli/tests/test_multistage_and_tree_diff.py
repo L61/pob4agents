@@ -195,7 +195,7 @@ def test_cli_stage_options_and_tree_diff_dispatch(tmp_path: Path, monkeypatch: p
             }
         return {}
 
-    monkeypatch.setattr("pob_cli.cli._daemon_call", _fake_daemon)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_daemon)
     runner = CliRunner()
 
     r_load = runner.invoke(main, ["load", f"@{xml_file}#stage=Endgame"])

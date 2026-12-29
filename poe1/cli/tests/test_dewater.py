@@ -547,7 +547,7 @@ def test_cli_audit_passes_keep_and_renders_attribution(monkeypatch: pytest.Monke
             "dewateredPinnacle": {},
         }
 
-    monkeypatch.setattr(cli_mod, "_daemon_call", fake_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", fake_call)
     out = CliRunner().invoke(
         cli_mod.main, ["audit", "--keep", "conditionStationary", "--keep", "Flask 4"]
     )
@@ -659,7 +659,7 @@ def test_cli_warns_on_unmatched_keep(monkeypatch: pytest.MonkeyPatch) -> None:
             ],
         }
 
-    monkeypatch.setattr(cli_mod, "_daemon_call", fake_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", fake_call)
     for args in (["audit", "--keep", "conditionStationery"], ["matrix", "--keep", "conditionStationery"]):
         out = CliRunner().invoke(cli_mod.main, args)
         assert out.exit_code == 0, out.output
@@ -759,7 +759,7 @@ def test_cli_warns_when_build_not_restored(monkeypatch: pytest.MonkeyPatch) -> N
             "restoreCheck": chk,
         }
 
-    monkeypatch.setattr(cli_mod, "_daemon_call", fake_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", fake_call)
     for args in (["audit"], ["matrix"]):
         out = CliRunner().invoke(cli_mod.main, args)
         assert out.exit_code == 0, out.output
@@ -1083,7 +1083,7 @@ def test_batch_return_audit_vs_audit_full_with_keep(monkeypatch: pytest.MonkeyPa
             },
         }
 
-    monkeypatch.setattr(cli_mod, "_daemon_call", fake_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", fake_call)
     runner = CliRunner()
     out_fast = runner.invoke(
         cli_mod.main,

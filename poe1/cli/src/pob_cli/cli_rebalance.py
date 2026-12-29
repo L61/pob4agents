@@ -9,7 +9,8 @@ from typing import Any
 
 import click
 
-from .cli_common import _emit_json, _emit_text, _output_options, _target_option, invoke_daemon
+from . import cli_common
+from .cli_common import _emit_json, _emit_text, _output_options, _target_option
 from .formatters.rebalance_md import format_rebalance_markdown
 
 
@@ -94,7 +95,7 @@ def cmd_rebalance(
     if try_item is not None and (not raw_text or not raw_text.strip()):
         raise click.UsageError("`--try-item` text is empty.")
 
-    res: dict[str, Any] = invoke_daemon(
+    res: dict[str, Any] = cli_common.invoke_daemon(
         "rebalance",
         {
             "target": target,

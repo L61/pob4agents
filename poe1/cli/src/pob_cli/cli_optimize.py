@@ -7,6 +7,7 @@ from typing import Any
 
 import click
 
+from . import cli_common
 from .cli_common import (
     _SLOT_SLUG_TYPE,
     _emit_json,
@@ -15,7 +16,6 @@ from .cli_common import (
     _output_options,
     _read_json_input,
     _target_option,
-    invoke_daemon,
 )
 from .cli_compare import cmd_borrow, cmd_compare
 from .formatters import format_dewater_summary_lines, format_mutation_report, restore_warning
@@ -93,7 +93,7 @@ def cmd_batch(
     }
     if eff_keep:
         params["keep"] = eff_keep
-    res = invoke_daemon("batch", params, timeout=300.0)
+    res = cli_common.invoke_daemon("batch", params, timeout=300.0)
     if as_json:
         _emit_json(res, compact=compact, out_path=out_path)
         return
@@ -229,7 +229,7 @@ def cmd_sweep(
         params["keep"] = eff_keep
     if no_auto_keep:
         params["no_auto_keep"] = True
-    res = invoke_daemon("sweep", params, timeout=300.0)
+    res = cli_common.invoke_daemon("sweep", params, timeout=300.0)
     if as_json:
         _emit_json(res, compact=compact, out_path=out_path)
         return
@@ -281,7 +281,7 @@ def cmd_matrix(
         params["keep"] = list(keep)
     if no_auto_keep:
         params["no_auto_keep"] = True
-    res = invoke_daemon("matrix", params)
+    res = cli_common.invoke_daemon("matrix", params)
     if as_json:
         _emit_json(res, compact=compact, out_path=out_path)
         return
@@ -307,7 +307,7 @@ def cmd_rank_nodes(
     """Rank unallocated passive tree nodes by ROI per point (`pathPower`) and total gain (`power`)."""
     from .formatters import fmt_num, render_table, strip_pob_escapes
 
-    res = invoke_daemon(
+    res = cli_common.invoke_daemon(
         "rank_nodes",
         {"target": target, "stat": stat, "max_dist": max_dist, "top": top},
         timeout=180.0,
@@ -409,7 +409,7 @@ def cmd_rank_gems(
         strip_pob_escapes,
     )
 
-    res = invoke_daemon(
+    res = cli_common.invoke_daemon(
         "rank_gems",
         {
             "target": target,

@@ -575,7 +575,7 @@ def test_cli_skill_add_default_level_none_and_caution_rendering(monkeypatch: pyt
             "cautions": ["[LEGACY 3.28+ REMOVED] test caution"],
         }
 
-    monkeypatch.setattr(cli, "_daemon_call", _fake_daemon_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_daemon_call)
     runner = CliRunner()
 
     r1 = runner.invoke(cli.main, ["skill", "add", "--gem", "Greater Spell Echo"])
@@ -605,7 +605,7 @@ def test_cli_rank_gems_include_legacy_flag(monkeypatch: pytest.MonkeyPatch) -> N
             "filtered_legacy": [] if (params or {}).get("include_legacy") else ["Awakened Spell Echo"],
         }
 
-    monkeypatch.setattr(cli, "_daemon_call", _fake_daemon_call)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_daemon_call)
     runner = CliRunner()
 
     r_def = runner.invoke(cli.main, ["rank-gems"])

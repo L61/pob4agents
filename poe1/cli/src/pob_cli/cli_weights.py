@@ -7,13 +7,13 @@ from typing import Any
 
 import click
 
+from . import cli_common
 from .cli_common import (
     _emit_json,
     _emit_text,
     _merge_keep_tokens,
     _output_options,
     _target_option,
-    invoke_daemon,
 )
 from .formatters import restore_warning
 from .scoring import (
@@ -246,7 +246,7 @@ def cmd_weights(
     if preset and mods:
         raise click.ClickException("--preset and --mod cannot be combined.")
     if preset == "jewels":
-        variants = build_jewel_variants(invoke_daemon("items", {"target": target}))
+        variants = build_jewel_variants(cli_common.invoke_daemon("items", {"target": target}))
         if not variants:
             raise click.ClickException("No equipped tree or abyssal jewels to compare.")
     else:
@@ -261,7 +261,7 @@ def cmd_weights(
     eff_keep = _merge_keep_tokens(None, keep)
     if eff_keep:
         params["keep"] = eff_keep
-    res = invoke_daemon("sweep", params, timeout=300.0)
+    res = cli_common.invoke_daemon("sweep", params, timeout=300.0)
     weights = compute_weights(res, score=score, floors=floors)
     if as_json:
         _emit_json(weights, compact=compact, out_path=out_path)

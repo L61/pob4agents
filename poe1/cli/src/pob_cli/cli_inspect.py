@@ -7,6 +7,7 @@ from typing import Any
 
 import click
 
+from . import cli_common
 from .cli_common import (
     _SLOT_SLUG_TYPE,
     _emit_json,
@@ -18,7 +19,6 @@ from .cli_common import (
     _read_stdin_build_source,
     _ref_stage_options,
     _target_option,
-    invoke_daemon,
 )
 from .cli_inspect_parts import (
     _DIAGNOSE_JSON_KEYS,
@@ -52,7 +52,7 @@ def cmd_summary(target: str, as_json: bool, compact: bool, out_path: str | None)
     """Display comprehensive build identity, offence, minion offence, defence, and warnings."""
     from .formatters import fmt_num, format_recency_stamp, render_table, strip_pob_escapes
 
-    res = invoke_daemon("summary", {"target": target})
+    res = cli_common.invoke_daemon("summary", {"target": target})
     if as_json:
         _apply_loop_guard(res)
         _emit_json(res, compact=compact, out_path=out_path)
@@ -304,7 +304,7 @@ def cmd_diagnose(
         if cmp_hash:
             params["compare_source_hash"] = cmp_hash
 
-    res = invoke_daemon("diagnose", params, timeout=240.0 if compare_source else 180.0)
+    res = cli_common.invoke_daemon("diagnose", params, timeout=240.0 if compare_source else 180.0)
     if as_json:
         _apply_loop_guard(res)
         _emit_json(_slice_diagnose_json(res, sec_norm), compact=compact, out_path=out_path)
@@ -408,7 +408,7 @@ def cmd_audit(
         params["no_auto_keep"] = True
     if boss:
         params["boss"] = "Uber" if boss.lower() == "uber" else "Pinnacle"
-    res = invoke_daemon("audit", params)
+    res = cli_common.invoke_daemon("audit", params)
     if as_json:
         _apply_loop_guard(res)
         _emit_json(res, compact=compact, out_path=out_path)

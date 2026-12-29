@@ -14,7 +14,6 @@ import click
 import pytest
 from click.testing import CliRunner
 
-import pob_cli.cli as cli_mod
 from pob_cli import cli_common
 from pob_cli.cli import main
 from pob_cli.daemon import DaemonRequestError
@@ -200,8 +199,7 @@ def test_daemon_server_and_cli_common_redact_errors_and_status_auth(
 
     # 4. cmd_status renders pure-boolean Auth line without secret values
     monkeypatch.setattr(
-        cli_mod,
-        "_daemon_call",
+        "pob_cli.daemon.call_daemon",
         lambda action, params=None, **_kw: {
             "pid": 1234,
             "uptimeSec": 5.0,
@@ -218,7 +216,7 @@ def test_daemon_server_and_cli_common_redact_errors_and_status_auth(
     assert "POE_CN_SESSID=unset" in res_md.output
     assert "my_live_sess_secret_77" not in res_md.output
 
-    # 5. cli_common._daemon_call redacts daemon errors
+    # 5. cli_common.invoke_daemon redacts daemon errors
     import pob_cli.daemon as daemon_pkg
 
     def _boom_req(*_a: Any, **_kw: Any) -> dict[str, Any]:
@@ -226,7 +224,7 @@ def test_daemon_server_and_cli_common_redact_errors_and_status_auth(
 
     monkeypatch.setattr(daemon_pkg, "call_daemon", _boom_req)
     with pytest.raises(click.ClickException) as exc_info:
-        cli_common._daemon_call("status")
+        cli_common.invoke_daemon("status")
     assert "my_live_sess_secret_77" not in str(exc_info.value)
     assert "secret_bearer_99" not in str(exc_info.value)
 

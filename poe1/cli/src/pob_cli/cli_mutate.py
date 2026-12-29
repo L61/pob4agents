@@ -7,13 +7,13 @@ from typing import Any
 
 import click
 
+from . import cli_common
 from .cli_common import (
     _emit_json,
     _emit_text,
     _output_options,
     _prepend_active_guardrail_warnings,
     _target_option,
-    invoke_daemon,
 )
 from .cli_tree import (
     cmd_tree_change,
@@ -58,7 +58,7 @@ def cmd_config_list(
 
         check_input(search, scope=GuardrailScope.CONFIG_VAR, expected_game="poe1")
 
-    res = invoke_daemon(
+    res = cli_common.invoke_daemon(
         "config_list",
         {
             "target": target,
@@ -131,7 +131,7 @@ def cmd_config_set(
     if append_mods is not None:
         check_input(append_mods, scope=GuardrailScope.CONFIG_VAR, expected_game="poe1")
 
-    res = invoke_daemon(
+    res = cli_common.invoke_daemon(
         "config_set",
         {
             "target": target,

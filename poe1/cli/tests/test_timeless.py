@@ -865,8 +865,7 @@ def test_corrupt_table_and_cli_timeless_exit_5_without_traceback(
     )
 
     monkeypatch.setattr(
-        cli_timeless,
-        "_daemon_call",
+        "pob_cli.cli_common.invoke_daemon",
         lambda _action, _params=None: {"code": "FAKE_CODE", "xml": "", "pobDir": str(fake_engine.game_dir)},
     )
     runner = CliRunner()
@@ -900,8 +899,7 @@ def test_corrupt_table_and_cli_timeless_exit_5_without_traceback(
 
     # timeless list: OSError -> exit 5, empty ValueError -> exit 1 with fallback type name, no Traceback
     monkeypatch.setattr(
-        cli_timeless,
-        "_daemon_call",
+        "pob_cli.cli_common.invoke_daemon",
         lambda *_a, **_kw: (_ for _ in ()).throw(OSError("pipe broken")),
     )
     res_list_os = runner.invoke(main, ["timeless", "list"])
@@ -910,8 +908,7 @@ def test_corrupt_table_and_cli_timeless_exit_5_without_traceback(
     assert "pipe broken" in res_list_os.output
 
     monkeypatch.setattr(
-        cli_timeless,
-        "_daemon_call",
+        "pob_cli.cli_common.invoke_daemon",
         lambda *_a, **_kw: (_ for _ in ()).throw(ValueError("")),
     )
     res_list_val = runner.invoke(main, ["timeless", "list"])

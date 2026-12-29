@@ -196,7 +196,7 @@ def test_cli_item_inspect_synergy_flags_and_validation(monkeypatch: pytest.Monke
             "restoreCheck": {"verified": True},
         }
 
-    monkeypatch.setattr("pob_cli.cli_item_inspect.invoke_daemon", _fake_daemon)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_daemon)
     ok = runner.invoke(cli_mod.main, ["item", "inspect", "Ring 1", "--ablate", "--synergy", "--synergy-top", "4", "--json"])
     assert ok.exit_code == 0, ok.output
     assert captured["action"] == "item_ablate"
@@ -370,7 +370,7 @@ def test_l3_defensive_rpc_validation_timeout_help_brief_cand_cap_and_schema_boun
             "restoreCheck": {"verified": True},
         }
 
-    monkeypatch.setattr("pob_cli.cli_item_inspect.invoke_daemon", _fake_daemon)
+    monkeypatch.setattr("pob_cli.cli_common.invoke_daemon", _fake_daemon)
     runner = CliRunner()
     assert runner.invoke(cli_mod.main, ["item", "inspect", "Ring 1", "--ablate", "--synergy", "--synergy-top", "5", "--json"]).exit_code == 0
     assert runner.invoke(cli_mod.main, ["item", "inspect", "Ring 1", "--ablate", "--synergy", "--synergy-top", "8", "--json"]).exit_code == 0
