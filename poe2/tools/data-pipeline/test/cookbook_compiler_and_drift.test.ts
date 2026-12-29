@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -334,6 +335,39 @@ describe("Cookbook markdown compiler & drift verification", () => {
       assert.match(cliRun.stderr, /exceeds hard budget/);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("accepts a different gzip stream for the same bytes and rejects corrupt or changed content", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-cookbook-repack-"));
+    const outPath = path.join(dir, "mechanics_cookbook.json.gz");
+    try {
+      const built = buildCookbookAsset({ outPath, syncManifest: false });
+      const original = fs.readFileSync(outPath);
+      const content = zlib.gunzipSync(original);
+      const repacked = zlib.gzipSync(content, { level: 0 });
+      assert.notDeepEqual(original, repacked);
+      fs.writeFileSync(outPath, repacked);
+      const check = checkCookbookDrift({ outPath });
+      assert.equal(check.ok, true);
+      assert.equal(check.drifted, false);
+      assert.equal(check.expectedSha256, built.sha256);
+      assert.equal(check.actualSha256, createHash("sha256").update(repacked).digest("hex"));
+      assert.equal(check.diskBytes, repacked.length);
+      assert.equal(check.totalDataDirBytes, repacked.length);
+
+      for (const bad of [
+        repacked.subarray(0, -1),
+        zlib.gzipSync("{}"),
+        zlib.gzipSync(Buffer.concat([content, Buffer.from("x")])),
+      ]) {
+        fs.writeFileSync(outPath, bad);
+        const drift = checkCookbookDrift({ outPath });
+        assert.equal(drift.ok, false);
+        assert.equal(drift.drifted, true);
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 

@@ -23,10 +23,8 @@ export function canonicalizeJson(value: unknown): unknown {
 }
 
 /**
- * Produces a 100% deterministic gzip buffer:
- * - Recursively sorts all JSON object keys lexicographically.
- * - Compresses with zlib level 9 and pins header bytes 4..7 (`mtime = 0`) + byte 9 (`OS = 255`)
- *   so repeated runs across Windows/Linux/macOS produce identical SHA-256 digests.
+ * Sort JSON keys and normalize the gzip header for reproducible builds with the same zlib.
+ * Different encoders can produce different DEFLATE streams for identical content.
  */
 export function deterministicGzip(payload: unknown): {
   readonly gzBuffer: Buffer;

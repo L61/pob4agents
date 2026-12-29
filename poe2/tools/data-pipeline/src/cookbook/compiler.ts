@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { gunzipSync } from "node:zlib";
 import { parseCookbookMarkdown } from "@pob4agents/core";
 import { z } from "zod";
 import { syncAssetsManifestForDataDir } from "../assets/assets_manifest.js";
@@ -383,6 +385,7 @@ export interface CookbookDriftCheckResult {
   readonly ok: boolean;
   readonly drifted: boolean;
   readonly missingOutput: boolean;
+  /** Digests of the local and committed gzip streams. They can differ without content drift. */
   readonly expectedSha256: string;
   readonly actualSha256: string | null;
   readonly diskBytes: number;
@@ -408,7 +411,9 @@ export function checkCookbookDrift(
     uncompressedBytes,
     sha256: expectedSha256,
   } = deterministicGzip(compiled.bundle);
-  const totalDataDirBytes = computeDataDirBundleBytes(outPath, gzBuffer.byteLength);
+  const onDisk = fs.existsSync(outPath) ? fs.readFileSync(outPath) : null;
+  const diskBytes = onDisk?.byteLength ?? gzBuffer.byteLength;
+  const totalDataDirBytes = computeDataDirBundleBytes(outPath, diskBytes);
   const violations: CookbookCompileViolation[] = [...compiled.violations];
   if (totalDataDirBytes > TOTAL_BUNDLE_BUDGET_BYTES) {
     violations.push({
@@ -418,32 +423,25 @@ export function checkCookbookDrift(
     });
   }
 
-  if (!fs.existsSync(outPath)) {
-    return {
-      ok: false,
-      drifted: true,
-      missingOutput: true,
-      expectedSha256,
-      actualSha256: null,
-      diskBytes: gzBuffer.byteLength,
-      uncompressedBytes,
-      totalDataDirBytes,
-      budgetBytes: TOTAL_BUNDLE_BUDGET_BYTES,
-      fileCount: compiled.fileCount,
-      counts: compiled.bundle.counts,
-      violations,
-    };
+  // The manifest still pins the compressed asset. Here we check what the entries compile to.
+  let drifted = onDisk === null || !onDisk.equals(gzBuffer);
+  if (onDisk !== null && drifted) {
+    try {
+      const actual = gunzipSync(onDisk, { maxOutputLength: uncompressedBytes });
+      drifted = !actual.equals(gunzipSync(gzBuffer));
+    } catch {
+      // Corrupt gzip or output larger than the expected canonical JSON must fail the check.
+      drifted = true;
+    }
   }
 
-  const onDisk = fs.readFileSync(outPath);
-  const drifted = !onDisk.equals(gzBuffer);
   return {
     ok: violations.length === 0 && !drifted,
     drifted,
-    missingOutput: false,
+    missingOutput: onDisk === null,
     expectedSha256,
-    actualSha256: drifted ? "mismatch" : expectedSha256,
-    diskBytes: gzBuffer.byteLength,
+    actualSha256: onDisk === null ? null : createHash("sha256").update(onDisk).digest("hex"),
+    diskBytes,
     uncompressedBytes,
     totalDataDirBytes,
     budgetBytes: TOTAL_BUNDLE_BUDGET_BYTES,

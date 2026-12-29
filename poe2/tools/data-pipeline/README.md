@@ -14,6 +14,8 @@ Zod v4-validated PoE2 `1.0` data regeneration pipeline, PoB2 `Data/*.lua` parser
 
 ## Usage
 
+`cookbook:check` compares the decompressed asset with the canonical JSON compiled from the Markdown entries. The reported SHA-256 digests describe the two compressed streams and can differ across zlib builds. The size budget uses the committed file size when present. The asset manifest still verifies the exact bytes shipped.
+
 ```bash
 # Inspect baseline Trade2 snapshot fingerprint & verify zero broken semantic intents
 pnpm data-pipeline
