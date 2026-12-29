@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import assert from "node:assert/strict";
 import http from "node:http";
-import { after, before, describe, it } from "node:test";
+import { describe, it } from "node:test";
 import { createNodeHttpTransport } from "@pob4agents/platform";
+import { listenLoopback } from "./loopback.js";
 
 /** A forward proxy that records each request, answers plain HTTP itself and refuses CONNECT. */
 async function startRecordingProxy(): Promise<{
@@ -21,29 +22,32 @@ async function startRecordingProxy(): Promise<{
     seen.push(`CONNECT ${req.url ?? ""} auth=${req.headers["proxy-authorization"] ?? ""}`);
     socket.end("HTTP/1.1 502 Bad Gateway\r\n\r\n");
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const address = server.address();
-  if (address === null || typeof address === "string") {
-    throw new Error("proxy did not bind a TCP port");
-  }
+  const port = await listenLoopback(server);
   return {
-    url: `http://127.0.0.1:${address.port}`,
+    url: `http://127.0.0.1:${port}`,
     seen,
     close: () => new Promise((resolve) => server.close(() => resolve())),
   };
 }
 
-describe("@pob4agents/platform HTTP transport proxy", () => {
-  let proxy: Awaited<ReturnType<typeof startRecordingProxy>>;
-  before(async () => {
-    proxy = await startRecordingProxy();
+it("reports a proxy bind failure and removes the temporary listeners", async (t) => {
+  const server = http.createServer();
+  const expected = new Error("loopback binding denied");
+  const errorListeners = server.listenerCount("error");
+  const listeningListeners = server.listenerCount("listening");
+  t.mock.method(server, "listen", () => {
+    queueMicrotask(() => server.emit("error", expected));
+    return server;
   });
-  after(async () => {
-    await proxy.close();
-  });
+  await assert.rejects(listenLoopback(server), (error: unknown) => error === expected);
+  assert.equal(server.listenerCount("error"), errorListeners);
+  assert.equal(server.listenerCount("listening"), listeningListeners);
+});
 
-  it("sends HTTP through the proxy with its credentials and tunnels HTTPS", async () => {
-    proxy.seen.length = 0;
+describe("@pob4agents/platform HTTP transport proxy", () => {
+  it("sends HTTP through the proxy with its credentials and tunnels HTTPS", async (t) => {
+    const proxy = await startRecordingProxy();
+    t.after(() => proxy.close());
     const transport = createNodeHttpTransport(
       proxy.url.replace("http://", "http://u%40x:p%3Aw@"),
       {},
@@ -60,8 +64,9 @@ describe("@pob4agents/platform HTTP transport proxy", () => {
     ]);
   });
 
-  it("goes direct for NO_PROXY hosts", async () => {
-    proxy.seen.length = 0;
+  it("goes direct for NO_PROXY hosts", async (t) => {
+    const proxy = await startRecordingProxy();
+    t.after(() => proxy.close());
     const transport = createNodeHttpTransport(proxy.url, { NO_PROXY: "upstream.invalid" });
     await transport({ url: "http://upstream.invalid/x", method: "GET", timeoutMs: 5_000 }).catch(
       () => null,
@@ -88,11 +93,9 @@ describe("@pob4agents/platform HTTP transport proxy", () => {
       socket.resume();
       socket.write("HTTP/1.1 200 Connection Established\r\n\r\n");
     });
-    await new Promise<void>((resolve) => stalling.listen(0, "127.0.0.1", resolve));
-    const address = stalling.address();
-    assert.ok(address !== null && typeof address !== "string");
+    const port = await listenLoopback(stalling);
     try {
-      const transport = createNodeHttpTransport(`http://127.0.0.1:${address.port}`, {});
+      const transport = createNodeHttpTransport(`http://127.0.0.1:${port}`, {});
       const started = Date.now();
       await assert.rejects(
         transport({ url: "https://upstream.invalid/x", method: "GET", timeoutMs: 300 }),
@@ -126,15 +129,13 @@ describe("@pob4agents/platform HTTP transport proxy", () => {
         }
       }, 100);
     });
-    await new Promise<void>((resolve) => origin.listen(0, "127.0.0.1", resolve));
-    const address = origin.address();
-    assert.ok(address !== null && typeof address !== "string");
+    const port = await listenLoopback(origin);
     try {
       const resp = await createNodeHttpTransport(
         null,
         {},
       )({
-        url: `http://127.0.0.1:${address.port}/`,
+        url: `http://127.0.0.1:${port}/`,
         method: "GET",
         timeoutMs: 300,
       });

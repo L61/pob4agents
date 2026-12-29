@@ -4,6 +4,7 @@ import http from "node:http";
 import { describe, it } from "node:test";
 import { AppError } from "@pob4agents/core";
 import { createNetHttpClient } from "@pob4agents/platform";
+import { listenLoopback } from "./loopback.js";
 
 async function startLoopbackServer(
   handler: (req: http.IncomingMessage, res: http.ServerResponse, attempt: number) => void,
@@ -17,13 +18,9 @@ async function startLoopbackServer(
     attempts += 1;
     handler(req, res, attempts);
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const address = server.address();
-  if (address === null || typeof address === "string") {
-    throw new Error("loopback server did not bind a TCP port");
-  }
+  const port = await listenLoopback(server);
   return {
-    url: `http://127.0.0.1:${address.port}/build.xml`,
+    url: `http://127.0.0.1:${port}/build.xml`,
     getAttempts: () => attempts,
     close: () => new Promise((resolve) => server.close(() => resolve())),
   };

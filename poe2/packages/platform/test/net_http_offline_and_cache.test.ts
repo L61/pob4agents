@@ -8,6 +8,7 @@ import { describe, it } from "node:test";
 import zlib from "node:zlib";
 import { AppError } from "@pob4agents/core";
 import { createNetHttpClient } from "@pob4agents/platform";
+import { listenLoopback } from "./loopback.js";
 
 function makeTempDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -18,12 +19,7 @@ async function withLoopbackServer(
   fn: (baseUrl: string) => Promise<void>,
 ): Promise<void> {
   const server = http.createServer(handler);
-  await new Promise<void>((resolve) => {
-    server.listen(0, "127.0.0.1", () => resolve());
-  });
-  const addr = server.address();
-  assert.ok(addr !== null && typeof addr === "object");
-  const baseUrl = `http://127.0.0.1:${addr.port}`;
+  const baseUrl = `http://127.0.0.1:${await listenLoopback(server)}`;
   try {
     await fn(baseUrl);
   } finally {
