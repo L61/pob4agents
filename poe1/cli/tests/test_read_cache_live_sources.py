@@ -155,3 +155,60 @@ def test_diagnose_of_a_profile_url_refetches_after_the_window(
     clock.now += 5.0
     after_load = mgr.dispatch("diagnose", dict(params))
     assert len(loads) == 3 and "cached" not in after_load
+
+
+@pytest.mark.parametrize("source_first", [False, True])
+def test_diagnosis_reuses_analysis_but_projects_load_metadata_per_request(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, source_first: bool
+) -> None:
+    (tmp_path / "eng" / "PoE1").mkdir(parents=True)
+    monkeypatch.setattr(daemon_mod, "BridgeWorker", _StubWorker)
+    mgr = daemon_mod.DaemonManager(
+        pob_dir=tmp_path / "eng", runtime_dir=tmp_path / "rt", offline=True, skip_update_check=True
+    )
+    calls = []
+    meta = {
+        "character": {"name": "Zed"},
+        "importNotes": ["profile note"],
+        "translateWarnings": ["unknown modifier"],
+        "rawHashesCount": 12,
+        "rawHashesExCount": 0,
+    }
+
+    def load(worker: _StubWorker, **_: Any) -> dict[str, Any]:
+        calls.append("load")
+        history_of(worker).load_build("BUILD_ALPHA", "profile")
+        return dict(meta)
+
+    def diagnose(worker: _StubWorker, **_: Any) -> dict[str, Any]:
+        calls.append("diagnose")
+        return {"build": worker.last_good_code}
+
+    monkeypatch.setattr(snapshot_mod, "load_build", load)
+    monkeypatch.setattr(analyzer_mod, "diagnose_build", diagnose)
+    source = {"source": PROFILE_URL, "char_name": "Zed"}
+    expected = {**meta, "sourceHash": mgr.dispatch("load", source)["sourceHash"]}
+    for i, with_source in enumerate((source_first, not source_first, True, False)):
+        params = {**source, "section": "summary"} if with_source else {"section": "items"}
+        reply = mgr.dispatch("diagnose", params)
+        assert reply["rev"] == 1 and reply["build"] == "BUILD_ALPHA"
+        assert reply.get("cached", False) is (i > 0)
+        assert {k: reply[k] for k in expected if k in reply} == (expected if with_source else {})
+        if with_source:
+            reply["character"]["name"] = "changed by caller"
+    assert calls == ["load", "diagnose"]
+
+
+def test_cached_map_regex_source_hash_is_specific_to_request(tmp_path: Path) -> None:
+    cache = SlotReadCache()
+    worker = _StubWorker(runtime_dir=tmp_path)
+    history_of(worker).load_build("BUILD_ALPHA", "profile")
+    rev = history_of(worker).rev
+    params = {"source": PROFILE_URL}
+    src_hash = compute_source_hash(params)
+    cache.record_slot_load("main", rev, src_hash, {"importNotes": ["private to diagnose"]})
+    cache.store_slot_read("main", worker, "en", "map_regex", params, {"sourceHash": src_hash})
+    _, plain = cache.check_slot_read("main", worker, "en", "map_regex", {})
+    assert plain is not None and "sourceHash" not in plain
+    _, sourced = cache.check_slot_read("main", worker, "en", "map_regex", params)
+    assert sourced is not None and sourced["sourceHash"] == src_hash and "importNotes" not in sourced

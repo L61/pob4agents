@@ -10,7 +10,7 @@ from ..bridge_client import BridgeError, BridgeWorker
 from ..bridge_protocol import get_worker_caps
 from ..errors import CrossGameHallucinationError, DaemonRequestError
 from ..snapshot import history_of
-from .read_cache import compute_source_hash, is_live_source
+from .read_cache import compute_source_hash, has_load_source, import_fields, is_live_source
 from .rpc_dual import dispatch_dual_slot_action as dispatch_dual_slot_action
 from .rpc_mutate import MUTATE_ACTION_HANDLERS, norm_keep
 from .rpc_tree import (
@@ -180,7 +180,7 @@ def _h_diagnose(m: DaemonManager, params: dict[str, Any], w: BridgeWorker) -> di
     slot_nm = normalize_slot_name(params.get("target") or getattr(w, "slot_name", None))
     src = params.get("source")
     xml_code = params.get("xml_code")
-    has_load_arg = bool(src or xml_code or (params.get("realm") and str(params.get("realm")).lower() == "cn"))
+    has_load_arg = has_load_source(params)
     src_hash = compute_source_hash(params) if has_load_arg else None
     read_cache = getattr(m, "_read_cache", None)
     load_meta: dict[str, Any] = {}
@@ -226,9 +226,7 @@ def _h_diagnose(m: DaemonManager, params: dict[str, Any], w: BridgeWorker) -> di
     if isinstance(diag_res, dict):
         if src_hash:
             diag_res["sourceHash"] = src_hash
-        for key in ("importNotes", "translateWarnings", "character", "rawHashesCount", "rawHashesExCount"):
-            if key in load_meta and load_meta[key] not in (None, [], {}):
-                diag_res[key] = load_meta[key]
+        diag_res.update(import_fields(load_meta))
     return m._attach_warning_if_degraded(diag_res)
 
 
@@ -421,7 +419,7 @@ def _h_map_regex(m: DaemonManager, params: dict[str, Any], w: BridgeWorker) -> d
     slot_nm = normalize_slot_name(params.get("target") or getattr(w, "slot_name", None))
     src = params.get("source")
     xml_code = params.get("xml_code")
-    has_load_arg = bool(src or xml_code or (params.get("realm") and str(params.get("realm")).lower() == "cn"))
+    has_load_arg = has_load_source(params)
     src_hash = compute_source_hash(params) if has_load_arg else None
     read_cache = getattr(m, "_read_cache", None)
     if has_load_arg:

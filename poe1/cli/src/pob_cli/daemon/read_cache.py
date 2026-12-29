@@ -26,6 +26,7 @@ _COMMON_SKIP_KEYS: frozenset[str] = frozenset({"target", "main_target", "skip_pe
 _DIAGNOSE_LOAD_KEYS: frozenset[str] = frozenset(
     {"source", "xml_code", "char_name", "league", "realm", "source_hash", "sourceHash"}
 )
+_IMPORT_FIELDS = ("importNotes", "translateWarnings", "character", "rawHashesCount", "rawHashesExCount")
 _COMPARE_SKIP_KEYS: frozenset[str] = frozenset(
     {"ref_target", "source", "xml_code", "ref_source", "ref_xml_code"}
 )
@@ -47,6 +48,14 @@ _BOOL_CANON_KEYS: frozenset[str] = frozenset(
 # change (a character swaps gear, a paste is edited). A repeat within this window is taken for an
 # agent loop and skips the reload; after it the source is fetched again.
 LIVE_SOURCE_RELOAD_AFTER_SEC = 120.0
+
+
+def has_load_source(params: dict[str, Any]) -> bool:
+    return bool(params.get("source") or params.get("xml_code") or str(params.get("realm")).lower() == "cn")
+
+
+def import_fields(meta: dict[str, Any]) -> dict[str, Any]:
+    return {k: meta[k] for k in _IMPORT_FIELDS if k in meta and meta[k] not in (None, [], {})}
 
 
 def _is_address(src: str, params: dict[str, Any]) -> bool:
@@ -291,15 +300,10 @@ class SlotReadCache:
             if not source_hash:
                 self._slot_sources.pop(slot, None)
                 return
-            kept_meta: dict[str, Any] = {}
-            if isinstance(load_meta, dict):
-                for key in ("importNotes", "translateWarnings", "character", "rawHashesCount", "rawHashesExCount"):
-                    if key in load_meta and load_meta[key] not in (None, [], {}):
-                        kept_meta[key] = copy.deepcopy(load_meta[key])
             self._slot_sources[slot] = {
                 "sourceHash": source_hash,
                 "rev": rev,
-                "loadMeta": kept_meta,
+                "loadMeta": copy.deepcopy(import_fields(load_meta)) if isinstance(load_meta, dict) else {},
                 "liveSince": self._clock() if live else None,
             }
 
@@ -426,24 +430,19 @@ class SlotReadCache:
         hist = history_of(worker)
         if _is_hist_unsettled(hist):
             return cache_lang, None
-        if action in ("diagnose", "map_regex"):
-            has_load_arg = bool(
-                params.get("source")
-                or params.get("xml_code")
-                or (params.get("realm") and str(params.get("realm")).lower() == "cn")
+        if action in ("diagnose", "map_regex") and has_load_source(params):
+            src_hash = compute_source_hash(params)
+            meta = self.matching_slot_load(
+                target, hist.rev, bool(getattr(worker, "last_good_code", None)), src_hash
             )
-            if has_load_arg:
-                inc_hash = compute_source_hash(params)
-                if (
-                    self.matching_slot_load(
-                        target,
-                        hist.rev,
-                        bool(getattr(worker, "last_good_code", None)),
-                        inc_hash,
-                    )
-                    is None
-                ):
-                    return cache_lang, None
+            if meta is None:
+                return cache_lang, None
+            hit = self.lookup(target, hist.rev, cache_lang, action, params)
+            if hit is not None:
+                hit["sourceHash"] = src_hash
+                if action == "diagnose":
+                    hit.update(meta)
+            return cache_lang, hit
         return cache_lang, self.lookup(target, hist.rev, cache_lang, action, params)
 
     def store_slot_read(
@@ -461,6 +460,13 @@ class SlotReadCache:
         hist = history_of(worker)
         if _is_hist_unsettled(hist):
             return
+        # A slot-only read and a sourced read share the calculation, never the import envelope.
+        if action in ("diagnose", "map_regex"):
+            res_slot = res_slot.copy()
+            res_slot.pop("sourceHash", None)
+            if action == "diagnose":
+                for field in _IMPORT_FIELDS:
+                    res_slot.pop(field, None)
         self.store(target, hist.rev, cache_lang, action, params, res_slot)
 
     def run_cached_compare(
