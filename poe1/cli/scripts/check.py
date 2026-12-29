@@ -176,8 +176,31 @@ def run_isolated_pytest(
         _remove_tree_bottom_up(tmp_dir)
 
 
+def _check_import_examples() -> None:
+    """Cover module resolution and imports deferred until a function is called."""
+    import ast
+
+    from import_graph import FileImports, runtime_imports
+
+    left = Path("demo/left.py")
+    right = Path("demo/right.py")
+    graph = FileImports([left, right, Path("demo/__init__.py")])
+    graph.add(left, runtime_imports(ast.parse("from . import right as sibling"), eager_only=True))
+    deferred = ast.parse(
+        "if TYPE_CHECKING:\n    from .left import Value\n"
+        "def lazy():\n    import pob_cli.demo.left\n"
+    )
+    graph.add(right, runtime_imports(deferred, eager_only=True))
+    assert not list(graph.cycles())
+    assert len(list(runtime_imports(deferred))) == 1
+    eager = ast.parse("if typing.TYPE_CHECKING:\n    pass\nelse:\n    from ..demo.left import Value")
+    graph.add(right, runtime_imports(eager, eager_only=True))
+    assert list(graph.cycles()) == [("demo/left.py", 1, "demo/left.py -> demo/right.py -> demo/left.py")]
+
+
 def run_self_test(pob_cli_root: Path) -> int:
     """Copy source to %TEMP%, inject mutations for each rule, assert each fails with [rule] & Fix:."""
+    _check_import_examples()
     tmp_root = Path(tempfile.mkdtemp(prefix="pob_check_selftest_"))
     try:
         staged = tmp_root / "pob_cli"
@@ -216,6 +239,12 @@ def run_self_test(pob_cli_root: Path) -> int:
                 "\n\ndef _selftest_lazy_upward() -> object:\n"
                 "    from ..daemon import call_daemon\n\n"
                 "    return call_daemon\n",
+            ),
+            (
+                "file-cycles",
+                "file-cycles (two daemon modules in one package)",
+                pkg / "daemon" / "read_cache.py",
+                "\nfrom .slots import DaemonManager\n_selftest_cycle = DaemonManager\n",
             ),
             (
                 "blocked-rpc",

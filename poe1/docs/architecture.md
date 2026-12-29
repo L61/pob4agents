@@ -172,9 +172,10 @@ Verified real-engine and architecture traps to check before editing code:
 
 ## Verification
 
-- `python poe1/cli/scripts/check.py --fast` (under 3 s): `ruff` on `src`, `scripts`, `packaging` and `tests`, plus the AST checks `[file-budget]`, `[fn-budget]`, `[layer-dag]`, `[blocked-rpc]`, `[spec-sync]` (every lazy subcommand module exists and is bundled by `packaging/pob.spec`) and `[cross-game-import]` (no import of the PoE2 package from `src`, `scripts`, `packaging` or `tests`, static or dynamic).
+- `python poe1/cli/scripts/check.py --fast` (under 3 s): `ruff` on `src`, `scripts`, `packaging` and `tests`, plus the AST checks `[file-budget]`, `[fn-budget]`, `[layer-dag]`, `[file-cycles]`, `[blocked-rpc]`, `[spec-sync]` (every lazy subcommand module exists and is bundled by `packaging/pob.spec`) and `[cross-game-import]` (no import of the PoE2 package from `src`, `scripts`, `packaging` or `tests`, static or dynamic).
+- `scripts/import_graph.py` resolves imports to files, including siblings, package initializers and re-exports. `[file-cycles]` checks import-time edges. Type-only branches and function bodies do not create those edges. Runtime imports in functions still have to respect the layer rules.
 - `python poe1/cli/scripts/check.py --self-test`: mutation checks in a temp dir proving each rule fires.
-- `python poe1/cli/scripts/check.py`: the fast gate plus isolated `pytest`, with a ratchet on passed and skipped tests (`--min-passed N --max-skipped N`). Without those flags the skip budget follows what the machine can actually run: 25 with the legacy PobTools seed, 32 with a bootstrapped slim engine (Windows keeps its POSIX-only and slim LUT skips), 120 with no engine at all, which prints a line saying so. `engine.yml` always passes explicit counts, so CI keeps an exact ratchet.
+- `python poe1/cli/scripts/check.py`: the fast gate plus isolated `pytest`, with a ratchet on passed and skipped tests (`--min-passed N --max-skipped N`). Without those flags the skip budget follows what the machine can actually run: 25 with the legacy PobTools seed, 38 with a bootstrapped slim engine (Windows keeps its POSIX-only and slim LUT skips), 184 on Windows or 158 elsewhere with no engine at all, which prints a line saying so. `engine.yml` always passes explicit counts, so CI keeps an exact ratchet.
 - Real-engine tests find an engine through `POB_ROOT`, `<repo>/.runtime/engine`, then `<repo>/PobTools[20261102]` (`poe1/cli/tests/engine_paths.py`) and skip when there is none.
 
 ### CLI test doubles

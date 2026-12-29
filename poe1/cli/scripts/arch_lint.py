@@ -6,6 +6,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+from import_graph import FileImports, find_cycles, runtime_imports
+
 MAX_FILE_LINES = 650
 MAX_FILE_BYTES = 24000
 MAX_FN_LINES = 200
@@ -157,56 +159,6 @@ def _resolve_import_target(rel: Path, node: ast.Import | ast.ImportFrom) -> list
     return out
 
 
-def _is_type_checking_guard(node: ast.If) -> bool:
-    test = node.test
-    if isinstance(test, ast.Name) and test.id == "TYPE_CHECKING":
-        return True
-    if isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING":
-        return True
-    return False
-
-
-def _iter_runtime_imports(tree: ast.Module) -> list[ast.Import | ast.ImportFrom]:
-    """Collect all runtime imports (top-level and inside functions/methods), excluding `if TYPE_CHECKING:` blocks."""
-    imports: list[ast.Import | ast.ImportFrom] = []
-
-    def _walk(node: ast.AST) -> None:
-        if isinstance(node, ast.If) and _is_type_checking_guard(node):
-            for stmt in node.orelse:
-                _walk(stmt)
-            return
-        if isinstance(node, (ast.Import, ast.ImportFrom)):
-            imports.append(node)
-            return
-        for child in ast.iter_child_nodes(node):
-            _walk(child)
-
-    _walk(tree)
-    return imports
-
-
-def _iter_top_level_imports(tree: ast.Module) -> list[ast.Import | ast.ImportFrom]:
-    imports: list[ast.Import | ast.ImportFrom] = []
-
-    def _collect(stmts: list[ast.stmt]) -> None:
-        for stmt in stmts:
-            if isinstance(stmt, (ast.Import, ast.ImportFrom)):
-                imports.append(stmt)
-            elif isinstance(stmt, ast.If):
-                if not _is_type_checking_guard(stmt):
-                    _collect(stmt.body)
-                    _collect(stmt.orelse)
-            elif isinstance(stmt, ast.Try):
-                _collect(stmt.body)
-                for h in stmt.handlers:
-                    _collect(h.body)
-                _collect(stmt.orelse)
-                _collect(stmt.finalbody)
-
-    _collect(tree.body)
-    return imports
-
-
 def _is_poe2_module(name: str) -> bool:
     return name == _POE2_PKG or name.startswith(f"{_POE2_PKG}.")
 
@@ -282,31 +234,6 @@ def _find_blocked_rpc_calls(tree: ast.AST, rel_posix: str) -> list[str]:
                                     )
                                 )
     return violations
-
-
-def _find_cycles(graph: dict[str, set[str]]) -> list[list[str]]:
-    visited: set[str] = set()
-    in_stack: list[str] = []
-    in_stack_set: set[str] = set()
-    cycles: list[list[str]] = []
-
-    def _dfs(node: str) -> None:
-        visited.add(node)
-        in_stack.append(node)
-        in_stack_set.add(node)
-        for nxt in sorted(graph.get(node, ())):
-            if nxt in in_stack_set:
-                idx = in_stack.index(nxt)
-                cycles.append([*in_stack[idx:], nxt])
-            elif nxt not in visited:
-                _dfs(nxt)
-        in_stack.pop()
-        in_stack_set.remove(node)
-
-    for node in sorted(graph):
-        if node not in visited:
-            _dfs(node)
-    return cycles
 
 
 def _check_spec_sync(pob_cli_root: Path, pkg_root: Path) -> list[str]:
@@ -494,6 +421,7 @@ def _check_pkg_file_layers(
     violations: list[str],
     top_edges: dict[str, set[str]],
     edge_sites: dict[tuple[str, str], tuple[str, int]],
+    file_imports: FileImports,
 ) -> None:
     src_unit = _top_unit_for_rel(rel)
     src_layer = LAYER_MAP.get(src_unit)
@@ -511,7 +439,7 @@ def _check_pkg_file_layers(
         top_edges.setdefault(src_unit, set())
 
     # Strict layer enforcement on ALL runtime imports (top-level AND function-body lazy imports)
-    for node in _iter_runtime_imports(tree):
+    for node in runtime_imports(tree):
         for dst_unit, full_mod in _resolve_import_target(rel, node):
             if src_unit == "cli_timeless":
                 bare = dst_unit.removeprefix("ext:")
@@ -543,7 +471,9 @@ def _check_pkg_file_layers(
                     )
                 )
 
-    for node in _iter_top_level_imports(tree):
+    eager = list(runtime_imports(tree, eager_only=True))
+    file_imports.add(rel, eager)
+    for node in eager:
         for dst_unit, _full_mod in _resolve_import_target(rel, node):
             if dst_unit.startswith("ext:") or dst_unit == src_unit or src_layer is None:
                 continue
@@ -555,6 +485,7 @@ def _check_pkg_file_layers(
 def run_arch_lint(pob_cli_root: Path) -> tuple[list[str], dict[str, object]]:
     pkg_root = pob_cli_root / "src" / "pob_cli"
     py_files = sorted(pkg_root.rglob("*.py"))
+    file_imports = FileImports(p.relative_to(pkg_root) for p in py_files)
     violations: list[str] = []
     top_edges: dict[str, set[str]] = {}
     edge_sites: dict[tuple[str, str], tuple[str, int]] = {}
@@ -568,7 +499,7 @@ def run_arch_lint(pob_cli_root: Path) -> tuple[list[str], dict[str, object]]:
         rel = fpath.relative_to(pkg_root)
         rel_posix = rel.as_posix()
         tree = _check_budget_for_file(fpath, rel_posix, violations, extremes)
-        _check_pkg_file_layers(rel, rel_posix, tree, violations, top_edges, edge_sites)
+        _check_pkg_file_layers(rel, rel_posix, tree, violations, top_edges, edge_sites, file_imports)
         violations.extend(_find_blocked_rpc_calls(tree, rel_posix))
         violations.extend(_find_cross_game_imports(tree, f"src/pob_cli/{rel_posix}"))
 
@@ -600,7 +531,15 @@ def run_arch_lint(pob_cli_root: Path) -> tuple[list[str], dict[str, object]]:
             continue  # ruff reports it; this rule only needs files that parse
         violations.extend(_find_cross_game_imports(test_tree, fpath.relative_to(pob_cli_root).as_posix()))
 
-    for cycle in _find_cycles(top_edges):
+    for path, line, chain in file_imports.cycles():
+        violations.append(
+            _fmt_fail(
+                "file-cycles", path, line, f"Runtime import cycle: {chain}",
+                "Move shared definitions out of the cycle or import the defining module directly.",
+            )
+        )
+
+    for cycle in find_cycles(top_edges):
         site_file, site_line = edge_sites.get((cycle[0], cycle[1]), ("src/pob_cli", 1))
         violations.append(
             _fmt_fail(
