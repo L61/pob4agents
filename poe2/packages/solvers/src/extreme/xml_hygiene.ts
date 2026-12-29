@@ -13,13 +13,6 @@ import {
   scanSkillBlockSpansLinear,
 } from "./xml_skill_gems.js";
 
-export {
-  insertSupportGemIntoSkillGroupXml,
-  MAX_SUPPORTS_PER_ACTIVE_GROUP,
-  replaceSupportGemInSkillGroupXml,
-  updateBuildMainSocketGroupXml,
-} from "./xml_skill_gems.js";
-
 const VERISIUM_ANVIL_FORGEABLE_SLOTS: ReadonlySet<string> = new Set([
   "weapon 1",
   "weapon 2",

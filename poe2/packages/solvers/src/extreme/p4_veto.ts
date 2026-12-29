@@ -29,6 +29,8 @@ import {
   checkMomSurvivalCliff,
   detectAttackOnlyRiderOnSpell,
   detectNegativeResistAntiSynergyMod,
+  looksLikeCritDisabler,
+  looksLikeEnemyResistReducerLinear,
   type NegativeEnemyEleResists,
 } from "./veto_checks.js";
 
@@ -243,15 +245,6 @@ function isBypassedByUser(
   return null;
 }
 
-/** Linear O(n) anti-synergy check under resistance inversion (ReDoS-proof). */
-function looksLikeEnemyResistReducerLinear(text: string): boolean {
-  const low = text.toLowerCase();
-  if (low.includes("dimensional weakspot") || low.includes("exposure")) {
-    return true;
-  }
-  return low.includes("curse") && low.includes("resist");
-}
-
 function checkGate1Illusion(cand: ExtremeCandidateInput, ctx: ExtremeVetoContext): string | null {
   if (cand.drivenByCloneGroup === true) {
     return "Gain is driven by a synthetic *(Supports) clone group (e.g. Gem Enthusiast inflation), not real character power.";
@@ -290,21 +283,6 @@ function checkGate1Illusion(cand: ExtremeCandidateInput, ctx: ExtremeVetoContext
     return `Shadow illusion: raw +${roundDecimals(cand.deltaDpsPct, 1)}% DPS collapses to ${roundDecimals(cand.shadowSubzeroDpsPct, 1)}% under SHADOW_SUBZERO_RES (PoE2 0% penetration floor).`;
   }
   return null;
-}
-
-function looksLikeCritDisabler(cand: ExtremeCandidateInput): boolean {
-  if (cand.disablesCrit === true) {
-    return true;
-  }
-  const gemLow = (cand.gemName ?? "").trim().toLowerCase();
-  const labelLow = cand.label.trim().toLowerCase();
-  if (gemLow.includes("controlled destruction") || labelLow.includes("controlled destruction")) {
-    return true;
-  }
-  return (cand.modLines ?? []).some((m) => {
-    const low = m.toLowerCase();
-    return low.includes("cannot deal critical") || low.includes("never deal critical");
-  });
 }
 
 function checkGate2TagLock(cand: ExtremeCandidateInput, ctx: ExtremeVetoContext): string | null {

@@ -110,11 +110,36 @@ export interface NegativeEnemyEleResists {
 }
 
 export interface StructuralModCheckInput {
+  readonly disablesCrit?: boolean | undefined;
   readonly label: string;
   readonly kind: ExtremeCandidateKind;
   readonly gemName?: string | undefined;
   readonly replaceSupportName?: string | undefined;
   readonly modLines?: readonly string[] | undefined;
+}
+
+/** Linear O(n) anti-synergy check under resistance inversion (ReDoS-proof). */
+export function looksLikeEnemyResistReducerLinear(text: string): boolean {
+  const low = text.toLowerCase();
+  if (low.includes("dimensional weakspot") || low.includes("exposure")) {
+    return true;
+  }
+  return low.includes("curse") && low.includes("resist");
+}
+
+export function looksLikeCritDisabler(cand: StructuralModCheckInput): boolean {
+  if (cand.disablesCrit === true) {
+    return true;
+  }
+  const gemLow = (cand.gemName ?? "").trim().toLowerCase();
+  const labelLow = cand.label.trim().toLowerCase();
+  if (gemLow.includes("controlled destruction") || labelLow.includes("controlled destruction")) {
+    return true;
+  }
+  return (cand.modLines ?? []).some((m) => {
+    const low = m.toLowerCase();
+    return low.includes("cannot deal critical") || low.includes("never deal critical");
+  });
 }
 
 const INVERT_RES_RE =

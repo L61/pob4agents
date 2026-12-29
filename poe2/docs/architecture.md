@@ -49,6 +49,8 @@ pob2 <command>  (apps/cli/src/cli/index.ts: `_lua-host` dispatched before any pa
 
 `game-data/src/guardrails/xml_tag_scan.ts` locates opening tags and balanced blocks with offsets into the original string. `xml_attributes.ts` reads attributes and edits a single opening tag. Use `readXmlTagAttr` for raw text and `readXmlAttr` for a value decoded once. `xml_text.ts` owns XML 1.0 character handling and entity encoding. `selectXmlSet` resolves item, skill and configuration sets by id. Flat exports remain readable, and inspection falls back to the first set for a stale id. Tree specs use a one-based index.
 
+The solver's `extreme/index.ts` exports the rule, skill and hygiene modules directly. The hygiene module depends on the rules. Keep the rules independent of XML editing.
+
 The extreme solver uses these offsets for main-group calibration and support changes. Explicitly selected skill sets must resolve unambiguously for an edit. Empty groups keep their positions. The caller owns the transaction around the edited XML.
 
 ## Engine and paths

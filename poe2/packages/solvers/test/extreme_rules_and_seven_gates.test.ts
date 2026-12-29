@@ -17,17 +17,19 @@ import {
 } from "../src/extreme/p4_veto.js";
 import { runJointStackingLoop } from "../src/extreme/p5_stacking.js";
 import {
-  applyInjectAllocatesToXml,
-  detectAndStripCloneSkillGroups,
   extractBlueflameConversionPctLinear,
-  insertSupportGemIntoSkillGroupXml,
-  inspectXmlHygiene,
   parseInjectAllocatesSpecs,
 } from "../src/extreme/rules.js";
 import {
   evaluateTriggerModel,
   extractLessDurationPctLinear,
 } from "../src/extreme/trigger_model.js";
+import {
+  applyInjectAllocatesToXml,
+  detectAndStripCloneSkillGroups,
+  inspectXmlHygiene,
+} from "../src/extreme/xml_hygiene.js";
+import { insertSupportGemIntoSkillGroupXml } from "../src/extreme/xml_skill_gems.js";
 
 function makeHealthyStatSnapshot(overrides: Partial<StatSnapshot> = {}): StatSnapshot {
   return {
