@@ -188,7 +188,7 @@ describe("skills supports daemon handler, CLI validation, and backward compatibi
     }
   });
 
-  it("runs live PoB2 CoW support ranking (--rank dps & --rank ehp) with verified=true and zero post-restore drift", {
+  it("[engine] runs live PoB2 CoW support ranking (--rank dps & --rank ehp) with verified=true and zero post-restore drift", {
     timeout: 120_000,
   }, async (t) => {
     const engineDir = resolveLiveEngineDir();
@@ -360,7 +360,7 @@ describe("skills supports daemon handler, CLI validation, and backward compatibi
     }
   });
 
-  it("ignores another group's FullDPS when ranking a non-FullDPS target group and restores zero drift", {
+  it("[engine] ignores another group's FullDPS when ranking a non-FullDPS target group and restores zero drift", {
     timeout: 120_000,
   }, async (t) => {
     const engineDir = resolveLiveEngineDir();

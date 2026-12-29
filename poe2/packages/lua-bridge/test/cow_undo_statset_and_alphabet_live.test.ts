@@ -23,7 +23,7 @@ describe("@pob4agents/lua-bridge CoW undo suppression, statSet rollback, and unc
   const liveEngineDir = resolveLiveEngineDir();
   const hasRealEngine = liveEngineDir.length > 0;
 
-  it("suppresses AddUndoState across 50 CoW rounds, preserves redo stacks, restores AddUndoState, and isolates statSet/statSetCalcs", {
+  it("[lua] suppresses AddUndoState across 50 CoW rounds, preserves redo stacks, restores AddUndoState, and isolates statSet/statSetCalcs", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-cow-undo-lua-"));
@@ -190,7 +190,7 @@ io.stdout:flush()
     }
   });
 
-  it("evaluates all >300 legal unique candidates past alphabetical position 300 when maxScan is omitted", {
+  it("[lua] evaluates all >300 legal unique candidates past alphabetical position 300 when maxScan is omitted", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-unique-350-lua-"));
@@ -256,7 +256,7 @@ io.stdout:flush()
     }
   });
 
-  it("snapshots and restores distinct configSet.input and configTab.input tables independently across normal return and injected calc error", {
+  it("[lua] snapshots and restores distinct configSet.input and configTab.input tables independently across normal return and injected calc error", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-dehyd-cfg-targets-"));
@@ -384,7 +384,7 @@ io.stdout:flush()
     }
   });
 
-  it("restores Charm/Flask slot active flags and modFlag unconditionally when unique_rank_kernel eval errors", {
+  it("[lua] restores Charm/Flask slot active flags and modFlag unconditionally when unique_rank_kernel eval errors", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-unique-err-restore-"));

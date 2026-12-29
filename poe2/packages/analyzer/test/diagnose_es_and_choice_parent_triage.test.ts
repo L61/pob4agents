@@ -315,7 +315,7 @@ describe("@pob4agents/analyzer — ascendancy choice-box parent placeholder tria
   });
 
   const liveEngineDir = resolveLiveEngineDir();
-  it("demotes Formative Years and Manifold Master on live PoB2 1.0 engine when child options are active while preserving child and keystone red text", {
+  it("[engine] demotes Formative Years and Manifold Master on live PoB2 1.0 engine when child options are active while preserving child and keystone red text", {
     skip: liveEngineDir.length === 0,
   }, async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-live-choice-parent-"));

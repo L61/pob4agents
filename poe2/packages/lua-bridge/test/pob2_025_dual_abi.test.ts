@@ -538,7 +538,7 @@ describe("@pob4agents/lua-bridge PoB2 0.25.0 dual-ABI compatibility", () => {
   const liveEngineDir = resolveLiveEngineDir();
   const hasRealEngine = liveEngineDir.length > 0;
 
-  it("supports both 4-arg (0.24.0) and 5-arg reuse (0.25.0) buildModListForNode ABIs in poe2_timelost_overlap_shield.lua", {
+  it("[lua] supports both 4-arg (0.24.0) and 5-arg reuse (0.25.0) buildModListForNode ABIs in poe2_timelost_overlap_shield.lua", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-025-tl-abi-"));
@@ -587,7 +587,7 @@ describe("@pob4agents/lua-bridge PoB2 0.25.0 dual-ABI compatibility", () => {
     }
   });
 
-  it("bridges activeItemSet.weaponSet (1|2|3) and Set 3 slots across all 7 Lua bridge modules without legacy pollution", {
+  it("[lua] bridges activeItemSet.weaponSet (1|2|3) and Set 3 slots across all 7 Lua bridge modules without legacy pollution", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-025-ws-abi-"));
@@ -696,7 +696,7 @@ describe("@pob4agents/lua-bridge PoB2 0.25.0 dual-ABI compatibility", () => {
     }
   });
 
-  it("skips empty Set 3 measurement and omits ws3 blocks on standard 0.25.0 builds with empty Set 3 slots", {
+  it("[lua] skips empty Set 3 measurement and omits ws3 blocks on standard 0.25.0 builds with empty Set 3 slots", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-025-empty-set3-"));

@@ -21,7 +21,7 @@ function resolveLiveEngineDir(): string {
 describe("unsimulated_skill_probe — generic defensive stat filtering, auto-retirement, WS, and additionalGrantedEffectId", () => {
   const liveEngineDir = resolveLiveEngineDir();
 
-  it("filters timing/cooldown/speed stats, auto-retires once substantive stats map, scans additionalGrantedEffectId3, and respects active weapon set", {
+  it("[lua] filters timing/cooldown/speed stats, auto-retires once substantive stats map, scans additionalGrantedEffectId3, and respects active weapon set", {
     skip: liveEngineDir.length === 0,
     timeout: 30_000,
   }, () => {

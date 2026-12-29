@@ -636,10 +636,10 @@ Implicits: 0
 </PathOfBuilding2>`;
 }
 
-describe("extreme live PoB2 engine: CJK UTF-8 item name preservation, non-Shaman vs Shaman Bonded cloning, and zero orphan clones", {
-  skip: LIVE_ENGINE_DIR.length === 0,
-}, () => {
-  it("preserves CJK rare name '乱世 保身', strips re-injected Bonded lines on Titan while keeping them on Shaman, and cleans orphan intermediate clones", async () => {
+describe("extreme live PoB2 engine: CJK UTF-8 item name preservation, non-Shaman vs Shaman Bonded cloning, and zero orphan clones", () => {
+  it("[engine] preserves CJK rare name '乱世 保身', strips re-injected Bonded lines on Titan while keeping them on Shaman, and cleans orphan intermediate clones", {
+    skip: LIVE_ENGINE_DIR.length === 0,
+  }, async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-extreme-utf8-bonded-live-"));
     const runtimeDir = path.join(tmpDir, "runtime");
     fs.mkdirSync(runtimeDir, { recursive: true });

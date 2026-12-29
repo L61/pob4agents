@@ -93,7 +93,7 @@ describe("quoted '>' inside XML attributes", () => {
   });
 
   const liveEngineDir = resolveLiveEngineDir();
-  it("A/B live PoB2 load yields identical Witch/1_0/nodes for 'Act 1 -> Endgame' vs 'Act 1 to Endgame' via bridge, CLI load, and direct Lua load_xml", {
+  it("[engine] A/B live PoB2 load yields identical Witch/1_0/nodes for 'Act 1 -> Endgame' vs 'Act 1 to Endgame' via bridge, CLI load, and direct Lua load_xml", {
     skip: liveEngineDir.length === 0 ? "POB2_ENGINE_DIR not configured" : false,
   }, async () => {
     const xmlWithGt = buildWitchSpecXml("Act 1 -> Endgame");

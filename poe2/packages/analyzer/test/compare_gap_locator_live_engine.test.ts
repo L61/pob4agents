@@ -319,10 +319,10 @@ const PAIR_DEADLOCK_REF_XML = PAIR_ORDERED_REF_XML.replace(
   "Deadlock Buckler\nDesert Buckler\nImplicits: 0\n+35 to Dexterity\n+100 to maximum Life",
 );
 
-describe("compare gap locator live PoB2 engine integration", {
-  skip: LIVE_ENGINE_DIR.length === 0,
-}, () => {
-  it("runs bilateral PinnacleSustained normalization, atomic 1H+Focus->2H CoW slot attribution, unmetRequirements gating, WS2 skip, and zero source drift", async () => {
+describe("compare gap locator live PoB2 engine integration", () => {
+  it("[engine] runs bilateral PinnacleSustained normalization, atomic 1H+Focus->2H CoW slot attribution, unmetRequirements gating, WS2 skip, and zero source drift", {
+    skip: LIVE_ENGINE_DIR.length === 0,
+  }, async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-compare-gaps-live-"));
     const runtimeDir = path.join(tmpDir, "runtime");
     fs.mkdirSync(runtimeDir, { recursive: true });
@@ -428,7 +428,9 @@ describe("compare gap locator live PoB2 engine integration", {
     }
   });
 
-  it("carries item-granted skill supports in live PoB2 CoW slot attribution without cliff-negative DPS", async () => {
+  it("[engine] carries item-granted skill supports in live PoB2 CoW slot attribution without cliff-negative DPS", {
+    skip: LIVE_ENGINE_DIR.length === 0,
+  }, async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-compare-carry-live-"));
     const runtimeDir = path.join(tmpDir, "runtime");
     fs.mkdirSync(runtimeDir, { recursive: true });
@@ -483,7 +485,9 @@ describe("compare gap locator live PoB2 engine integration", {
     }
   });
 
-  it("blocks candidate gear that tries to self-satisfy its own Int requirement in live PoB2 engine", async () => {
+  it("[engine] blocks candidate gear that tries to self-satisfy its own Int requirement in live PoB2 engine", {
+    skip: LIVE_ENGINE_DIR.length === 0,
+  }, async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-compare-self-req-live-"));
     const runtimeDir = path.join(tmpDir, "runtime");
     fs.mkdirSync(runtimeDir, { recursive: true });
@@ -587,7 +591,9 @@ Implicits: 0
     }
   });
 
-  it("classifies 100% of live PoB2 Data/Bases/*.lua tags.twohand=true bases without Item Class headers (0 misclassified as 1h/unknown)", () => {
+  it("[engine-data] classifies 100% of live PoB2 Data/Bases/*.lua tags.twohand=true bases without Item Class headers (0 misclassified as 1h/unknown)", {
+    skip: LIVE_ENGINE_DIR.length === 0,
+  }, () => {
     const basesDir = path.join(resolveGameDir(LIVE_ENGINE_DIR), "Data", "Bases");
     let totalTwoHand = 0;
     const misses: string[] = [];
@@ -618,7 +624,9 @@ Implicits: 0
     assert.deepEqual(misses, [], `Misclassified twohand bases: ${misses.slice(0, 10).join("; ")}`);
   });
 
-  it("aligns live PoB2 StrengthSatisfiesMeleeWeaponsAndSkills (Jarngreipr) and atomic weapon pair ordered equipability vs mutual deadlock", async () => {
+  it("[engine] aligns live PoB2 StrengthSatisfiesMeleeWeaponsAndSkills (Jarngreipr) and atomic weapon pair ordered equipability vs mutual deadlock", {
+    skip: LIVE_ENGINE_DIR.length === 0,
+  }, async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-compare-req-rules-live-"));
     const runtimeDir = path.join(tmpDir, "runtime");
     fs.mkdirSync(runtimeDir, { recursive: true });

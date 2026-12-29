@@ -189,7 +189,7 @@ Adds 40 to 80 Cold Damage
 describe("@pob4agents/analyzer — live PoB2 baseFlags probe & zero-residue shadow config", () => {
   const engineDir = resolveLiveEngineDir();
 
-  it("matches upstream baseFlags status on Storm Caster / Bloodied Blade and stays silent on base_deal_no_damage (Elemental Sundering, Frozen Locus) & Spark", {
+  it("[engine] matches upstream baseFlags status on Storm Caster / Bloodied Blade and stays silent on base_deal_no_damage (Elemental Sundering, Frozen Locus) & Spark", {
     skip:
       engineDir.length === 0
         ? "Set POB2_ENGINE_DIR to a valid local PoB2 engine checkout to run live engine verification"
@@ -348,7 +348,7 @@ describe("@pob4agents/analyzer — live PoB2 baseFlags probe & zero-residue shad
     }
   });
 
-  it("applies shadow --config overrides in skills supports / ablate and what-if --set with zero slot residue", {
+  it("[engine] applies shadow --config overrides in skills supports / ablate and what-if --set with zero slot residue", {
     skip:
       engineDir.length === 0
         ? "Set POB2_ENGINE_DIR to a valid local PoB2 engine checkout to run live engine verification"

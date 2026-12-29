@@ -138,7 +138,7 @@ function assertNodePowerFullRowExactOrder(
 }
 
 describe("ElasticReadonlyPool live engine equivalence and worker_threads concurrency", () => {
-  it("boots concurrent LuaJIT replicas with zero CWD race and restores CWD on close", {
+  it("[engine] boots concurrent LuaJIT replicas with zero CWD race and restores CWD on close", {
     skip: LIVE_ENGINE_DIR === "" || LIVE_ASSETS === null ? "Live PoE2 engine not installed" : false,
     timeout: 60_000,
   }, async () => {
@@ -180,7 +180,7 @@ describe("ElasticReadonlyPool live engine equivalence and worker_threads concurr
     }
   });
 
-  it("matches 1-lane serial vs 3-lane elastic worker_threads bit-identically across batch kernels and build switches", {
+  it("[engine] matches 1-lane serial vs 3-lane elastic worker_threads bit-identically across batch kernels and build switches", {
     skip: LIVE_ENGINE_DIR === "" || LIVE_ASSETS === null ? "Live PoE2 engine not installed" : false,
     timeout: 120_000,
   }, async () => {
@@ -360,7 +360,7 @@ describe("ElasticReadonlyPool live engine equivalence and worker_threads concurr
     }
   });
 
-  it("deep-copies and restores nested configTab.input tables across rank_supports shadowConfigs passes and errors", {
+  it("[lua] deep-copies and restores nested configTab.input tables across rank_supports shadowConfigs passes and errors", {
     skip: LIVE_ENGINE_DIR === "" || LIVE_ASSETS === null ? "Live PoE2 engine not installed" : false,
     timeout: 60_000,
   }, () => {

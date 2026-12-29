@@ -567,7 +567,7 @@ describe("@pob4agents/lua-bridge Time-Lost overlapping radius jewel shield (#261
   const liveEngineDir = resolveLiveEngineDir();
   const hasRealEngine = liveEngineDir.length > 0;
 
-  it("stacks 1, 2, and 3 overlapping Time-Lost jewels on real PoB2 CalcSetup.lua without swallowing or double-counting", {
+  it("[lua] stacks 1, 2, and 3 overlapping Time-Lost jewels on real PoB2 CalcSetup.lua without swallowing or double-counting", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-tl-overlap-"));
@@ -648,7 +648,7 @@ describe("@pob4agents/lua-bridge Time-Lost overlapping radius jewel shield (#261
     }
   });
 
-  it("auto-retires with nativeFixed=true and zero double-counting when upstream #2619 is fixed", {
+  it("[lua] auto-retires with nativeFixed=true and zero double-counting when upstream #2619 is fixed", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-tl-native-"));
@@ -680,7 +680,7 @@ describe("@pob4agents/lua-bridge Time-Lost overlapping radius jewel shield (#261
     }
   });
 
-  it("stacks 2 real ModParser-parsed overlapping Time-Lost jewels end-to-end across get_stats, direct_calc, eval_scenario_envelope, and stale jewelHash edits", {
+  it("[engine] stacks 2 real ModParser-parsed overlapping Time-Lost jewels end-to-end across get_stats, direct_calc, eval_scenario_envelope, and stale jewelHash edits", {
     skip: !hasRealEngine,
   }, async () => {
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-tl-bridge-"));

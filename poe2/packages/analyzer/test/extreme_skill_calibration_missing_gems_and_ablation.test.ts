@@ -627,10 +627,10 @@ describe("extreme other.lua skill scanner, Storm Caster gate priority, interval 
   });
 });
 
-describe("extreme live PoB2 engine regression for Storm Caster, 5-support replace mode, and Body Armour rune ablation", {
-  skip: LIVE_ENGINE_DIR.length === 0,
-}, () => {
-  it("catches Storm Caster missing baseFlags, aligns triggerModel to other.lua, replaces 5-support cap in-place, vetoes Controlled Destruction on Crit, and computes non-zero Body Armour rune ablation", async () => {
+describe("extreme live PoB2 engine regression for Storm Caster, 5-support replace mode, and Body Armour rune ablation", () => {
+  it("[engine] catches Storm Caster missing baseFlags, aligns triggerModel to other.lua, replaces 5-support cap in-place, vetoes Controlled Destruction on Crit, and computes non-zero Body Armour rune ablation", {
+    skip: LIVE_ENGINE_DIR.length === 0,
+  }, async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-extreme-live-reg-"));
     const runtimeDir = path.join(tmpDir, "runtime");
     const outDir = path.join(tmpDir, "out");

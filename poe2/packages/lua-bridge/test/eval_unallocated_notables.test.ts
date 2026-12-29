@@ -197,7 +197,7 @@ describe("eval_unallocated_notables schema and live PoB2 engine contract", () =>
   });
 
   const engineDir = resolveLiveEngineDir();
-  it("evaluates all unlocked Notable+Keystone nodes across Near/Mid/Far distances with zero drift and preserves nodePowerMaxDepth", {
+  it("[engine] evaluates all unlocked Notable+Keystone nodes across Near/Mid/Far distances with zero drift and preserves nodePowerMaxDepth", {
     skip: engineDir.length === 0 ? "PoB2 engine not installed in environment" : false,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-eval-notables-"));
@@ -288,7 +288,7 @@ describe("eval_unallocated_notables schema and live PoB2 engine contract", () =>
     }
   });
 
-  it("keeps CombinedDPS and TotalDPS distinct from FullDPS on a FullDPS > 0 build unless useFullDPS is true", {
+  it("[engine] keeps CombinedDPS and TotalDPS distinct from FullDPS on a FullDPS > 0 build unless useFullDPS is true", {
     skip: engineDir.length === 0 ? "PoB2 engine not installed in environment" : false,
   }, async () => {
     const FULL_DPS_XML = `<?xml version="1.0" encoding="UTF-8"?>

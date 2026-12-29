@@ -228,7 +228,7 @@ const engineRoot = resolveEngineRoot(undefined, { env: process.env });
 const hasLocalEngine = isValidEngineDir(engineRoot);
 
 describe("@pob4agents/lua-bridge tree_topology_kernel spec.nodes precedence (LuaJIT)", () => {
-  it("prefers active spec.nodes over raw tree.nodes, preserves Abyssal Lich ascendancyName, reflects in-place mutations, and falls back when spec is absent", {
+  it("[lua] prefers active spec.nodes over raw tree.nodes, preserves Abyssal Lich ascendancyName, reflects in-place mutations, and falls back when spec is absent", {
     skip: !hasLocalEngine,
   }, () => {
     const tmpRuntime = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-switchable-topo-"));

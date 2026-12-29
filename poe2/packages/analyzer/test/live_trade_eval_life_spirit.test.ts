@@ -56,7 +56,7 @@ Implicits: 0
 const LIVE_ENGINE_DIR = resolveLiveEngineDir();
 
 describe("live PoB2 engine trade_eval_items lifeDelta/spiritDelta & ablateItemAffixes", () => {
-  it("emits real lifeDelta and spiritDelta from trade_eval_items and flags Spirit >= 15 as load-bearing", {
+  it("[engine] emits real lifeDelta and spiritDelta from trade_eval_items and flags Spirit >= 15 as load-bearing", {
     skip: LIVE_ENGINE_DIR.length === 0,
     timeout: 90_000,
   }, async () => {

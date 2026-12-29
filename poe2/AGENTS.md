@@ -28,7 +28,11 @@ pnpm install --frozen-lockfile
 pnpm lint                     # Biome; `pnpm format` rewrites
 pnpm arch-lint                # architecture gate
 pnpm typecheck                # tsc -b over the workspace
-pnpm test                     # tsc -b, then node --test in every package, each test process under a temp home (test-home.mjs)
+pnpm test                     # test:unit, including mocks and local transports, under a temporary home
+pnpm test:engine              # [engine] cases only, requires the installed PoB2 engine
+pnpm test:engine-data         # [engine-data] cases only, installed tables and dictionaries
+pnpm test:lua                 # [lua] cases only, isolated Lua harnesses
+pnpm test:e2e                 # build the SEA and run black-box binary tests
 pnpm data-pipeline            # Trade2 drift check (offline)
 pnpm assets:manifest          # re-sync assets/manifest.json after an asset edit
 pnpm golden-parity            # builds the CLI, then runs every parity suite against it

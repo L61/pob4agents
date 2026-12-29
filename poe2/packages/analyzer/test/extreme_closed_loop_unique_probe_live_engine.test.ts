@@ -661,7 +661,7 @@ describe("extreme closed-loop unit guards: 0-API tradeLink, slot protection, cat
 describe("extreme live PoB2 v0.28.1 closed-loop, unique probe, tree reallocate & remediation", () => {
   const engineDir = resolveLiveEngineDir();
 
-  it("runs offline with zero HTTP calls, skips protected slots, attaches 0-API securable tradeLink, exports code+build, preserves I1, and applies+reverts cleanly", {
+  it("[engine] runs offline with zero HTTP calls, skips protected slots, attaches 0-API securable tradeLink, exports code+build, preserves I1, and applies+reverts cleanly", {
     skip: engineDir.length === 0,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-extreme-p2-live-"));
@@ -807,7 +807,7 @@ describe("extreme live PoB2 v0.28.1 closed-loop, unique probe, tree reallocate &
     }
   });
 
-  it("runs P3 tree prune->reallocate and P5 deterministic gap closure / spirit remediation cleanly on live PoB2 v0.28.1", {
+  it("[engine] runs P3 tree prune->reallocate and P5 deterministic gap closure / spirit remediation cleanly on live PoB2 v0.28.1", {
     skip: engineDir.length === 0,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-extreme-tree-rem-"));

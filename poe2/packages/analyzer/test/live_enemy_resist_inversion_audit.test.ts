@@ -120,7 +120,7 @@ Hits have 100% chance to treat Enemy Monster Elemental Resistance values as inve
 describe("@pob4agents/analyzer — live PoB2 engine enemy resist, inversion & statSet verification", () => {
   const engineDir = resolveLiveEngineDir();
 
-  it("probes real Oil Barrage + Rakiata's Flow + Forces of Nature across Pinnacle/Boss/None, Elemental Weakness curse, StatSets, and Spell pen control", {
+  it("[engine] probes real Oil Barrage + Rakiata's Flow + Forces of Nature across Pinnacle/Boss/None, Elemental Weakness curse, StatSets, and Spell pen control", {
     skip:
       engineDir.length === 0
         ? "Set POB2_ENGINE_DIR to a valid local PoB2 engine checkout to run live engine verification"

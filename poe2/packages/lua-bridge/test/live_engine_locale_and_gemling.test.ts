@@ -73,7 +73,7 @@ describe("live headless LuaJIT locale switching and Gemling alt-quality RPCs", (
   const liveEngineDir = resolveLiveEngineDir();
   const hasRealEngine = liveEngineDir.length > 0;
 
-  it("verifies zh_translate.lua lazy loading, CN override priority, and abolished zh-CN TW fallback on real LuaJIT", {
+  it("[lua] verifies zh_translate.lua lazy loading, CN override priority, and abolished zh-CN TW fallback on real LuaJIT", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-zh-lazy-"));
@@ -187,7 +187,7 @@ io.stdout:flush()
     }
   });
 
-  it("lifts live zh-CN coverage across 1.0 Gems/Keystones/Notables/Ascendancy and passes official CN support names through support_rank_kernel.lua", {
+  it("[lua] lifts live zh-CN coverage across 1.0 Gems/Keystones/Notables/Ascendancy and passes official CN support names through support_rank_kernel.lua", {
     skip: !hasRealEngine,
   }, async () => {
     const assets = locatePoe2Assets();
@@ -310,7 +310,7 @@ io.stdout:flush()
     }
   });
 
-  it("injects CN override automatically and passes official CN support names through support_rank_kernel.lua", {
+  it("[engine] injects CN override automatically and passes official CN support names through support_rank_kernel.lua", {
     skip: !hasRealEngine,
   }, async () => {
     const assets = locatePoe2Assets();
@@ -428,7 +428,7 @@ io.stdout:flush()
     }
   });
 
-  it("emits localized *Zh under zh-CN and updates get_tree_topology cache on set_locale zh-TW / en", {
+  it("[engine] emits localized *Zh under zh-CN and updates get_tree_topology cache on set_locale zh-TW / en", {
     skip: !hasRealEngine,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-live-zh-"));
@@ -507,7 +507,7 @@ io.stdout:flush()
     }
   });
 
-  it("reports useAltGemQualityStats and effectiveQuality on real non-Gemling vs Gemling builds", {
+  it("[engine] reports useAltGemQualityStats and effectiveQuality on real non-Gemling vs Gemling builds", {
     skip: !hasRealEngine,
   }, async () => {
     const treeLoc = findTreeLua(liveEngineDir);

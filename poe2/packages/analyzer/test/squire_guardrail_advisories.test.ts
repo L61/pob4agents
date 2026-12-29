@@ -508,7 +508,7 @@ describe("Knight Squire anti-pruning guardrail across diagnose, load --intake, c
     );
   });
 
-  it("live PoB2 engine loads 5-slot 2H Pillar [Squire] XML with zero stat pollution and surfaces guardrail", {
+  it("[engine] live PoB2 engine loads 5-slot 2H Pillar [Squire] XML with zero stat pollution and surfaces guardrail", {
     skip: (() => {
       for (const raw of [process.env.POB2_ENGINE_DIR, process.env.POB2_ROOT]) {
         const trimmed = raw?.trim() ?? "";

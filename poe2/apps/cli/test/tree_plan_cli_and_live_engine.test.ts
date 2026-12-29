@@ -811,7 +811,7 @@ describe("pob2 tree plan CLI formatting, redTextGate & lightweight hints", () =>
 describe("live PoB2 engine tree plan, rank-wheels & proxy jewel mod verification", () => {
   const engineDir = resolveLiveEngineDir();
 
-  it("parses all 6 PoE2 Rare Jewel proxy templates with zero unparsed lines and runs full buildTreePlan + rankTreeWheelsLive", {
+  it("[engine] parses all 6 PoE2 Rare Jewel proxy templates with zero unparsed lines and runs full buildTreePlan + rankTreeWheelsLive", {
     skip: engineDir.length === 0 ? "POB2_ENGINE_DIR not configured" : false,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-tree-plan-live-"));

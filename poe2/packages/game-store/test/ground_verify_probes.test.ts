@@ -776,7 +776,7 @@ describe("@pob4agents/game-store ground --verify 1.0 playable-class and transiti
   });
 
   const liveEngineDir = resolveLiveEngineDir();
-  it("verifies playable classes and ignite probes against live installed engine", {
+  it("[engine-data] verifies playable classes and ignite probes against live installed engine", {
     skip: liveEngineDir.length === 0,
   }, async () => {
     const { assetsRoot } = readBundledTree10Lua();

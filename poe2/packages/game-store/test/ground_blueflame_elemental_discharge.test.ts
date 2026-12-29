@@ -333,7 +333,7 @@ describe("@pob4agents/game-store Blueflame Bracers, Frostflame & Elemental Disch
   });
 
   const liveEngineDir = resolveLiveEngineDir();
-  it("verifies all 3 Blueflame/ED cards with 0 needs_review against the installed live PoB2 engine", {
+  it("[engine-data] verifies all 3 Blueflame/ED cards with 0 needs_review against the installed live PoB2 engine", {
     skip: liveEngineDir.length === 0,
   }, async () => {
     const { assetsRoot } = locatePoe2Assets();

@@ -432,7 +432,7 @@ describe("BridgePool bounded live-slot eviction and CN build loading", () => {
   });
 
   const liveEngineDir = resolveLiveEngineDir();
-  it("loads Chinese 0_5 and 1_0 XML builds across bounded live slots against real PoB2 LuaJIT engine", {
+  it("[engine] loads Chinese 0_5 and 1_0 XML builds across bounded live slots against real PoB2 LuaJIT engine", {
     skip:
       liveEngineDir.length === 0
         ? "Set POB2_ENGINE_DIR to a valid PoB2 engine directory to run live slot eviction tests"

@@ -300,7 +300,7 @@ describe("live PoB2 engine regression suite: unique rank carry, CoW integrity, C
   const liveEngineDir = resolveLiveEngineDir();
   const hasRealEngine = liveEngineDir.length > 0;
 
-  it("prevents weapon-granted ghost DPS on Screamcatcher, replaces Charm slots without stacking, and scans past 300 uniques when maxScan is omitted", {
+  it("[engine] prevents weapon-granted ghost DPS on Screamcatcher, replaces Charm slots without stacking, and scans past 300 uniques when maxScan is omitted", {
     skip: !hasRealEngine,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-t4a-live-"));
@@ -478,7 +478,7 @@ describe("live PoB2 engine regression suite: unique rank carry, CoW integrity, C
     }
   });
 
-  it("keeps CoW free of undo leaks, empty jewel socket deletion, statSet bleed, and shield warning pollution", {
+  it("[engine] keeps CoW free of undo leaks, empty jewel socket deletion, statSet bleed, and shield warning pollution", {
     skip: !hasRealEngine,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-cow-integrity-live-"));
@@ -600,7 +600,7 @@ describe("live PoB2 engine regression suite: unique rank carry, CoW integrity, C
     }
   });
 
-  it("exposes live engine CooldownRecoveryMod for negative CDR and Temporalis without misreading +900% CDR", {
+  it("[engine] exposes live engine CooldownRecoveryMod for negative CDR and Temporalis without misreading +900% CDR", {
     skip: !hasRealEngine,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-t4e-live-"));
@@ -705,7 +705,7 @@ describe("live PoB2 engine regression suite: unique rank carry, CoW integrity, C
     }
   });
 
-  it("reports ~1.0x honest asLoaded dehydration on clean Pinnacle builds and recognizes 100% Chaos MoM across all 5 sites", {
+  it("[engine] reports ~1.0x honest asLoaded dehydration on clean Pinnacle builds and recognizes 100% Chaos MoM across all 5 sites", {
     skip: !hasRealEngine,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-t4cd-live-"));

@@ -143,7 +143,7 @@ Adds 20 to 40 Physical Damage
 const LIVE_ENGINE_DIR = resolveLiveEngineDir();
 
 describe("live PoB2 engine: Knight Summon Squire zero-pollution and round-trip", () => {
-  it("preserves 100% zero stat pollution, round-trips [Squire] ItemSet and nested skills, and stays 0-drift on non-Squire", {
+  it("[engine] preserves 100% zero stat pollution, round-trips [Squire] ItemSet and nested skills, and stays 0-drift on non-Squire", {
     skip: LIVE_ENGINE_DIR.length === 0 ? "POB2_ENGINE_DIR not configured" : false,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-live-squire-"));

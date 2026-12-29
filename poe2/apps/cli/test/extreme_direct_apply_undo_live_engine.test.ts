@@ -204,7 +204,7 @@ async function assertCompactAndFullExtremeExports(
 describe("pob2 extreme CLI + Daemon live closed loop: direct @xml ephemeral isolation, offline export, --apply and undo", () => {
   const engineDir = resolveLiveEngineDir();
 
-  it("executes direct @xml in ephemeral slot without touching main, exports offline code+build, then commits --apply and reverts cleanly via undo", {
+  it("[engine] executes direct @xml in ephemeral slot without touching main, exports offline code+build, then commits --apply and reverts cleanly via undo", {
     skip: engineDir.length === 0,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-extreme-cli-live-"));

@@ -538,7 +538,7 @@ describe("@pob4agents/game-store PoE2 1.0 gem obtainability classification and f
     }
   });
 
-  it("verifies obtainability filtering against the real installed PoB2 engine when present", (t) => {
+  it("[engine-data] verifies obtainability filtering against the real installed PoB2 engine when present", (t) => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-gem-obt-real-"));
     try {
       const realEngineDir = resolveEngineRoot(path.join(tmp, "rt"));

@@ -198,7 +198,7 @@ describe("extreme P5 Spirit rescue remediation (breakdown.entries + live CoW rep
   });
 
   const engineDir = resolveLiveEngineDir();
-  it("generates skill_gem_toggle from live PoB2 v0.28.1 get_spirit_breakdown and strictly reduces Spirit deficit on CoW replay", {
+  it("[engine] generates skill_gem_toggle from live PoB2 v0.28.1 get_spirit_breakdown and strictly reduces Spirit deficit on CoW replay", {
     skip: engineDir.length === 0,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-spirit-rescue-live-"));

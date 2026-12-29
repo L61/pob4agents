@@ -782,7 +782,7 @@ describe("@pob4agents/build-import passive tree URL offline decoding & cross-gam
   const liveEngineDir = process.env.POB2_ENGINE_DIR ?? "";
   const hasRealEngine = liveEngineDir.length > 0 && isValidEngineDir(liveEngineDir);
 
-  it("loads a decoded 1.0 Duelist (Master at Arms) passive-skill-tree URL into live LuaJIT PoB2 with all nodes intact", {
+  it("[engine] loads a decoded 1.0 Duelist (Master at Arms) passive-skill-tree URL into live LuaJIT PoB2 with all nodes intact", {
     skip: !hasRealEngine,
   }, async () => {
     // Connected Duelist (50986) -> 59915 + Master at Arms (62386) -> 34463 -> 50042 (Manifold Master), 42459, 45394

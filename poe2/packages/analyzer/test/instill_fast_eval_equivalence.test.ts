@@ -796,7 +796,7 @@ describe("instill rank two-pass fast screening and exact verification", () => {
   });
 
   const engineDir = resolveLiveEngineDir();
-  it("matches unaccelerated single-pass evaluation with zero ranking/value drift on live PoB2 engine across all metrics, 40/41 threshold, Necromantic Talisman, and duplicate modKeys", {
+  it("[engine] matches unaccelerated single-pass evaluation with zero ranking/value drift on live PoB2 engine across all metrics, 40/41 threshold, Necromantic Talisman, and duplicate modKeys", {
     skip: engineDir.length === 0 ? "PoB2 engine not installed in environment" : false,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-instill-fast-eq-"));

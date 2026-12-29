@@ -465,7 +465,7 @@ describe("Daemon slot load idempotency, WeGame resident cache, and diagnose Mark
   });
 
   const liveEngineDir = resolveLiveEngineDir();
-  it("reuses live PoB2 v0.26.0 slot via idempotent fast-path on repeated identical load", {
+  it("[engine] reuses live PoB2 v0.26.0 slot via idempotent fast-path on repeated identical load", {
     skip: liveEngineDir.length === 0,
   }, async () => {
     const rtDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-live-idemp-"));

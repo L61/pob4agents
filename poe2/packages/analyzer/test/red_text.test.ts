@@ -809,7 +809,7 @@ describe("@pob4agents/analyzer — PoE2 red-text triage, single-source dedup & w
   const envEngineDir = process.env.POB2_ENGINE_DIR?.trim() ?? "";
   const hasRealEngine = envEngineDir.length > 0 && isValidEngineDir(envEngineDir);
 
-  it("validates red_text_probe against real PoB2 LuaJIT engine (extra vs no-op, variants, keystone, flask/charm, radius inner drop, WS1/WS2, customMods, Fox Idol)", {
+  it("[engine] validates red_text_probe against real PoB2 LuaJIT engine (extra vs no-op, variants, keystone, flask/charm, radius inner drop, WS1/WS2, customMods, Fox Idol)", {
     skip: !hasRealEngine,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-redtext-live-"));

@@ -493,7 +493,7 @@ describe("@pob4agents/lua-bridge SkillsTab GemGroupCount shield", () => {
   const useSystemLuajit = engineDir.length === 0 && hasSystemLuajit();
   const canRunLua = engineDir.length > 0 || useSystemLuajit;
 
-  it("executes poe2_shields.lua in LuaJIT to verify diagnostics, companion/source/granted exclusions, 9 normal groups, and Lineage tracking", {
+  it("[lua] executes poe2_shields.lua in LuaJIT to verify diagnostics, companion/source/granted exclusions, 9 normal groups, and Lineage tracking", {
     skip: !canRunLua,
   }, () => {
     const assets = locatePoe2Assets();
@@ -511,7 +511,7 @@ describe("@pob4agents/lua-bridge SkillsTab GemGroupCount shield", () => {
     assert.equal(ownValue(parsed, "normalSupportLineage"), false);
   });
 
-  it("bypasses skillsTabShield when upstream fixes GemGroupCount (with class helper metatable) and forwards nil-containing CalcsTab varargs/returns", {
+  it("[lua] bypasses skillsTabShield when upstream fixes GemGroupCount (with class helper metatable) and forwards nil-containing CalcsTab varargs/returns", {
     skip: !canRunLua,
   }, () => {
     const assets = locatePoe2Assets();
@@ -541,7 +541,7 @@ describe("@pob4agents/lua-bridge SkillsTab GemGroupCount shield", () => {
     assert.equal(ownValue(parsed, "ret4Nil"), true);
   });
 
-  it("bypasses skillsTabShield via POB2_DISABLE_SKILLS_SHIELD=1 without disabling mainOutputShield", {
+  it("[lua] bypasses skillsTabShield via POB2_DISABLE_SKILLS_SHIELD=1 without disabling mainOutputShield", {
     skip: !canRunLua,
   }, () => {
     const assets = locatePoe2Assets();

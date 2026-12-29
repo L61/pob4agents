@@ -118,7 +118,7 @@ const LIVE_ENGINE_DIR = resolveLiveEngineDir();
 const POB_COLOR_RE = /\^x[0-9a-fA-F]{6}|\^[0-9]/;
 
 describe("live PoB2 Lua precision kernels (CI chaosImmune, FullDPS scope, trade carry, color strip, set_gem guard)", () => {
-  it("preserves CI chaosImmune semantics, multi-FullDPS scope, trade granted-skill carry/drop, clean node_power, and item-granted set_gem guard", {
+  it("[engine] preserves CI chaosImmune semantics, multi-FullDPS scope, trade granted-skill carry/drop, clean node_power, and item-granted set_gem guard", {
     skip: LIVE_ENGINE_DIR.length === 0,
     timeout: 120_000,
   }, async () => {

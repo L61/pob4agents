@@ -702,7 +702,7 @@ describe("Trade2 rare-slot query extraction, timeout passthrough, fail-closed er
 describe("Live PoB2 engine trade_generate_query & trade_eval_items on rare slots", () => {
   const liveEngineDir = resolveLiveEngineDir();
 
-  it("generates weighted securable queries for Ring 1, Gloves, Weapon 1, surfaces captured_err, and evaluates swaps without build drift", {
+  it("[engine] generates weighted securable queries for Ring 1, Gloves, Weapon 1, surfaces captured_err, and evaluates swaps without build drift", {
     skip:
       liveEngineDir.length === 0
         ? "Set POB2_ENGINE_DIR to run live PoB2 trade kernel tests."

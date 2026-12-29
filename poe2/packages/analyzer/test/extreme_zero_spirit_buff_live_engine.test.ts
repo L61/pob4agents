@@ -27,10 +27,10 @@ function resolveLiveEngineDir(): string {
 
 const LIVE_ENGINE_DIR = resolveLiveEngineDir();
 
-describe("extreme zero-spirit buff support live PoB2 engine integration", {
-  skip: LIVE_ENGINE_DIR.length === 0,
-}, () => {
-  it("mines data-driven zero-spirit buff supports for open persistent buffs, skips full 6-link buff groups, preserves SpiritUnreserved >= 0, and leaves source unmodified", async () => {
+describe("extreme zero-spirit buff support live PoB2 engine integration", () => {
+  it("[engine] mines data-driven zero-spirit buff supports for open persistent buffs, skips full 6-link buff groups, preserves SpiritUnreserved >= 0, and leaves source unmodified", {
+    skip: LIVE_ENGINE_DIR.length === 0,
+  }, async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-extreme-buff-live-"));
     const runtimeDir = path.join(tmpDir, "runtime");
     const outDir = path.join(tmpDir, "out");

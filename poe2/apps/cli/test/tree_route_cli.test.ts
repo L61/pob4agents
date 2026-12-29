@@ -546,7 +546,7 @@ describe("@pob4agents/pob2-cli tree route, steiner, data tree --id, and live app
     assert.equal(badKind.code, 1);
   });
 
-  it("live PoB2 v0.26.0 round-trip: tree route --apply commits 3-WS with 0 dropped nodes, undo reverts, and what-if tree.replace dry-run leaves zero residue", {
+  it("[engine] live PoB2 v0.26.0 round-trip: tree route --apply commits 3-WS with 0 dropped nodes, undo reverts, and what-if tree.replace dry-run leaves zero residue", {
     timeout: 120_000,
   }, async (t) => {
     const engineDir = resolveLiveEngineDir();

@@ -389,7 +389,7 @@ describe("@pob4agents/analyzer — PoE2 1.0 ConfigOptions.lua semantic aliases, 
   const envEngineDir = process.env.POB2_ENGINE_DIR?.trim() ?? "";
   const hasRealEngine = envEngineDir.length > 0 && isValidEngineDir(envEngineDir);
 
-  it("validates widened semantic aliases directly against real PoB2 Modules/ConfigOptions.lua when POB2_ENGINE_DIR is set", {
+  it("[engine-data] validates widened semantic aliases directly against real PoB2 Modules/ConfigOptions.lua when POB2_ENGINE_DIR is set", {
     skip: !hasRealEngine,
   }, () => {
     const realCatalog = loadConfigOptionsFromEngine({ engineDir: envEngineDir });

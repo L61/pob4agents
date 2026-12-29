@@ -116,7 +116,7 @@ describe("@pob4agents/lua-bridge unique_rank_kernel determinism", () => {
     assert.match(runSrc, /row\._sortKey\s*=\s*nil/);
   });
 
-  it("ranks same-title Grand Spectrum jewels and maxScan truncations deterministically across permuted Lua hash tables", {
+  it("[lua] ranks same-title Grand Spectrum jewels and maxScan truncations deterministically across permuted Lua hash tables", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-unique-det-lua-"));
@@ -287,7 +287,7 @@ io.stdout:flush()
     }
   });
 
-  it("returns byte-identical Helmet rank_uniques_slot results across consecutive real PoB2 engine calls (full and maxScan=10)", {
+  it("[engine] returns byte-identical Helmet rank_uniques_slot results across consecutive real PoB2 engine calls (full and maxScan=10)", {
     skip: !hasRealEngine,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-unique-det-live-"));
@@ -340,7 +340,7 @@ io.stdout:flush()
     }
   });
 
-  it("matches unique mod-body lines and PobToolsTranslateDisplay ZH names/mods in unique_rank_kernel search", {
+  it("[lua] matches unique mod-body lines and PobToolsTranslateDisplay ZH names/mods in unique_rank_kernel search", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-unique-search-lua-"));

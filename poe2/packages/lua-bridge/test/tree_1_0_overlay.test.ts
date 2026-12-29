@@ -368,7 +368,7 @@ describe("@pob4agents/lua-bridge 1.0 passive tree overlay", () => {
   const liveEngineDir = resolveLiveEngineDir();
   const hasRealEngine = liveEngineDir.length > 0;
 
-  it("retires Lua overlay shield silently when native TreeData/1_0/tree.lua exists in cwd", {
+  it("[lua] retires Lua overlay shield silently when native TreeData/1_0/tree.lua exists in cwd", {
     skip: !hasRealEngine,
   }, () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-lua-overlay-retire-"));
@@ -425,7 +425,7 @@ io.stdout:flush()
     }
   });
 
-  it("boots live LuaJIT PoB2 with 1.0 tree (native self-retirement or overlay), validates Duelist/Shadow/radii, and preserves 0.5.5 compat", {
+  it("[engine] boots live LuaJIT PoB2 with 1.0 tree (native self-retirement or overlay), validates Duelist/Shadow/radii, and preserves 0.5.5 compat", {
     skip: !hasRealEngine,
   }, async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-live-1_0-smoke-"));

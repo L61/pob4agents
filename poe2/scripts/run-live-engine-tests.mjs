@@ -1,21 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { caseCounts, ENGINE_TIERS, liveCount, testArgs, tierPattern } from "./run-unit-tests.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DEFAULT_POE2_ROOT = path.resolve(__dirname, "..");
-
-const LIVE_ENGINE_SYMBOL_RE =
-  /\b(?:hasRealEngine|canRunLua|LIVE_ENGINE_DIR|liveEngineDir|resolveRealEngine|findRealEngine|findLiveEngine)\b/;
-const ENV_ENGINE_DIR_RE =
-  /process\.env(?:\.POB2_ENGINE_DIR|\[\s*["']POB2_ENGINE_DIR["']\s*\]|\[\s*POB2_ENV_KEYS\.ENGINE_DIR\s*\])/;
-const SKIP_OR_EARLY_RETURN_RE = /(?:skip\s*:|\bt\.skip\b|return\s*;)/;
-const RESOLVE_ENGINE_ROOT_RE = /resolveEngineRoot\s*\(/;
-const EXISTS_GUARD_RE = /(?:skip\s*:|\bt\.skip\b|if\s*\(\s*!fs\.existsSync)/;
 
 function walkTestFiles(dir, out) {
   if (!fs.existsSync(dir)) {
@@ -37,25 +31,15 @@ function walkTestFiles(dir, out) {
   }
 }
 
-export function isLiveEngineTestSource(sourceText) {
-  if (LIVE_ENGINE_SYMBOL_RE.test(sourceText)) {
-    return true;
-  }
-  if (ENV_ENGINE_DIR_RE.test(sourceText) && SKIP_OR_EARLY_RETURN_RE.test(sourceText)) {
-    return true;
-  }
-  if (RESOLVE_ENGINE_ROOT_RE.test(sourceText) && EXISTS_GUARD_RE.test(sourceText)) {
-    return true;
-  }
-  return false;
-}
-
 export function sourceTestToDistJs(relPosixTsPath) {
   const parts = relPosixTsPath.split("/");
   if (parts.length < 4 || parts[2] !== "test" || !relPosixTsPath.endsWith(".test.ts")) {
     throw new Error(`Unexpected workspace test path layout: ${relPosixTsPath}`);
   }
-  const rest = parts.slice(3).join("/").replace(/\.test\.ts$/, ".test.js");
+  const rest = parts
+    .slice(3)
+    .join("/")
+    .replace(/\.test\.ts$/, ".test.js");
   return `${parts[0]}/${parts[1]}/dist/test/${rest}`;
 }
 
@@ -63,6 +47,7 @@ export function discoverLiveEngineTests(poe2Root = DEFAULT_POE2_ROOT, options = 
   const excludeSet = new Set(
     (options.exclude ?? []).map((item) => item.trim().replaceAll("\\", "/")).filter(Boolean),
   );
+  const includeSet = new Set((options.include ?? []).map((item) => item.replaceAll("\\", "/")));
   const discovered = [];
   for (const group of ["packages", "apps"]) {
     const groupDir = path.join(poe2Root, group);
@@ -80,21 +65,17 @@ export function discoverLiveEngineTests(poe2Root = DEFAULT_POE2_ROOT, options = 
       for (const filePath of files) {
         const relTs = path.relative(poe2Root, filePath).replaceAll("\\", "/");
         const content = fs.readFileSync(filePath, "utf8");
-        if (!isLiveEngineTestSource(content)) {
+        const cases = liveCount(caseCounts(content), options.tier);
+        if (cases === 0) {
           continue;
         }
         const relJs = sourceTestToDistJs(relTs);
         const baseTs = path.posix.basename(relTs);
         const baseJs = path.posix.basename(relJs);
-        if (
-          excludeSet.has(relTs) ||
-          excludeSet.has(relJs) ||
-          excludeSet.has(baseTs) ||
-          excludeSet.has(baseJs)
-        ) {
-          continue;
-        }
-        discovered.push({ relTs, relJs });
+        const names = [relTs, relJs, baseTs, baseJs];
+        if (includeSet.size > 0 && !names.some((key) => includeSet.has(key))) continue;
+        if (names.some((key) => excludeSet.has(key))) continue;
+        discovered.push({ relTs, relJs, cases });
       }
     }
   }
@@ -117,9 +98,10 @@ export function parseTapSummary(tapText) {
   };
 }
 
-function passesLiveGate(exitCode, summary) {
+function passesLiveGate(exitCode, summary, expected) {
   return (
     exitCode === 0 &&
+    summary.tests === expected &&
     summary.pass >= 1 &&
     summary.pass === summary.tests &&
     summary.fail === 0 &&
@@ -138,6 +120,8 @@ function parseCliArgs(argv) {
     noStdout: false,
     tapOut: null,
     exclude: [],
+    include: [],
+    tier: undefined,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -151,12 +135,17 @@ function parseCliArgs(argv) {
       opts.allowFailure = true;
     } else if (arg === "--no-stdout") {
       opts.noStdout = true;
-    } else if (arg === "--exclude") {
+    } else if (arg === "--tier") {
+      const tier = argv[++i];
+      if (!ENGINE_TIERS.includes(tier))
+        throw new Error(`Expected --tier ${ENGINE_TIERS.join("|")}`);
+      opts.tier = tier;
+    } else if (arg === "--include" || arg === "--exclude") {
       const val = argv[i + 1];
       if (!val || val.startsWith("--")) {
-        throw new Error("Missing value for --exclude");
+        throw new Error(`Missing value for ${arg}`);
       }
-      opts.exclude.push(val);
+      (arg === "--include" ? opts.include : opts.exclude).push(val);
       i += 1;
     } else if (arg === "--tap-out") {
       const val = argv[i + 1];
@@ -172,9 +161,89 @@ function parseCliArgs(argv) {
   return opts;
 }
 
+function checkTierIsolation() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-test-selection-"));
+  try {
+    const header = [
+      "// SPDX-License-Identifier: GPL-3.0-only",
+      'import assert from "node:assert/strict";',
+      'import { it } from "node:test";',
+    ];
+    const mixed = [
+      ...header,
+      'it("unit", () => assert.equal(process.env.POB2_ENGINE_DIR, undefined));',
+      'it("[engine] real", () => assert.equal(process.env.POB2_ENGINE_DIR, "selected"));',
+      'it("[engine-data] data", () => assert.fail("wrong tier"));',
+      'it("[lua] harness", () => assert.fail("wrong tier"));',
+    ].join("\n");
+    const only = [...header, 'it("[engine] another", () => {});'].join("\n");
+    fs.mkdirSync(path.join(dir, "test"));
+    fs.mkdirSync(path.join(dir, "dist/test"), { recursive: true });
+    for (const [name, source] of [
+      ["mixed", mixed],
+      ["only", only],
+    ]) {
+      fs.writeFileSync(path.join(dir, "test", `${name}.test.ts`), source);
+      fs.writeFileSync(path.join(dir, "dist/test", `${name}.test.js`), source);
+    }
+    const env = { ...process.env, POB2_ENGINE_DIR: "selected" };
+    delete env.POB4AGENTS2_TEST_ORIGINAL_ENV;
+    const commands = [
+      [path.join(__dirname, "run-unit-tests.mjs"), "--test-reporter=tap"],
+      [
+        ...testArgs("engine"),
+        "--test-reporter=tap",
+        `--test-name-pattern=${tierPattern("engine")}`,
+        "dist/test/mixed.test.js",
+      ],
+    ];
+    for (const args of commands) {
+      const run = spawnSync(process.execPath, args, { encoding: "utf8", cwd: dir, env });
+      assert.equal(run.status, 0, run.stderr || run.stdout);
+      assert.equal(passesLiveGate(run.status, parseTapSummary(run.stdout), 1), true, run.stdout);
+      assert.doesNotMatch(run.stdout, /^1\.\.0$/m);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 function runSelfTest() {
+  checkTierIsolation();
+  const mixed = caseCounts(
+    [
+      'it("uses hasRealEngine and a fake POB2_ENGINE_DIR", () => {});',
+      '  it("[engine] integration", () => {});',
+      '  it(\n    "[engine-data] catalog", () => {});',
+      '  it("[lua] harness", () => {});',
+      '// it("[engine] commented out", () => {});',
+      'describe("[engine] suite title", () => {});',
+    ].join("\n"),
+  );
+  assert.deepEqual(mixed, { unit: 1, engine: 1, "engine-data": 1, lua: 1 });
+  assert.equal(liveCount(mixed), 3);
+  assert.equal(liveCount(mixed, "engine"), 1);
+  assert.equal(new RegExp(tierPattern("engine")).test("[engine-data] catalog"), false);
   const all = discoverLiveEngineTests(DEFAULT_POE2_ROOT);
-  assert.ok(all.length >= 44, `Expected >= 44 discovered live-engine test files, got ${all.length}`);
+  assert.ok(
+    all.length >= 44,
+    `Expected >= 44 discovered live-engine test files, got ${all.length}`,
+  );
+  for (const dir of new Set(all.map(({ relTs }) => relTs.split("/test/")[0]))) {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(DEFAULT_POE2_ROOT, dir, "package.json"), "utf8"),
+    );
+    assert.ok(
+      manifest.scripts.test.includes("scripts/run-unit-tests.mjs"),
+      `${dir} must filter engine cases out of unit runs`,
+    );
+  }
+  const gem = discoverLiveEngineTests(DEFAULT_POE2_ROOT, {
+    tier: "engine-data",
+    include: ["gem_obtainability.test.js"],
+  });
+  assert.equal(gem.length, 1);
+  assert.equal(gem[0].cases, 1);
   const rels = new Set(all.map((entry) => entry.relJs));
   for (const required of [
     "packages/lua-bridge/dist/test/live_engine_rpcs.test.js",
@@ -210,13 +279,14 @@ function runSelfTest() {
     skipped: 0,
     todo: 0,
   });
-  assert.equal(passesLiveGate(0, summary), true);
-  assert.equal(passesLiveGate(1, summary), false);
+  assert.equal(passesLiveGate(0, summary, 120), true);
+  assert.equal(passesLiveGate(0, summary, 121), false);
+  assert.equal(passesLiveGate(1, summary, 120), false);
   for (const key of ["skipped", "cancelled", "todo", "fail"]) {
-    assert.equal(passesLiveGate(0, { ...summary, pass: 119, [key]: 1 }), false);
-    assert.equal(passesLiveGate(0, { ...summary, [key]: -1 }), false);
+    assert.equal(passesLiveGate(0, { ...summary, pass: 119, [key]: 1 }, 120), false);
+    assert.equal(passesLiveGate(0, { ...summary, [key]: -1 }, 120), false);
   }
-  assert.equal(passesLiveGate(0, { ...summary, pass: 0, tests: 0 }), false);
+  assert.equal(passesLiveGate(0, { ...summary, pass: 0, tests: 0 }, 0), false);
 
   console.log(
     `run-live-engine-tests self-test OK: discovered ${all.length} live-engine test files (${filtered.length} without wegame_engine_coverage_gate).`,
@@ -225,11 +295,20 @@ function runSelfTest() {
 
 async function runNodeTests(testFiles, options) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", ...testFiles], {
-      cwd: DEFAULT_POE2_ROOT,
-      env: process.env,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+    const child = spawn(
+      process.execPath,
+      [
+        ...testArgs("engine"),
+        "--test-reporter=tap",
+        `--test-name-pattern=${tierPattern(options.tier)}`,
+        ...testFiles,
+      ],
+      {
+        cwd: DEFAULT_POE2_ROOT,
+        env: process.env,
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    );
     const stdoutChunks = [];
     child.stdout.on("data", (chunk) => {
       stdoutChunks.push(chunk);
@@ -259,7 +338,7 @@ async function main() {
     return 0;
   }
 
-  const discovered = discoverLiveEngineTests(DEFAULT_POE2_ROOT, { exclude: opts.exclude });
+  const discovered = discoverLiveEngineTests(DEFAULT_POE2_ROOT, opts);
   if (discovered.length === 0) {
     console.error("No live-engine test files discovered.");
     return 1;
@@ -281,9 +360,18 @@ async function main() {
     return 1;
   }
 
+  for (const { relJs, cases } of discovered) {
+    const compiled = fs.readFileSync(path.join(DEFAULT_POE2_ROOT, relJs), "utf8");
+    if (liveCount(caseCounts(compiled), opts.tier) !== cases) {
+      throw new Error(`Stale test declarations in ${relJs}. Run 'pnpm typecheck' first.`);
+    }
+  }
+  const expected = discovered.reduce((n, entry) => n + entry.cases, 0);
   const jsFiles = discovered.map((entry) => entry.relJs);
   if (!opts.noStdout) {
-    console.log(`Discovered ${jsFiles.length} live-engine test files.`);
+    console.log(
+      `Selected ${expected} ${opts.tier ?? "engine, engine-data and Lua"} cases in ${jsFiles.length} files.`,
+    );
   }
   const { exitCode, tapText } = await runNodeTests(jsFiles, opts);
   const summary = parseTapSummary(tapText);
@@ -293,9 +381,9 @@ async function main() {
     );
   }
   if (opts.requireZeroSkips) {
-    if (!passesLiveGate(exitCode, summary)) {
+    if (!passesLiveGate(exitCode, summary, expected) || /^1\.\.0\r?$/m.test(tapText)) {
       console.error(
-        `Live engine gate failed: expected every test to pass, got exitCode=${exitCode}, tests=${summary.tests}, pass=${summary.pass}, fail=${summary.fail}, skipped=${summary.skipped}, cancelled=${summary.cancelled}, todo=${summary.todo}`,
+        `Live engine gate failed: expected every test to pass (${expected} cases), got exitCode=${exitCode}, tests=${summary.tests}, pass=${summary.pass}, fail=${summary.fail}, skipped=${summary.skipped}, cancelled=${summary.cancelled}, todo=${summary.todo}`,
       );
       return 1;
     }

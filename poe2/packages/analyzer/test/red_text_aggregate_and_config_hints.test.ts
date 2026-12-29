@@ -558,7 +558,7 @@ describe("@pob4agents/analyzer — red-text source aggregation and ConfigOptions
   const envEngineDir = process.env.POB2_ENGINE_DIR?.trim() ?? "";
   const hasRealEngine = envEngineDir.length > 0 && isValidEngineDir(envEngineDir);
 
-  it("validates real PoB2 Modules/ConfigOptions.lua, TreeData notables/keystones, and Data/Skills inherent quality when POB2_ENGINE_DIR is set", {
+  it("[engine-data] validates real PoB2 Modules/ConfigOptions.lua, TreeData notables/keystones, and Data/Skills inherent quality when POB2_ENGINE_DIR is set", {
     skip: !hasRealEngine,
   }, () => {
     const realOptions = loadConfigOptionsFromEngine({ engineDir: envEngineDir });

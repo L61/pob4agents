@@ -109,7 +109,7 @@ io.stdout:flush()
 }
 
 describe("corpse explosion (#2737) and BuildOutput mainSkill fallback shields", () => {
-  it("populates mainEnv.player.mainSkill and itemWarnings when CalcsTab:BuildOutput throws", (t) => {
+  it("[lua] populates mainEnv.player.mainSkill and itemWarnings when CalcsTab:BuildOutput throws", (t) => {
     const engineDir = resolveEngineDirForShieldTest();
     if (engineDir.length === 0 && !hasSystemLuajit()) {
       t.skip("No LuaJIT runtime available in this environment");
@@ -163,7 +163,7 @@ io.write(json_val({
     assert.equal(ownValue(res, "hasCalcsOutput"), true);
   });
 
-  it("patches broken #2737 Frozen Spite and Bone Shrapnel definitions and auto-retires on fixed upstream data", (t) => {
+  it("[lua] patches broken #2737 Frozen Spite and Bone Shrapnel definitions and auto-retires on fixed upstream data", (t) => {
     const engineDir = resolveEngineDirForShieldTest();
     if (engineDir.length === 0 && !hasSystemLuajit()) {
       t.skip("No LuaJIT runtime available in this environment");

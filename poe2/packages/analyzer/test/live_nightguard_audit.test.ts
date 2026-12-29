@@ -137,7 +137,7 @@ describe("@pob4agents/analyzer — live PoB2 Nightguard (#2764) calculation, leg
   const engineDir = resolveLiveEngineDir();
   const hasNightguardEngine = engineSupportsNightguard(engineDir);
 
-  it("computes Embrace the Night Nightguard independently of Shadow Darkness, migrates reservedDarkness XML, and emits reservedNightguard config hints", {
+  it("[engine] computes Embrace the Night Nightguard independently of Shadow Darkness, migrates reservedDarkness XML, and emits reservedNightguard config hints", {
     skip:
       engineDir.length === 0
         ? "Set POB2_ENGINE_DIR to a valid local PoB2 engine checkout to run live engine verification"

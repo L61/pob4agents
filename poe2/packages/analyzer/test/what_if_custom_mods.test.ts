@@ -217,7 +217,7 @@ describe("@pob4agents/analyzer — what-if customMods real-engine calculation, C
   const envEngineDir = process.env.POB2_ENGINE_DIR?.trim() ?? "";
   const hasRealEngine = envEngineDir.length > 0 && isValidEngineDir(envEngineDir);
 
-  it("computes real PoB2 Life delta for what-if customMods and rolls back cleanly with zero POE2-NO-OP leak on consecutive runs", {
+  it("[engine] computes real PoB2 Life delta for what-if customMods and rolls back cleanly with zero POE2-NO-OP leak on consecutive runs", {
     skip: !hasRealEngine,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-whatif-cmods-live-"));

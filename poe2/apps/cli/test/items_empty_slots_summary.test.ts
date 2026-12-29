@@ -565,7 +565,7 @@ describe("pob2 items default Markdown empty-slots summary", () => {
     .map((v) => v?.trim() ?? "")
     .find((v) => v.length > 0 && isValidEngineDir(v));
 
-  it("verifies empty-slots summary and 2H offhand occupancy on a legal build against the real PoB2 engine", {
+  it("[engine] verifies empty-slots summary and 2H offhand occupancy on a legal build against the real PoB2 engine", {
     skip: liveEngineDir === undefined,
   }, async () => {
     const engineDir = liveEngineDir ?? "";

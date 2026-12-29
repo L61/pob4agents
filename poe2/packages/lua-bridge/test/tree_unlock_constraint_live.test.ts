@@ -76,7 +76,7 @@ Adds 20 to 40 Physical Damage
 const LIVE_ENGINE_DIR = resolveLiveEngineDir();
 
 describe("live PoB2 1.0 Lua kernels unlockConstraint enforcement", () => {
-  it("enforces Oracle hidden (45422) and multi-prereq (60267) unlockConstraint across topology, node_power, isolated eval/toggle, and eval_node_paths", {
+  it("[engine] enforces Oracle hidden (45422) and multi-prereq (60267) unlockConstraint across topology, node_power, isolated eval/toggle, and eval_node_paths", {
     skip: LIVE_ENGINE_DIR.length === 0 ? "PoB2 live engine not installed" : false,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-unlock-constraint-"));

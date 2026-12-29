@@ -12,7 +12,7 @@
   },
   "scripts": {
     "build": "tsc -b",
-    "test": "node --import ../../test-home.mjs --test dist/test/*.test.js"
+    "test": "node ../../scripts/run-unit-tests.mjs"
   },
   "dependencies": {
     "@pob4agents/core": "workspace:*",

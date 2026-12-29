@@ -200,7 +200,7 @@ const TABLE_CASES: readonly SanitiseCase[] = [
 ];
 
 describe("poe2_utf8_sanitise_shield.lua table-driven unit tests (engine-independent)", () => {
-  it("installs over legacy Windows-1252 sanitiseText and satisfies all UTF-8 / Win1252 / markup / accent cases", (t) => {
+  it("[lua] installs over legacy Windows-1252 sanitiseText and satisfies all UTF-8 / Win1252 / markup / accent cases", (t) => {
     const engineDir = resolveEngineDirForShieldTest();
     if (engineDir.length === 0 && !hasSystemLuajit()) {
       t.skip("No LuaJIT runtime available in this environment");
@@ -267,7 +267,7 @@ io.write(json_val({
     }
   });
 
-  it("honors POB2_DISABLE_UTF8_SANITISE_SHIELD=1 without patching _G.sanitiseText", (t) => {
+  it("[lua] honors POB2_DISABLE_UTF8_SANITISE_SHIELD=1 without patching _G.sanitiseText", (t) => {
     const engineDir = resolveEngineDirForShieldTest();
     if (engineDir.length === 0 && !hasSystemLuajit()) {
       t.skip("No LuaJIT runtime available in this environment");
@@ -311,7 +311,7 @@ io.write(json_val({
     assert.equal(ownValue(res, "sample"), "LEGACY_ORIG");
   });
 
-  it("auto-retires with upstreamFixed=true when upstream _G.sanitiseText already preserves UTF-8", (t) => {
+  it("[lua] auto-retires with upstreamFixed=true when upstream _G.sanitiseText already preserves UTF-8", (t) => {
     const engineDir = resolveEngineDirForShieldTest();
     if (engineDir.length === 0 && !hasSystemLuajit()) {
       t.skip("No LuaJIT runtime available in this environment");

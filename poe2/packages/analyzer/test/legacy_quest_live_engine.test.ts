@@ -58,10 +58,10 @@ const SANITIZED_LEGACY_NINJA_XML = `<?xml version="1.0" encoding="UTF-8"?>
 \t</Config>
 </PathOfBuilding2>`;
 
-describe("legacy Config quest rewards live PoB2 engine restoration", {
-  skip: LIVE_ENGINE_DIR.length === 0,
-}, () => {
-  it("restores +100 campaign Spirit and +15% elemental resistances in live v0.27.0 engine and re-imports idempotently", async () => {
+describe("legacy Config quest rewards live PoB2 engine restoration", () => {
+  it("[engine] restores +100 campaign Spirit and +15% elemental resistances in live v0.27.0 engine and re-imports idempotently", {
+    skip: LIVE_ENGINE_DIR.length === 0,
+  }, async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-legacy-quest-live-"));
     const runtimeDir = path.join(tmpDir, "runtime");
     fs.mkdirSync(runtimeDir, { recursive: true });

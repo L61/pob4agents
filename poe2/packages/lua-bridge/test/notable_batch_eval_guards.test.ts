@@ -421,7 +421,7 @@ describe("@pob4agents/lua-bridge notable_batch_eval fast-channel schema and Lua 
   });
 
   const liveEngineDir = resolveLiveEngineDir();
-  it("guards BuildAllDependsAndPaths and ConPrintf with xpcall restoration and deduplicates exact powerCacheKey", {
+  it("[lua] guards BuildAllDependsAndPaths and ConPrintf with xpcall restoration and deduplicates exact powerCacheKey", {
     skip: liveEngineDir.length === 0 ? "PoB2 engine not installed in environment" : false,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-notable-guards-"));
@@ -482,7 +482,7 @@ describe("@pob4agents/lua-bridge notable_batch_eval fast-channel schema and Lua 
     }
   });
 
-  it("preserves Necromantic Talisman (#39935) amulet mods across same-weapon-set dual-skill FullDPS evaluations", {
+  it("[engine] preserves Necromantic Talisman (#39935) amulet mods across same-weapon-set dual-skill FullDPS evaluations", {
     skip: liveEngineDir.length === 0 ? "PoB2 engine not installed in environment" : false,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-necro-talisman-fulldps-"));

@@ -154,7 +154,7 @@ describe("item db --search live engine UniqueDB & engine catalog lookup", () => 
   });
 
   const liveEngineDir = resolveLiveEngineDir();
-  it("evaluates 'item db --slot Weapon 1 --search' (title + mod-body keyword + POE2-NO-BUILD fallback) against live engine UniqueDB", {
+  it("[engine] evaluates 'item db --slot Weapon 1 --search' (title + mod-body keyword + POE2-NO-BUILD fallback) against live engine UniqueDB", {
     skip: liveEngineDir.length === 0 ? "POB2_ENGINE_DIR not configured" : false,
   }, async () => {
     const assets = locatePoe2Assets();

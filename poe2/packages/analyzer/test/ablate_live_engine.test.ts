@@ -142,7 +142,7 @@ Implicits: 0
 describe("@pob4agents/analyzer — live PoB2 engine ablate integration", () => {
   const engineDir = resolveLiveEngineDir();
 
-  it("runs ablate --kind node (with pairs) and --kind gem on real PoB2 when FullDPS=0 and CombinedDPS>0", {
+  it("[engine] runs ablate --kind node (with pairs) and --kind gem on real PoB2 when FullDPS=0 and CombinedDPS>0", {
     skip:
       engineDir.length === 0
         ? "Set POB2_ENGINE_DIR to a valid local PoB2 engine checkout to run live ablate tests"

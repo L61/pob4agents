@@ -114,7 +114,7 @@ ${slotsXml}
 const LIVE_V027_ENGINE_DIR = resolveV027EngineDir();
 
 describe("live PoB2 v0.27.0+ engine: affinity_engine_probe end-to-end settlement and gate", () => {
-  it("retires natively settled tiers on tagged items and restores core alerts when tags are absent", {
+  it("[engine] retires natively settled tiers on tagged items and restores core alerts when tags are absent", {
     skip:
       LIVE_V027_ENGINE_DIR.length === 0
         ? "POB2_ENGINE_DIR not configured or engine lacks Data/Affinities.lua (requires PoB2 v0.27.0+)"

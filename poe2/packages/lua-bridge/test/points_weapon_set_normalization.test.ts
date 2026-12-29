@@ -155,7 +155,7 @@ function buildMasterAtArmsThreeWsXml(includeWs3: boolean): string {
 const LIVE_ENGINE_DIR = resolveLiveEngineDir();
 
 describe("live PoB2 1.0 poe2_points_shield Master at Arms regression", () => {
-  it("excludes free Weapon Mastery nodes (13437/18262) from WS1/WS2 caps and keeps Ascendancy 2/8 across 3-WS and cleared-WS3 specs", {
+  it("[engine] excludes free Weapon Mastery nodes (13437/18262) from WS1/WS2 caps and keeps Ascendancy 2/8 across 3-WS and cleared-WS3 specs", {
     skip: LIVE_ENGINE_DIR.length === 0 ? "PoB2 live engine not installed" : false,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-points-shield-live-"));

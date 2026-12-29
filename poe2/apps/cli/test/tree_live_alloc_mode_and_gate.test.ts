@@ -148,7 +148,7 @@ function assertNoOpError(err: unknown): boolean {
 }
 
 describe("live PoB2 LuaJIT LaunchServer.lua gate downgrade & what-if --alloc-mode contracts", () => {
-  it("boots real PoB2 LuaJIT cleanly without LaunchServer.lua and still fails when a required gate probe fails", async (t) => {
+  it("[engine] boots real PoB2 LuaJIT cleanly without LaunchServer.lua and still fails when a required gate probe fails", async (t) => {
     const engineDir = resolveLiveEngineDir();
     if (engineDir.length === 0) {
       t.skip("live PoB2 engine not installed");
@@ -200,7 +200,7 @@ describe("live PoB2 LuaJIT LaunchServer.lua gate downgrade & what-if --alloc-mod
     }
   });
 
-  it("enforces live LuaJIT whatIfTree --alloc-mode NO-OP, WS1->WS2 switch, failed attribute batch rollback & compound --apply allocMode restore", async (t) => {
+  it("[engine] enforces live LuaJIT whatIfTree --alloc-mode NO-OP, WS1->WS2 switch, failed attribute batch rollback & compound --apply allocMode restore", async (t) => {
     const engineDir = resolveLiveEngineDir();
     if (engineDir.length === 0) {
       t.skip("live PoB2 engine not installed");

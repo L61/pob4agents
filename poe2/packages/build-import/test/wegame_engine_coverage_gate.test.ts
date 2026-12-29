@@ -183,7 +183,7 @@ function measureTranslatedRatio(
 }
 
 describe("WeGame engine full-corpus coverage regression gate (runs when local PoB2 Data + Data/poe2 are present)", () => {
-  it("enforces coverage lower bounds across Uniques, ModItem, ModItemExclusive, ModRunes, ModVeiled, ModJewel, Bases, instills, and multiline", (t) => {
+  it("[engine-data] enforces coverage lower bounds across Uniques, ModItem, ModItemExclusive, ModRunes, ModVeiled, ModJewel, Bases, instills, and multiline", (t) => {
     const paths = discoverLocalEngineAndL10n();
     if (paths === null) {
       t.skip("Local PoB2 engine Data/ or Data/poe2 not present in this CI environment");

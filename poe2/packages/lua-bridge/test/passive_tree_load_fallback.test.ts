@@ -90,7 +90,7 @@ describe("@pob4agents/lua-bridge passive tree fallback shield", () => {
   const liveEngineDir = resolveLiveEngineDir();
   const hasRealEngine = liveEngineDir.length > 0;
 
-  it("falls back cleanly in poe2_shields.lua when TreeData/<ver>/tree.lua is missing and reports actionable error if all trees are missing", {
+  it("[lua] falls back cleanly in poe2_shields.lua when TreeData/<ver>/tree.lua is missing and reports actionable error if all trees are missing", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-tree-shield-rt-"));
@@ -250,7 +250,7 @@ io.stdout:flush()
     }
   });
 
-  it("loads legacy 0_3, omitted treeVersion, and multi-spec builds without crashing on a partial slim engine", {
+  it("[engine] loads legacy 0_3, omitted treeVersion, and multi-spec builds without crashing on a partial slim engine", {
     skip: !hasRealEngine,
   }, async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-partial-slim-engine-"));

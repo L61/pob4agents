@@ -97,7 +97,7 @@ Grants Skill: Level 10 Chaos Bolt
 describe("self-retiring meta trigger probe, dynamic charm/coin slots, and cross-WS spirit flags", () => {
   const engineDir = resolveLiveEngineDir();
 
-  it("retires modeled Meta triggers, downgrades Cast on Dodge to yellow, keeps unmodeled/Squire/Holyflame red, and emits reservesInAllWeaponSets on live PoB2 engine", {
+  it("[engine] retires modeled Meta triggers, downgrades Cast on Dodge to yellow, keeps unmodeled/Squire/Holyflame red, and emits reservesInAllWeaponSets on live PoB2 engine", {
     skip: engineDir.length === 0,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-meta-slots-live-"));
@@ -182,7 +182,7 @@ describe("self-retiring meta trigger probe, dynamic charm/coin slots, and cross-
     }
   });
 
-  it("scans dynamic 6-slot Charms and Prospero's Coins across Lua probes and auto-retires future upstream Meta triggers", {
+  it("[lua] scans dynamic 6-slot Charms and Prospero's Coins across Lua probes and auto-retires future upstream Meta triggers", {
     skip: engineDir.length === 0,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-meta-slots-lua-"));
@@ -304,7 +304,7 @@ io.stdout:write(dkjson.encode({
     }
   });
 
-  it("leaves WS1 main skill displayEffect, list_skills, and primary output untouched after probing a WS2 Meta skill", {
+  it("[engine] leaves WS1 main skill displayEffect, list_skills, and primary output untouched after probing a WS2 Meta skill", {
     skip: engineDir.length === 0,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-meta-ws-isolation-"));

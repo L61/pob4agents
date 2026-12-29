@@ -542,7 +542,7 @@ describe("@pob4agents/lua-bridge Live LuaJIT Engine RPCs", () => {
   const liveEngineDir = resolveLiveEngineDir();
   const hasRealEngine = liveEngineDir.length > 0;
 
-  it("classifies Runic Ward hit models via fast-path probe and CalcDefence.lua fingerprint", {
+  it("[lua] classifies Runic Ward hit models via fast-path probe and CalcDefence.lua fingerprint", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-ward-probe-"));
@@ -668,7 +668,7 @@ io.write(dkjson.encode({ ok = true }))
     }
   });
 
-  it("emits unknown Runic Ward diagnostic instead of failing open when reducer signature and source fingerprint do not match", {
+  it("[lua] emits unknown Runic Ward diagnostic instead of failing open when reducer signature and source fingerprint do not match", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-ward-unknown-"));
@@ -724,7 +724,7 @@ io.write(dkjson.encode({ ok = true }))
     }
   });
 
-  it("verifies clear_derived_cache, direct_calc, get_tree_topology, and red_text_probe on real LuaJIT", {
+  it("[engine] verifies clear_derived_cache, direct_calc, get_tree_topology, and red_text_probe on real LuaJIT", {
     skip: !hasRealEngine,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-live-rpcs-"));
@@ -766,7 +766,7 @@ io.write(dkjson.encode({ ok = true }))
     }
   });
 
-  it("applies Charged Staff Quarterstaff added lightning damage and resolves Queen's Procession on real LuaJIT", {
+  it("[engine] applies Charged Staff Quarterstaff added lightning damage and resolves Queen's Procession on real LuaJIT", {
     skip: !hasRealEngine,
   }, async () => {
     const buildXml = (chargedEnabled: boolean): string => `<?xml version="1.0" encoding="UTF-8"?>

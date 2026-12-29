@@ -434,7 +434,7 @@ describe("PoE2 1.0 class/ascendancy localization fallback across CLI and live en
   const liveEngineDir = resolveLiveEngineDir();
   const hasRealEngine = liveEngineDir.length > 0;
 
-  it("returns localized 武器大师 / 潜行者 (never raw English) on live PoB2 engine across load, summary, diagnose, and tree", {
+  it("[engine] returns localized 武器大师 / 潜行者 (never raw English) on live PoB2 engine across load, summary, diagnose, and tree", {
     skip: !hasRealEngine,
   }, async () => {
     const assets = locatePoe2Assets();
@@ -523,7 +523,7 @@ describe("PoE2 1.0 class/ascendancy localization fallback across CLI and live en
     }
   });
 
-  it("preserves Blood Mage ascendancy on minimal <PathOfBuilding2> XML in live PoB2 engine across daemon load and runBridgeLoadWithFixups", {
+  it("[engine] preserves Blood Mage ascendancy on minimal <PathOfBuilding2> XML in live PoB2 engine across daemon load and runBridgeLoadWithFixups", {
     skip: !hasRealEngine,
   }, async () => {
     const minimalBloodMageXml =

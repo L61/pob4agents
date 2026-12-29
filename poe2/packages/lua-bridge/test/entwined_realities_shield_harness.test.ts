@@ -281,7 +281,7 @@ ${SHIELD_HARNESS_CASES_CDE_LUA}`;
 }
 
 describe("Entwined Realities LuaJIT shield harness and 4-quadrant parity", () => {
-  it("verifies LuaJIT self-retirement, decoupled orphan pruning, zero global cache mutation, and non-1_0 isolation", {
+  it("[lua] verifies LuaJIT self-retirement, decoupled orphan pruning, zero global cache mutation, and non-1_0 isolation", {
     skip: LIVE_ENGINE_DIR.length === 0 ? "PoB2 live engine not installed" : false,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-entwined-retire-"));

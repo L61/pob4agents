@@ -12,6 +12,13 @@ const ORIGINAL_ENV_VAR = "POB4AGENTS2_TEST_ORIGINAL_ENV";
 
 // Each moves a test's folders, mode, language or session, so the preload may never let it through.
 const NEVER_PASSED = [
+  "POB2_ENGINE_DIR",
+  "POB2_ROOT",
+  "POB2_ENGINE_CMD",
+  "POB2_LUAJIT",
+  "POB2_LUA51_DLL",
+  "POB2_L10N_DIR",
+  "POB2_LIVE_D2CORE_TESTS",
   "POB2_RUNTIME_DIR",
   "POB2_HOME",
   "POB2_CACHE_DIR",

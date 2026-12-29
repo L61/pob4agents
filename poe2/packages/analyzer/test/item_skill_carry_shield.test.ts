@@ -235,7 +235,7 @@ describe("poe2_item_skill_carry_shield and equip_op passthrough", () => {
   });
 
   const engineDir = resolveLiveEngineDir();
-  it("preserves supports, includeInFullDPS, set1..3, and mainSocketGroup on live PoB2 item swap, and reports droppedGrantedSkills on skill loss", {
+  it("[engine] preserves supports, includeInFullDPS, set1..3, and mainSocketGroup on live PoB2 item swap, and reports droppedGrantedSkills on skill loss", {
     skip: engineDir.length === 0,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-carry-shield-"));
@@ -365,7 +365,7 @@ describe("poe2_item_skill_carry_shield and equip_op passthrough", () => {
     }
   });
 
-  it("zeroes synthetic Default Attack FullDPS when rank_uniques_slot drops an item-granted main skill and supports opt-in includeRaw", {
+  it("[engine] zeroes synthetic Default Attack FullDPS when rank_uniques_slot drops an item-granted main skill and supports opt-in includeRaw", {
     skip: engineDir.length === 0,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-carry-fulldps-"));
@@ -423,7 +423,7 @@ describe("poe2_item_skill_carry_shield and equip_op passthrough", () => {
     }
   });
 
-  it("preserves genuine FullDPS of other enabled includeInFullDPS groups when Weapon 1 item-granted main skill is dropped", {
+  it("[engine] preserves genuine FullDPS of other enabled includeInFullDPS groups when Weapon 1 item-granted main skill is dropped", {
     skip: engineDir.length === 0,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-carry-multi-fulldps-"));
@@ -480,7 +480,7 @@ describe("poe2_item_skill_carry_shield and equip_op passthrough", () => {
     }
   });
 
-  it("preserves carried supports, multi-stage skillPart/skillStageCount metadata, and 3 weapon sets across trade_eval_items and item swaps", {
+  it("[engine] preserves carried supports, multi-stage skillPart/skillStageCount metadata, and 3 weapon sets across trade_eval_items and item swaps", {
     skip: engineDir.length === 0,
     timeout: 90_000,
   }, async () => {

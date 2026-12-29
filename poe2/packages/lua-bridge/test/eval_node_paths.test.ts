@@ -339,7 +339,7 @@ describe("eval_node_paths schema contract", () => {
 describe("live PoB2 eval_node_paths zero-residue batch CoW kernel", () => {
   const engineDir = resolveLiveEngineDir();
 
-  it("evaluates add, remove, extraModLines, and allocMode without mutating build state", {
+  it("[engine] evaluates add, remove, extraModLines, and allocMode without mutating build state", {
     skip: engineDir.length === 0 ? "POB2_ENGINE_DIR not configured" : false,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-eval-node-paths-"));

@@ -793,7 +793,7 @@ describe("@pob4agents/analyzer — PoE2 1.0 Duelist & Shadow ascendancy red-text
   const liveEngineDir = resolveLiveEngineDir();
   const hasRealEngine = liveEngineDir.length > 0;
 
-  it("diagnoses real 1.0 Master at Arms, Knight, Assassin, and Infiltrator builds on live PoB2 engine", {
+  it("[engine] diagnoses real 1.0 Master at Arms, Knight, Assassin, and Infiltrator builds on live PoB2 engine", {
     skip: !hasRealEngine,
   }, async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-live-1_0-asc-diag-"));

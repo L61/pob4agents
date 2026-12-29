@@ -17,18 +17,22 @@ import path from "node:path";
 // one still records the developer's real ones (and keeps what its parent set for it).
 const ORIGINAL_ENV_VAR = "POB4AGENTS2_TEST_ORIGINAL_ENV";
 
-// The only POB2_* variables a test takes from the developer's shell.
-const PASSED_THROUGH = [
-  // Where the live-engine tests find the engine and its Lua runtime; without one they skip.
-  "POB2_ENGINE_DIR",
-  "POB2_ROOT",
-  "POB2_LUAJIT",
-  "POB2_LUA51_DLL",
-  "POB2_ENGINE_CMD",
-  // Opt-in test knobs: timing slack for a slow machine, and the live d2core samples.
-  "POB2_TEST_PERF_SLACK",
-  "POB2_LIVE_D2CORE_TESTS",
-];
+// The engine launcher opts in via the preload URL. A unit run stays isolated even
+// when the calling shell has an engine, a Lua runtime or external samples configured.
+const mode = new URL(import.meta.url).searchParams.get("tier");
+const PASSED_THROUGH = ["POB2_TEST_PERF_SLACK"];
+if (mode === "engine") {
+  PASSED_THROUGH.push(
+    "POB2_ENGINE_DIR",
+    "POB2_ROOT",
+    "POB2_LUAJIT",
+    "POB2_LUA51_DLL",
+    "POB2_ENGINE_CMD",
+    "POB2_L10N_DIR",
+  );
+} else if (mode === "external") {
+  PASSED_THROUGH.push("POB2_LIVE_D2CORE_TESTS");
+}
 
 // Session cookies under their bare names, which the engine launcher also strips from its child.
 const SESSION_VARS = ["POESESSID", "POE_COOKIE"];

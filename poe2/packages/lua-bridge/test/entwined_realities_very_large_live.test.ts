@@ -175,7 +175,7 @@ function assertOfflineTreeParity(
 }
 
 describe("live PoB2 1.0.1 Entwined Realities Very Large jump shield", () => {
-  it("enforces bilateral (966, 1260] vs (1260, 1380] boundary, stat effect, unallocated/gear-only keystone rejection, global radius purity, and offline graph parity", {
+  it("[engine] enforces bilateral (966, 1260] vs (1260, 1380] boundary, stat effect, unallocated/gear-only keystone rejection, global radius purity, and offline graph parity", {
     skip: LIVE_ENGINE_DIR.length === 0 ? "PoB2 live engine not installed" : false,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-entwined-live-"));
@@ -334,7 +334,7 @@ describe("live PoB2 1.0.1 Entwined Realities Very Large jump shield", () => {
     }
   });
 
-  it("gates 0_4 and 0_5 to native Medium (no 1.0.1 leakage) and preserves zero state pollution across same-worker 1_0 -> 0_5 -> 1_0 switches", {
+  it("[engine] gates 0_4 and 0_5 to native Medium (no 1.0.1 leakage) and preserves zero state pollution across same-worker 1_0 -> 0_5 -> 1_0 switches", {
     skip: LIVE_ENGINE_DIR.length === 0 ? "PoB2 live engine not installed" : false,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-entwined-versions-"));

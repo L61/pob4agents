@@ -497,7 +497,7 @@ describe("@pob4agents/analyzer — core inspection, golden summary/diagnose & de
   const envEngineDir = process.env.POB2_ENGINE_DIR?.trim() ?? "";
   const hasRealEngine = envEngineDir.length > 0 && isValidEngineDir(envEngineDir);
 
-  it("runs real LuaJIT smoke test when POB2_ENGINE_DIR is provisioned", {
+  it("[engine] runs real LuaJIT smoke test when POB2_ENGINE_DIR is provisioned", {
     skip: !hasRealEngine,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-analyzer-live-"));

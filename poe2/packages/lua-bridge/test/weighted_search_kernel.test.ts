@@ -85,7 +85,7 @@ function resolveLiveEngineDir(): string {
 describe("weighted_search_kernel.lua pure algorithm unit suite", () => {
   const engineDir = resolveLiveEngineDir();
 
-  it("executes goodRare tangent vs endgame secant branches, keeps(), and rank_other_bases() deterministically", {
+  it("[lua] executes goodRare tangent vs endgame secant branches, keeps(), and rank_other_bases() deterministically", {
     skip: engineDir.length === 0,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-weighted-kernel-"));
@@ -280,7 +280,7 @@ io.stdout:write(dkjson.encode({
     }
   });
 
-  it("merges keeps into enabled and groups using stronger lower bounds, handles disabled groups, and warns on max conflicts", {
+  it("[lua] merges keeps into enabled and groups using stronger lower bounds, handles disabled groups, and warns on max conflicts", {
     skip: engineDir.length === 0,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-wsk-merge-keeps-"));
@@ -368,7 +368,7 @@ io.stdout:write(dkjson.encode({
     }
   });
 
-  it("runs live PoB2 trade_generate_query end-to-end with stripped resist keeps, WSK.compute_min_weight, and white-base otherBases", {
+  it("[engine] runs live PoB2 trade_generate_query end-to-end with stripped resist keeps, WSK.compute_min_weight, and white-base otherBases", {
     skip: engineDir.length === 0,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-trade-kernel-e2e-"));

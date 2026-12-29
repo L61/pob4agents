@@ -838,10 +838,10 @@ Implicits: 0
   });
 });
 
-describe("extreme live PoB2 engine Arctic Armour auto-calibration", {
-  skip: LIVE_ENGINE_DIR.length === 0,
-}, () => {
-  it("skips Arctic Armour via live PoB2 skillTypes metadata and locks onto the real active output group", async () => {
+describe("extreme live PoB2 engine Arctic Armour auto-calibration", () => {
+  it("[engine] skips Arctic Armour via live PoB2 skillTypes metadata and locks onto the real active output group", {
+    skip: LIVE_ENGINE_DIR.length === 0,
+  }, async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-calibrate-live-"));
     const runtimeDir = path.join(tmpDir, "runtime");
     fs.mkdirSync(runtimeDir, { recursive: true });

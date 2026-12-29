@@ -90,7 +90,7 @@ describe("@pob4agents/lua-bridge headless GetVirtualScreenSize & variant red-tex
   const liveEngineDir = resolveLiveEngineDir();
   const hasRealEngine = liveEngineDir.length > 0;
 
-  it("keeps GetVirtualScreenSize scale-aware across #2788 Launch.lua, pre-#2788 Common.lua, and headless_runner fallback", {
+  it("[lua] keeps GetVirtualScreenSize scale-aware across #2788 Launch.lua, pre-#2788 Common.lua, and headless_runner fallback", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-vscreen-"));
@@ -292,7 +292,7 @@ io.stdout:flush()
     }
   });
 
-  it("boots live headless_runner.lua with #2619 shield and preserves real <VariantOverride> red text without leaking unselected variants", {
+  it("[engine] boots live headless_runner.lua with #2619 shield and preserves real <VariantOverride> red text without leaking unselected variants", {
     skip: !hasRealEngine,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-vscreen-boot-"));

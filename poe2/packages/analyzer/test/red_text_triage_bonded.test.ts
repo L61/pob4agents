@@ -232,7 +232,7 @@ describe("@pob4agents/analyzer — redTextGate key order, prompt hygiene, Fox Id
   const envEngineDir = process.env.POB2_ENGINE_DIR?.trim() ?? "";
   const hasRealEngine = envEngineDir.length > 0 && isValidEngineDir(envEngineDir);
 
-  it("emits canUseBonded: false from real PoB2 engine, deduplicates Fox Idol chest Bonded lines, and prevents non-Shaman glove Bonded from becoming core_suspect", {
+  it("[engine] emits canUseBonded: false from real PoB2 engine, deduplicates Fox Idol chest Bonded lines, and prevents non-Shaman glove Bonded from becoming core_suspect", {
     skip: !hasRealEngine,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-bonded-live-"));

@@ -257,7 +257,7 @@ describe("CLI compare slot resolution, what-if skill/set3 routing, and live PoB2
   });
 
   const engineDir = resolveLiveEngineDir();
-  it("verifies mainSocketGroup/mainActiveSkill apply, --set3, Set 3 slots, and `compare ref` against live PoB2 v0.26.0", {
+  it("[engine] verifies mainSocketGroup/mainActiveSkill apply, --set3, Set 3 slots, and `compare ref` against live PoB2 v0.26.0", {
     skip:
       engineDir.length === 0
         ? "Set POB2_ENGINE_DIR to a valid local PoB2 engine checkout to run live engine verification"

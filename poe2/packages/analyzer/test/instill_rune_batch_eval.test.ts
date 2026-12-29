@@ -555,7 +555,7 @@ describe("instill rank single-pass Lua batch and rune rank armour default metric
   });
 
   const engineDir = resolveLiveEngineDir();
-  it("runs live PoB2 engine tree plan (Near/Mid/Far), full-pool instill rank (incl. --ignore-corrupted), and Body Armour rune rank", {
+  it("[engine] runs live PoB2 engine tree plan (Near/Mid/Far), full-pool instill rank (incl. --ignore-corrupted), and Body Armour rune rank", {
     skip: engineDir.length === 0 ? "PoB2 engine not installed in environment" : false,
   }, async () => {
     const LIVE_XML = `<?xml version="1.0" encoding="UTF-8"?>

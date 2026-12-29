@@ -208,7 +208,7 @@ describe("@pob4agents/lua-bridge H.with_batch_gc and kernel full-GC removal", ()
     }
   });
 
-  it("stops GC on entry, steps every 24 iterations or >=48 MiB delta, and always restarts GC on normal return, nested scopes, and thrown errors", {
+  it("[lua] stops GC on entry, steps every 24 iterations or >=48 MiB delta, and always restarts GC on normal return, nested scopes, and thrown errors", {
     skip: !hasRealEngine,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-batch-gc-lua-"));

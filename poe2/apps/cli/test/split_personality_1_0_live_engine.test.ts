@@ -153,7 +153,7 @@ describe("1_0 Split Personality disconnected original start (live engine)", () =
   const liveEngineDir = resolveLiveEngineDir();
   const hasRealEngine = liveEngineDir.length > 0;
 
-  it("preserves all 12 Shadow-start nodes and 1 jewel socket with zero false dead-end twigs on live PoB2 1_0 engine", {
+  it("[engine] preserves all 12 Shadow-start nodes and 1 jewel socket with zero false dead-end twigs on live PoB2 1_0 engine", {
     skip: !hasRealEngine,
   }, async () => {
     const assets = locatePoe2Assets();

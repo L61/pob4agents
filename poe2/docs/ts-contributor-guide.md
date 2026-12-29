@@ -241,7 +241,11 @@ poe2/assets/manifest.json
 | `pnpm -C poe2 lint` | `biome check .`（格式、导入排序、lint） | 每次提交前（`format` 自动排版） |
 | `pnpm -C poe2 arch-lint` | 12 项架构与 Skill 预算门禁 | 改依赖、新增文件或提交前 |
 | `pnpm -C poe2 typecheck` | `tsc -b` 全工作区复合类型检查 | 改类型签名或提交前 |
-| `pnpm -C poe2 test` | `tsc -b && pnpm -r --if-present test`（`node --test`） | 每次改动后 |
+| `pnpm -C poe2 test` 或 `test:unit` | 固定样例、模拟引擎和本地通信测试，使用临时用户目录 | 日常开发 |
+| `pnpm -C poe2 test:engine` | `[engine]` 实际启动 PoB2 的用例 | 已安装引擎与对应 Lua 运行时 |
+| `pnpm -C poe2 test:engine-data` | `[engine-data]` 读取安装目录的真实数据和翻译 | 数据和翻译包已准备好 |
+| `pnpm -C poe2 test:lua` | `[lua]` 独立 Lua 脚本验证 | 配套运行时可用 |
+| `pnpm -C poe2 test:e2e` | 构建 SEA 后在隔离目录中运行二进制黑盒用例 | 验证用户实际安装的命令 |
 | `pnpm -C poe2 data-pipeline` | Trade2 三服元数据漂移离线校验 | 改元数据或 Trade2 逻辑后 |
 | `pnpm -C poe2 golden-parity` | 构建 CLI 后跑全部对拍套件（同 `--filter @pob4agents/golden-parity run parity:all`） | 改 CLI 行为或错误码后 |
 
@@ -262,6 +266,8 @@ pnpm -C poe2 --filter @pob4agents/golden-parity run parity:all
 ```
 
 ---
+
+在每个需要引擎的 `it` 标题开头标注上表中的前缀，保留前缀后的空格。同一文件可以包含多个类别。缺少环境时使用 `t.skip(reason)` 并返回，避免空跑被统计为通过。可用 `node scripts/run-live-engine-tests.mjs --tier engine --list` 查看清单。严格模式会核对选中数量，并拒绝跳过、取消和空结果。
 
 ## 6. 硬门禁与代码质量红线
 

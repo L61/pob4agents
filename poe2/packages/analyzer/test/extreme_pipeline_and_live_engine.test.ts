@@ -433,8 +433,10 @@ function resolveLiveEngineDir(): string {
 
 const LIVE_ENGINE_DIR = resolveLiveEngineDir();
 
-describe("extreme live PoB2 engine E2E regression", { skip: LIVE_ENGINE_DIR.length === 0 }, () => {
-  it("mines real supports, executes CoW stacking, writes real modified tier XML, honors unmet hardFloorsMet, and preserves source slot SHA-256", async () => {
+describe("extreme live PoB2 engine E2E regression", () => {
+  it("[engine] mines real supports, executes CoW stacking, writes real modified tier XML, honors unmet hardFloorsMet, and preserves source slot SHA-256", {
+    skip: LIVE_ENGINE_DIR.length === 0,
+  }, async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-extreme-live-"));
     const runtimeDir = path.join(tmpDir, "runtime");
     const outDir = path.join(tmpDir, "out");

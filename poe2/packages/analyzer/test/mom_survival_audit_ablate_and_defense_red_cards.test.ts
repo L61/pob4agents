@@ -727,7 +727,7 @@ describe("@pob4agents/analyzer — MoM chaos_2x_es exemption, blindspot notice, 
   });
 
   const liveEngineDir = resolveLiveEngineDir();
-  it("captures Morrigan's Insight Guard + Mana Remnants unmapped defense red cards, MoM EHP blindspot, prune protection, and marginalMana ablation on live PoB2 engine", {
+  it("[engine] captures Morrigan's Insight Guard + Mana Remnants unmapped defense red cards, MoM EHP blindspot, prune protection, and marginalMana ablation on live PoB2 engine", {
     skip: liveEngineDir.length === 0,
     timeout: 120_000,
   }, async () => {
