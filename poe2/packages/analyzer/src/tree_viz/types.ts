@@ -18,7 +18,7 @@ export const MAIN_TREE_DEFAULT_BOUNDS: TreeVizViewportBounds = {
 } as const;
 
 export const UNDYING_HATE_R01_DISCLAIMER =
-  "R-01: Undying Hate / Timeless Jewel 仅绘制影响半径，绝不编造未校验种子词缀；具体种子改造须由实时 PoB2 引擎计算。" as const;
+  "R-01 · 当前场景未取得匹配的已装备史实珠宝实算结果，仅绘制半径。离线预测请用 pob2 timeless predict。" as const;
 
 export interface TreeVizViewportBounds {
   readonly minX: number;

@@ -33,6 +33,7 @@ const COMMAND_GROUPS: ReadonlyArray<{
       "items",
       "skills",
       "tree",
+      "timeless",
       "config",
       "what-if",
       "verify",

@@ -14,6 +14,7 @@ import {
   ExtremeUserOverridesSchema,
 } from "./extreme.js";
 import { MAX_GEM_LEVEL, MAX_GEM_QUALITY, WEAPON_SET_POINTS_CEILING } from "./game_rules.js";
+import { TimelessRankInputSchema } from "./timeless.js";
 import { Trade2RealmSchema } from "./trade.js";
 import { TreeOptimizeMetricSchema } from "./tree_eval.js";
 import { TreeApplySpecEntrySchema } from "./tree_route.js";
@@ -236,6 +237,13 @@ export const DAEMON_RPC_PARAMS = {
     topStage2: num,
     includeTimelessQuery: bool,
     mainSkillName: str,
+    red_text_ack: str,
+    autonomous: bool,
+  }),
+  timeless_rank: z.object({
+    ...target,
+    request: TimelessRankInputSchema,
+    apply: z.never({ error: "timeless_rank is read-only and does not accept apply" }).optional(),
     red_text_ack: str,
     autonomous: bool,
   }),

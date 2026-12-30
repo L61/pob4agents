@@ -118,6 +118,7 @@ export const NO_ANSWER: Readonly<Record<string, string>> = {
   skills: NEEDS_BUILD,
   "skills supports": NEEDS_BUILD,
   summary: NEEDS_BUILD,
+  "timeless rank": NEEDS_BUILD,
   tree: NEEDS_BUILD,
   "tree inspect": NEEDS_BUILD,
   "tree jewel-radar": NEEDS_BUILD,

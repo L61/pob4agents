@@ -20,6 +20,7 @@
     "cookbook:check": "node dist/src/cookbook/cli.js --check",
     "regenerate": "node dist/src/cli.js",
     "build-tree-1-0": "node dist/src/tree10/cli.js",
+    "build-timeless": "node dist/src/timeless.js",
     "sync-assets-manifest": "node dist/src/assets/sync_manifest_cli.js",
     "sync-poe2db-l10n": "node dist/src/poe2db/fetch_l10n.js",
     "sync-soul-cores": "node dist/src/sync_soul_cores.js",

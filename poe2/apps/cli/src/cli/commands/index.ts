@@ -22,6 +22,7 @@ const GROUP_LOADERS: Readonly<Record<CommandGroupId, () => Promise<GroupRegistra
   inspect: async () => (await import("./builds/inspect.js")).registerInspectCommands,
   compare_diff: async () => (await import("./builds/compare_diff.js")).registerCompareDiffCommands,
   tree: async () => (await import("./builds/tree.js")).registerTreeCommands,
+  timeless: async () => (await import("./timeless.js")).registerTimelessCommand,
   what_if: async () => (await import("./builds/what_if.js")).registerWhatIfCommands,
   verify: async () => (await import("./builds/verify.js")).registerVerifyCommands,
   ablate: async () => (await import("./builds/ablate.js")).registerAblateCommands,

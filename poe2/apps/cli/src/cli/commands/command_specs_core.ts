@@ -13,6 +13,7 @@ export type CommandGroupId =
   | "inspect"
   | "compare_diff"
   | "tree"
+  | "timeless"
   | "what_if"
   | "verify"
   | "ablate"

@@ -27,6 +27,7 @@
 
 | 常见痛点 | `pob2` 在背后替你算什么 |
 | :--- | :--- |
+| **[史实珠宝](docs/guides/timeless.md)** | `pob2 timeless` 支持英雄的悲歌和不朽之恨。可离线预测大点、按目标组合反查编号、指定亵渎覆盖并生成交易链接。载入构筑后用 `rank` 比较候选编号。 |
 | **1.0 新职业与完整六章开荒** | 覆盖全部 **10 职业 / 27 升华**（含新增的**决斗者**：骑士 *The Knight* / 武器大师 *The Master at Arms*，支持第 3 武器套；**暗影**：刺客 *The Assassin* / 潜行者 *The Infiltrator*）与完整六章战役，支持塔盾 / 纹章盾 / 圆盾（圆盾赋予招架）三分类盾牌与新基底。 |
 | **天赋规划与构筑分享** | `pob2 tree plan` 一站式完成 1.0 天赋剪枝、全局核心点/最小轮盘 ROI 与 63 珠宝槽（半径 `-30%`）体检；支持 3 武器套分配与清理（`pob2 tree weapon-set clear`），并可一键导出 `poe2db.tw` 分享链接（`pob2 export --share poe2db`）。 |
 | **构筑脱水审计与未模拟红字** | 全部 65 张离线机制事实卡（`pob2 ground --verify`）已核销至 `1.0.0`：同步中毒 4 秒、点燃 5 秒、Exposure `-30%`、元素结界 5,000 上限、`CalcTriggers.lua` 元宝石触发率建模，并诚实标出 PoB2 尚未模拟的红字机制（如拥抱黑夜 / 夜卫、雨淞、维金化形）。 |
@@ -120,6 +121,7 @@ pob2 diagnose
 pob2 summary
 pob2 items --squire              # 查看骑士升华侍从（Summon Squire）独立 6 槽装备与风险提示
 pob2 tree plan                   # 1.0 一站式天赋规划（剪枝 / 轮盘 ROI / 63 珠宝槽体检）
+pob2 timeless predict heroic --socket 21984 --seed 6790  # 离线查看英雄的悲歌的大点替换
 pob2 export --share poe2db       # 导出 poe2db.tw 分享链接（可选 --drop-weapon-set 1|2|3）
 pob2 craft plan-v2 --base "Gemini Bow" --ilvl 82 --want "T1 Physical Damage"
 pob2 ground --verify             # 核验 65 张 1.0 离线机制知识卡（needs_review=0 返回 exit 0）

@@ -457,6 +457,7 @@ do
 	end
 	mount_rpc("direct_calc_kernel.lua", "directCalc", "direct_calc")
 	mount_rpc("tree_topology_kernel.lua", "treeTopology", "get_tree_topology")
+	mount_rpc("timeless_rank.lua", "timelessRank", "eval_timeless")
 	mount_rpc("node_power_kernel.lua", "nodePowerKernel")
 	local tek = mount_rpc("tree_eval_kernel.lua")
 	if tek then

@@ -1,4 +1,4 @@
-pob2 <VERSION> (poe2) — Headless Path of Exile 2 CLI (46 commands)
+pob2 <VERSION> (poe2) — Headless Path of Exile 2 CLI (47 commands)
 Global: --json --compact --fields <p> --section <s> --out <f> --max-output-bytes <n> --red-text-ack <k> --autonomous --offline -q -V -h
 Guards: >4,096B inline rejected (use @file, --clipboard, or '-'); Trade2 hard-locks status.option='securable'.
 Tip: run 'pob2 help <cmd> [sub]' for full flags/examples, or 'pob2 help --json' for schema.
@@ -10,6 +10,7 @@ Build Inspection, Audit, Compare & What-If:
   summary, diagnose, audit, compare, diff, items, config, ablate, extreme
   skills supports
   tree inspect, tree plan, tree rank-wheels, tree prune, tree steiner, tree route, tree weapon-set, tree jewel-radar, tree view
+  timeless list, timeless predict, timeless search, timeless rank
   what-if equip, what-if tree, what-if skill, what-if config, what-if set, what-if apply
   verify item, verify tree, verify gem, verify config
 

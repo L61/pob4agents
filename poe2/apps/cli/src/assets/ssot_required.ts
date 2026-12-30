@@ -3,13 +3,18 @@
 // staged bundle. The CLI's asset health check reads the same lists.
 
 /** Files each SSOT asset group must hold, as POSIX paths relative to the group's directory. */
-export const REQUIRED_SSOT_LUA_FILES = ["headless_runner.lua", "red_text_probe.lua"] as const;
+export const REQUIRED_SSOT_LUA_FILES = [
+  "headless_runner.lua",
+  "red_text_probe.lua",
+  "timeless_rank.lua",
+] as const;
 
 export const REQUIRED_SSOT_DATA_FILES = [
   "affinity_catalog.json.gz",
   "mechanics_facts.json",
   "modsview_weights.json.gz",
   "rune_instill_catalog.json.gz",
+  "timeless_1_0.json.gz",
   "poe2_en_bases.json.gz",
   "poe2_craft_l10n.json.gz",
 ] as const;

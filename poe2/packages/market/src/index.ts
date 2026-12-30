@@ -42,5 +42,7 @@ export {
 export { decodeTrade2Shortlink } from "./trade/securable.js";
 export {
   buildQueryFromSpecialJewelDescriptor,
+  buildTimelessJewelQuery,
   isKnownTrade2StatId,
+  isTimelessConqueror,
 } from "./trade/special_jewels.js";

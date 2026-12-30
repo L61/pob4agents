@@ -169,6 +169,20 @@ export type EngineMethodParams = {
   };
   eval_node_paths: EvalNodePathsRequest;
   eval_unallocated_notables: EvalUnallocatedNotablesRequest;
+  eval_timeless: {
+    readonly socketId: number;
+    readonly socketIndex: number;
+    readonly treeVersion: string;
+    readonly nodeIds: readonly number[];
+    readonly anointNodeIds: readonly number[];
+    readonly keystoneId: string;
+    readonly overrideIds: readonly string[];
+    readonly candidates: readonly {
+      readonly seed: number;
+      readonly itemText: string;
+      readonly replacements: readonly string[];
+    }[];
+  };
 
   // Analysis kernels
   compute_grad_build: { readonly includeResists: boolean };

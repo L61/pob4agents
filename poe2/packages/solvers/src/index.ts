@@ -212,6 +212,14 @@ export {
   type Trade2StatGroup,
 } from "./tablet/types.js";
 export {
+  createTimelessRoller,
+  resolveTimelessFamily,
+  type TimelessOptions,
+  type TimelessPrediction,
+  type TimelessRoller,
+} from "./timeless/roll.js";
+export { searchTimelessSeeds, type TimelessMatch, type TimelessSearch } from "./timeless/search.js";
+export {
   computeTreeHealthHints,
   computeWeaponSetSparePoints,
   type TreeHealthHints,

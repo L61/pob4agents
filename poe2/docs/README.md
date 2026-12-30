@@ -15,6 +15,7 @@ How to use a feature end to end.
 | Doc | What it covers |
 |---|---|
 | [guides/commands.md](guides/commands.md) | Every `pob2` subcommand with its flags |
+| [guides/timeless.md](guides/timeless.md) | PoE2 Timeless Jewel predictions, searches, desecrated overrides and build comparisons (Chinese) |
 | [guides/trade.md](guides/trade.md) | Read-only Trade2 (`pob2 trade`, and the trade flags of `tablet`, `item` and `craft`): the `securable` lock, the three realms, auth tiers and degradation |
 
 ## Patch notes archive

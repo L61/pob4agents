@@ -33,7 +33,7 @@ describe("CLI help brevity, extreme notice dedup, import filename echo, and item
     assert.equal(String(extremeCmd.summary ?? "").includes(EXTREME_EXPERIMENTAL_WARNING_EN), false);
   });
 
-  it("keeps help --brief <= 5 KB while listing all 46 visible commands and subcommands", async () => {
+  it("keeps help --brief <= 5 KB while listing all 47 visible commands and subcommands", async () => {
     const briefRes = await captureCli(["help", "--brief"]);
     assert.equal(briefRes.code, 0, briefRes.stderr);
     const bytes = Buffer.byteLength(briefRes.stdout, "utf8");
@@ -42,7 +42,8 @@ describe("CLI help brevity, extreme notice dedup, import filename echo, and item
     assert.ok(briefRes.stdout.includes("craft sweetspot"));
     assert.ok(briefRes.stdout.includes("trade shopping-list"));
     assert.ok(briefRes.stdout.includes("data translate"));
-    assert.ok(briefRes.stdout.includes("(46 commands)"));
+    assert.ok(briefRes.stdout.includes("timeless search"));
+    assert.ok(briefRes.stdout.includes("(47 commands)"));
   });
 
   it("echoes the actual source filename on pob2 import @bad_html.xml --json instead of inline_xml", async () => {

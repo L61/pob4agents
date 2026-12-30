@@ -1,0 +1,10 @@
+Undying Hate · #61834 · —
+编号 8205 · 隐藏值 6015
+#63659 Clever Construction → Abyssal Conduit → Grand Tribute
+  Remnants can be collected from 80% further away if you have at least 100 Tribute
+#37688 Devastating Devices → Hollow Bones → Ephemeral Contact
+  +1% to all maximum Resistances if you have at least 100 Tribute
+#27417 Explosives Expert → Mystic Brew
+  3% increased Flask Effect Duration per 25 Tribute · 1% increased Life and Mana Recovery from Flasks per 10 Tribute
+#52245 Distant Dreamer → Opportunistic Dexterity
+  +2 to Dexterity per 25 Tribute · 2% increased Parried Debuff Duration per 10 Tribute

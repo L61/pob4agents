@@ -359,6 +359,24 @@
       ]
     },
     {
+      "name": "timeless",
+      "summary": "Predict and find PoE2 Timeless Jewel seeds on tree 1_0. Optional exact seed Trade2 links.",
+      "subcommands": [
+        {
+          "name": "list"
+        },
+        {
+          "name": "predict"
+        },
+        {
+          "name": "search"
+        },
+        {
+          "name": "rank"
+        }
+      ]
+    },
+    {
       "name": "trade",
       "summary": "PoE2 Instant Buyout (securable-locked) Trade2 suite: stats, link, shopping-list, appraise, search, price, recommend.",
       "subcommands": [

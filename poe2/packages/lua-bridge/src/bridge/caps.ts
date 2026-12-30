@@ -22,6 +22,8 @@ export interface EngineCaps {
   readonly nodePowerKernel?: boolean;
   /** `rank_supports` exists for zero-residue batch CoW support-gem evaluation. */
   readonly supportRankKernel?: boolean;
+  /** `eval_timeless` can compare a seed shortlist without installing the jewel. */
+  readonly timelessRank?: boolean;
   /** `rank_supports` supports in-place `shadowConfigs` evaluation per shard. */
   readonly supportRankShadows?: boolean;
   /** The deep-audit probe handlers are loaded. */
@@ -46,6 +48,7 @@ const CAP_FLAGS = [
   "evalUnallocatedNotables",
   "nodePowerKernel",
   "supportRankKernel",
+  "timelessRank",
   "supportRankShadows",
   "deepAuditProbe",
   "localeSwitch",
