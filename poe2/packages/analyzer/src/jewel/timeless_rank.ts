@@ -120,9 +120,10 @@ export function prepareTimelessRank(catalog: TimelessCatalog, request: TimelessR
   const { conqueror, socket } = roller;
   if (!conqueror)
     throw new AppError("POE2-INVALID-ARGS", "InvalidArgs", "Ranking requires a conqueror.");
-  // PassiveTree excludes blighted nodes from nodesInRadius. They are still part
-  // of the game's desecration placement order, so only filter after prediction.
+  // Only nodeIds index the predicted replacements. Anoint-only nodes still
+  // occupy positions in the full roll and can appear in PoB2's live radius.
   const nodeIds = socket.notables.filter((n) => n.access !== "anoint").map((n) => n.id);
+  const anointNodeIds = socket.notables.filter((n) => n.access === "anoint").map((n) => n.id);
   return async (worker: AnalyzerWorker) => {
     if (!worker.getCaps().timelessRank)
       engineError("This engine runner does not support Timeless Jewel ranking.");
@@ -131,6 +132,7 @@ export function prepareTimelessRank(catalog: TimelessCatalog, request: TimelessR
       socketId: socket.id,
       socketIndex: socket.index,
       nodeIds,
+      anointNodeIds,
       keystoneId: conqueror.keystone.id,
       overrideIds: roller.overrides.map((o) => o.id),
       candidates: request.seeds.map((seed) => ({

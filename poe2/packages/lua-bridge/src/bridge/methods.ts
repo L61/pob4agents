@@ -174,6 +174,7 @@ export type EngineMethodParams = {
     readonly socketIndex: number;
     readonly treeVersion: string;
     readonly nodeIds: readonly number[];
+    readonly anointNodeIds: readonly number[];
     readonly keystoneId: string;
     readonly overrideIds: readonly string[];
     readonly candidates: readonly {

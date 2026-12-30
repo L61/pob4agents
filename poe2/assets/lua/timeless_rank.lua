@@ -44,6 +44,13 @@ local function shadow_node(spec, node, effect, conquest)
 	return copy
 end
 
+-- PoB2 0.28.1 keeps DeliriumAnoint_* in nodesInRadius without isBlighted.
+-- Trees that set isBlighted can omit the same nodes from the radius.
+local function anoint_only(node)
+	local key = node.stringId or node.iname
+	return node.isBlighted == true or (type(key) == "string" and key:find("^DeliriumAnoint_.") ~= nil)
+end
+
 local function validate_socket(build, p)
 	local spec = build.spec
 	if spec.treeVersion ~= p.treeVersion or spec.treeVersion ~= "1_0" or not spec.tree.jewelSlots or
@@ -70,8 +77,18 @@ local function validate_socket(build, p)
 	local seen = {}
 	for _, id in ipairs(p.nodeIds) do
 		local original = in_radius[id]
-		if seen[id] or not original or original.type ~= "Notable" then return "Timeless notable list disagrees with the live tree." end
-		seen[id] = true
+		if seen[id] or not original or original.type ~= "Notable" or anoint_only(original) then
+			return "Timeless notable list disagrees with the live tree."
+		end
+		seen[id] = "rank"
+	end
+	for _, id in ipairs(p.anointNodeIds or {}) do
+		local original = in_radius[id]
+		if seen[id] or (original and (original.id ~= id or original.type ~= "Notable"
+			or original.ascendancyName or not anoint_only(original))) then
+			return "Timeless anoint-only list disagrees with the live tree."
+		end
+		seen[id] = "anoint"
 	end
 	local selected, allocated = {}, {}
 	local granted = build.calcsTab.mainEnv and build.calcsTab.mainEnv.grantedPassives or {}
@@ -82,6 +99,9 @@ local function validate_socket(build, p)
 		-- A trial would silently score the pre-conquest mod list for such a node.
 		if granted[id] or (n and n.isGrantedPassive) then
 			return "Cannot rank a socket covering an item-granted passive (#" .. id .. ")."
+		end
+		if n and seen[id] == "anoint" then
+			return "Cannot rank a socket covering an allocated anoint-only passive (#" .. id .. ")."
 		end
 		if n and not n.ascendancyName and (n.type == "Normal" or n.type == "Notable" or n.type == "Keystone") then
 			table.insert(selected, n)
