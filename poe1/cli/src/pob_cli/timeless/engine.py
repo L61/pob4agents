@@ -201,9 +201,18 @@ class TimelessSearchEngine:
                         aborted = True
                         _abort_engines(self.engines_lock, self.active_engines, self.stop)
                     time.sleep(0.05)
-            except BaseException:
+            except BaseException as exc:
                 if not aborted:
                     _abort_engines(self.engines_lock, self.active_engines, self.stop)
+                # SIGINT can interrupt Thread.start while Condition.wait reacquires
+                # its lock. CPython's cleanup then masks the original interrupt.
+                if (
+                    len(futs) < n
+                    and isinstance(exc, RuntimeError)
+                    and exc.args == ("release unlocked lock",)
+                    and isinstance(exc.__context__, KeyboardInterrupt)
+                ):
+                    raise exc.__context__ from exc
                 raise
             if errs:
                 raise errs[0]

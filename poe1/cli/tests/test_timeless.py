@@ -663,6 +663,30 @@ def test_search_fast_aborts_blocked_workers_on_error_and_sigint(
     assert aborted_sig, "expected abort() on SIGINT"
 
 
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_search_preserves_interrupt_during_worker_start(
+    fake_engine: type[FakeEngine], monkeypatch: pytest.MonkeyPatch, interrupted: bool,
+) -> None:
+    interrupt = KeyboardInterrupt()
+    failure = RuntimeError("release unlocked lock")
+
+    def fail_submit(*_args: Any, **_kwargs: Any) -> None:
+        if interrupted:
+            # Thread.start can be interrupted as Condition.wait reacquires its lock.
+            try:
+                raise interrupt
+            finally:
+                raise failure
+        raise failure
+
+    monkeypatch.setattr("pob_cli.timeless.engine.ThreadPoolExecutor.submit", fail_submit)
+    with pytest.raises(KeyboardInterrupt if interrupted else RuntimeError) as caught:
+        timeless.search("code", "", 9, "Festering Vengeance", workers=2)
+    assert caught.value is (interrupt if interrupted else failure)
+    if interrupted:
+        assert caught.value.__cause__ is failure
+
+
 def test_search_stops_on_ctrl_c(fake_engine: type[FakeEngine]) -> None:
     calls: list[int] = []
 
