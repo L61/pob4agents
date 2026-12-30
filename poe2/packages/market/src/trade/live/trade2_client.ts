@@ -29,7 +29,7 @@ import {
   type CompactListingRow,
   compactTradeListing,
   deduplicateListingsByAccount,
-  rerankListingsLocally,
+  rerankListingsByWeightGroups,
 } from "./listings_valuation.js";
 import {
   DEFAULT_MAX_429_RETRIES,
@@ -462,15 +462,29 @@ export class Trade2Client {
       );
     }
 
-    const hasWeights = Object.keys(plan.localWeights).length > 0;
-    const ranked =
-      plan.mode === "guest_l1" && hasWeights
-        ? rerankListingsLocally(compact, plan.localWeights)
-        : compact;
+    const hasWeightGroups = plan.weightGroups.length > 0;
+    let ranked: readonly CompactListingRow[] = compact;
+    if (plan.mode === "guest_l1" && hasWeightGroups) {
+      const evaluated = rerankListingsByWeightGroups(compact, plan.weightGroups, {
+        sortGroupIndex: plan.weightSortGroupIndex,
+        sortDirection: plan.weightSortDirection,
+      });
+      ranked = evaluated.rows;
+      if (evaluated.filteredCount > 0) {
+        resultWarnings.push(
+          `Filtered ${evaluated.filteredCount} guest listing(s) failing weighted stat-group min/max bounds.`,
+        );
+      }
+      if (evaluated.unverifiedOptionStatIds.length > 0) {
+        resultWarnings.push(
+          `Skipped crediting un-optioned roll(s) for optioned weight filter(s) (${evaluated.unverifiedOptionStatIds.join(", ")}); local Guest L1 cannot verify value.option without option-tagged rolls (use Auth L1 or L0 shortlink).`,
+        );
+      }
+    }
     const dedup = deduplicateListingsByAccount(
       ranked,
-      plan.mode === "guest_l1" && hasWeights
-        ? "score"
+      plan.mode === "guest_l1" && hasWeightGroups
+        ? "first"
         : hasCustomTrade2Sort(meta.liveQuery)
           ? "first"
           : "price",

@@ -13,6 +13,13 @@ import {
   withDefaultTrade2Sort,
   withoutRejectedTrade2Sort,
 } from "./securable.js";
+import {
+  classifyWeightGroupForGuest,
+  extractWeightGroupSpecs,
+  resolveWeightSortTarget,
+  selectGuestWeightCountFilters,
+  type WeightGroupSpec,
+} from "./weight_group_bounds.js";
 
 export const COMPLEXITY_BUDGET_AUTH = 160;
 export const COMPLEXITY_BUDGET_GUEST = 45;
@@ -325,6 +332,9 @@ export interface DualModePreparedQuery {
   readonly l0Shortlink: string;
   readonly complexity: ComplexityEstimate;
   readonly localWeights: Readonly<Record<string, number>>;
+  readonly weightGroups: readonly WeightGroupSpec[];
+  readonly weightSortGroupIndex: number | null;
+  readonly weightSortDirection: "asc" | "desc";
   readonly consolidatedStats: readonly string[];
 }
 
@@ -394,14 +404,21 @@ export function prepareDualModeQuery(
   },
 ): DualModePreparedQuery {
   const locked = withDefaultTrade2Sort(lockSecurableQuery(body), options.realm);
+  // Extract pre-consolidation per-group weight specs & bounds so Guest L1 enforces every
+  // active weight group's min/max locally even across multi-weight queries and trims.
+  const weightGroups = extractWeightGroupSpecs(locked);
+  const { sortGroupIndex: weightSortGroupIndex, sortDirection: weightSortDirection } =
+    resolveWeightSortTarget(locked.sort, weightGroups);
   // Extract pre-consolidation weights so Guest L1 local 24-dim rerank retains full per-stat resolution.
   const localWeights: Record<string, number> = {};
   for (const grp of locked.query.stats ?? []) {
-    if (grp.type === "weight") {
-      for (const f of grp.filters) {
-        if ((f.value?.weight ?? 0) > 0 && !isPrototypePollutionKey(f.id)) {
-          localWeights[f.id] = f.value?.weight ?? 0;
-        }
+    if (grp.disabled === true || grp.type !== "weight") {
+      continue;
+    }
+    for (const f of grp.filters) {
+      if (f.disabled !== true && (f.value?.weight ?? 0) > 0 && !isPrototypePollutionKey(f.id)) {
+        const w = f.value?.weight ?? 0;
+        localWeights[f.id] = Math.max(localWeights[f.id] ?? 0, w);
       }
     }
   }
@@ -412,29 +429,26 @@ export function prepareDualModeQuery(
   const authTrimmed = trimWeightGroupToBudget(consolidated, COMPLEXITY_BUDGET_AUTH);
   const l0Built = buildTrade2Shortlink(options.realm, options.league, authTrimmed);
 
-  // Merge consolidated weighted filters for Guest L1 top-K selection (preserving `value.option`).
-  const consolidatedWeightMap = new Map<
-    string,
-    { readonly weight: number; readonly filter: Trade2StatFilter }
-  >();
+  // Backfill any consolidated positive weights into `localWeights` for non-cap groups.
   for (const grp of authTrimmed.query.stats ?? []) {
-    if (grp.type === "weight") {
-      for (const f of grp.filters) {
-        const w = f.value?.weight ?? 0;
-        if (w > 0) {
-          const optVal = f.value?.option;
-          const mapKey =
-            optVal === undefined ? f.id : `${f.id}\u0000${typeof optVal}:${String(optVal)}`;
-          const countFilter: Trade2StatFilter =
-            optVal !== undefined ? { id: f.id, value: { option: optVal } } : { id: f.id };
-          consolidatedWeightMap.set(mapKey, { weight: w, filter: countFilter });
-          if (!isPrototypePollutionKey(f.id) && localWeights[f.id] === undefined) {
-            localWeights[f.id] = w;
-          }
-        }
+    if (
+      grp.disabled === true ||
+      grp.type !== "weight" ||
+      classifyWeightGroupForGuest(grp) === "upper_bound_only"
+    ) {
+      continue;
+    }
+    for (const f of grp.filters) {
+      const w = f.disabled !== true ? (f.value?.weight ?? 0) : 0;
+      if (w > 0 && !isPrototypePollutionKey(f.id) && localWeights[f.id] === undefined) {
+        localWeights[f.id] = w;
       }
     }
   }
+
+  // Fair Guest L1 top-K candidates: excludes cap-only & non-positive-min negative-weight groups
+  // and protects positive-min groups from starvation by high-weight groups.
+  const rankedWeights = selectGuestWeightCountFilters(authTrimmed.query.stats ?? []);
 
   if (options.authTier === "none") {
     return {
@@ -444,6 +458,9 @@ export function prepareDualModeQuery(
       l0Shortlink: l0Built.url,
       complexity: estimateQueryComplexity(authTrimmed),
       localWeights,
+      weightGroups,
+      weightSortGroupIndex,
+      weightSortDirection,
       consolidatedStats: stage1.consolidatedStats,
     };
   }
@@ -456,6 +473,9 @@ export function prepareDualModeQuery(
       l0Shortlink: l0Built.url,
       complexity: estimateQueryComplexity(authTrimmed),
       localWeights,
+      weightGroups,
+      weightSortGroupIndex,
+      weightSortDirection,
       consolidatedStats: stage1.consolidatedStats,
     };
   }
@@ -471,7 +491,6 @@ export function prepareDualModeQuery(
     consolidated.sort !== undefined && !(strippedWeightGroup && hasStatGroupSort)
       ? consolidated.sort
       : ({ price: "asc" } as const);
-  const rankedWeights = [...consolidatedWeightMap.values()].sort((a, b) => b.weight - a.weight);
   let k = Math.min(options.guestTopK ?? 6, rankedWeights.length);
 
   const buildGuestCandidate = (
@@ -480,10 +499,10 @@ export function prepareDualModeQuery(
   ): Trade2QueryBody => {
     const groups: Trade2StatGroup[] = [...keepAnd];
     if (takeK > 0) {
-      const picked = rankedWeights.slice(0, takeK).map((entry): Trade2StatFilter => entry.filter);
+      const picked = rankedWeights.slice(0, takeK);
       groups.push({
         type: "count",
-        value: { min: Math.min(2, picked.length) },
+        value: { min: 1 },
         filters: picked,
       });
     }
@@ -515,6 +534,9 @@ export function prepareDualModeQuery(
     l0Shortlink: l0Built.url,
     complexity: estimateQueryComplexity(guestQuery),
     localWeights,
+    weightGroups,
+    weightSortGroupIndex,
+    weightSortDirection,
     consolidatedStats: stage1.consolidatedStats,
   };
 }
