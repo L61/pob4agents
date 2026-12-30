@@ -18,7 +18,7 @@ import subprocess
 import sys
 import tarfile
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -272,6 +272,23 @@ def test_refuses_a_changed_or_unsigned_release(
     proc = run_installer()
     assert proc.returncode != 0
     assert message in proc.stderr
+    assert not (tmp_path / "bin" / "pob").exists()
+
+
+@posix_only
+def test_missing_signature_output_is_a_failed_download(
+    release: tuple[_Release, str], run_installer: Callable[..., subprocess.CompletedProcess[str]], tmp_path: Path
+) -> None:
+    release[0].publish()
+    # Some curl builds report success after a retried HTTP 404 without creating -o.
+    _shim(
+        tmp_path / "shims" / "curl",
+        'case "$*" in *SHA256SUMS.txt.sig*) exit 0 ;; esac\n'
+        f'exec "{shutil.which("curl")}" "$@"\n',
+    )
+    proc = run_installer()
+    assert proc.returncode != 0
+    assert "refusing to install an unsigned release" in proc.stderr
     assert not (tmp_path / "bin" / "pob").exists()
 
 

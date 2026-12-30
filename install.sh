@@ -39,7 +39,8 @@ curl_args() {
 fetch() { # url out-file
   local args=()
   while IFS= read -r a; do args+=("$a"); done < <(curl_args)
-  curl "${args[@]}" -o "$2" "$1"
+  # macOS curl 8.14.1 can exit 0 on a retried HTTP 404 without writing the file.
+  curl "${args[@]}" -o "$2" "$1" && [ -f "$2" ]
 }
 
 latest_tag() {
