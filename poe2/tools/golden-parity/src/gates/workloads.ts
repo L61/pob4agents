@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { validateEnvelope } from "../comparator.js";
 import {
-  buildTargetEnv,
+  buildBootstrapPrecheckEnv,
   createTempWorkDir,
   hasRegisteredCommand,
   removeDirSafe,
@@ -244,7 +244,7 @@ async function runS4ProxyRedactionCheck(
   const failures: string[] = [];
   const tmpRt = createTempWorkDir("pob2-parity-s4-rt-");
   try {
-    const env = buildTargetEnv(paths, tmpRt);
+    const env = buildBootstrapPrecheckEnv(paths, tmpRt);
     for (const cid of ["C21", "C22"] as const) {
       const entry = byId.get(cid);
       const payload = entry !== undefined && isRecord(entry.payload) ? entry.payload : null;

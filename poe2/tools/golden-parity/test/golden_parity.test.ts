@@ -18,6 +18,7 @@ import {
   verifyGoldenFixtures,
 } from "../src/run_parity.js";
 import {
+  buildBootstrapPrecheckEnv,
   buildTargetEnv,
   createTempWorkDir,
   discoverRepoRoot,
@@ -195,6 +196,8 @@ describe("golden-parity fixtures, validators, and CLI target wiring", () => {
       ["POB2_PROXY", "http://127.0.0.1:9"],
       ["POESESSID", "developer-cookie"],
       ["POB2_ENGINE_DIR", "developer-engine"],
+      ["POB2_ROOT", "developer-root"],
+      ["POB2_LUAJIT", "developer-luajit"],
       ["Pob2_Slot", "developer-slot"],
     ] as const;
     const saved = developerEnv.map(([name]) => [name, process.env[name]] as const);
@@ -210,7 +213,15 @@ describe("golden-parity fixtures, validators, and CLI target wiring", () => {
       assert.equal(inherited.POESESSID, undefined);
       assert.equal(inherited.Pob2_Slot, undefined);
       assert.equal(inherited.POB2_ENGINE_DIR, "developer-engine");
+      assert.equal(inherited.POB2_ROOT, "developer-root");
+      assert.equal(inherited.POB2_LUAJIT, "developer-luajit");
       assert.equal(inherited.POB2_OFFLINE, "1");
+      const precheck = buildBootstrapPrecheckEnv(paths, "rt");
+      assert.equal(precheck.POB2_ENGINE_DIR, undefined);
+      assert.equal(precheck.POB2_ROOT, undefined);
+      assert.equal(precheck.POB2_LUAJIT, undefined);
+      assert.equal(precheck.POB2_RUNTIME_DIR, "rt");
+      assert.equal(precheck.POB2_OFFLINE, "1");
       assert.equal(buildTargetEnv(paths, "rt", { POB2_CN_POESESSID: "s" }).POB2_CN_POESESSID, "s");
     } finally {
       for (const [name, value] of saved) {

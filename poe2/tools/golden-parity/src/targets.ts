@@ -150,6 +150,18 @@ export function buildTargetEnv(
   return env;
 }
 
+/** An installed engine would satisfy bootstrap before the malformed proxy is checked. */
+export function buildBootstrapPrecheckEnv(
+  paths: ParityPaths,
+  runtimeDir: string,
+): Record<string, string> {
+  const env = buildTargetEnv(paths, runtimeDir);
+  for (const key of Object.keys(env)) {
+    if (POB2_ENV_PASSED_THROUGH.has(key.toUpperCase())) delete env[key];
+  }
+  return env;
+}
+
 export function resolveCandidateTarget(paths: ParityPaths = resolveParityPaths()): ParityTarget {
   const runtimeDir = path.join(os.tmpdir(), "pob4agents-parity-candidate");
   const env = buildTargetEnv(paths, runtimeDir);
