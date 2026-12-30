@@ -528,7 +528,7 @@ io.stdout:flush()
 }
 
 describe("PoE2 Zero-LUT TinyMT32 Timeless Jewel shield", () => {
-  it("resolves Heroic Tragedy 5998 in socket 60735 to Natural Energies with live ES and Lightning Resist changes", {
+  it("[engine] resolves Heroic Tragedy 5998 in socket 60735 to Natural Energies with live ES and Lightning Resist changes", {
     skip: LIVE_ENGINE_DIR.length === 0 ? "PoB2 live engine not installed" : false,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-timeless-ht-live-"));
@@ -591,7 +591,7 @@ describe("PoE2 Zero-LUT TinyMT32 Timeless Jewel shield", () => {
     }
   });
 
-  it("resolves Undying Hate 8205 overrides, Tribute, honest red-text exposure, and exact CoW restore after 2nd Historic jewel", {
+  it("[engine] resolves Undying Hate 8205 overrides, Tribute, honest red-text exposure, and exact CoW restore after 2nd Historic jewel", {
     skip: LIVE_ENGINE_DIR.length === 0 ? "PoB2 live engine not installed" : false,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-timeless-uh-live-"));
@@ -707,7 +707,7 @@ describe("PoE2 Zero-LUT TinyMT32 Timeless Jewel shield", () => {
     }
   });
 
-  it("retires Layer B cleanly when upstream PR #3194 symbols exist, fails closed on tree-version or socket-order drift, and keeps repeated BuildAllDependsAndPaths idempotent", {
+  it("[lua] retires Layer B cleanly when upstream PR #3194 symbols exist, fails closed on tree-version or socket-order drift, and keeps repeated BuildAllDependsAndPaths idempotent", {
     skip: LIVE_ENGINE_DIR.length === 0 ? "PoB2 live engine not installed" : false,
   }, () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-timeless-unit-lua-"));

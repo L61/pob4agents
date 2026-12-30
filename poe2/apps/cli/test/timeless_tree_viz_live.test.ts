@@ -112,7 +112,7 @@ Historic
 }
 
 describe("Live get_tree_state -> inspectAllocatedTree -> tree_viz_scenes Timeless Jewel E2E", () => {
-  it("flows real Lua get_tree_state overrides (conquerorType, desecrated, originalName) and engineWarnings through inspectAllocatedTree into SVG/HTML", {
+  it("[engine] flows real Lua get_tree_state overrides (conquerorType, desecrated, originalName) and engineWarnings through inspectAllocatedTree into SVG/HTML", {
     skip: LIVE_ENGINE_DIR.length === 0 ? "PoB2 live engine not installed" : false,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-timeless-viz-live-"));

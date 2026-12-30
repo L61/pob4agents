@@ -111,7 +111,7 @@ function readStatNum(res: Readonly<Record<string, unknown>>, key: string): numbe
 }
 
 describe("WeGame CN and d2core Timeless Jewel end-to-end live PoB2 engine evaluation", () => {
-  it("imports WeGame CN 被抑制 + rich links and d2core historic hashes into live PoB2 v0.28.1 with exact conquest, desecratedNodes, and Tribute", {
+  it("[engine] imports WeGame CN 被抑制 + rich links and d2core historic hashes into live PoB2 v0.28.1 with exact conquest, desecratedNodes, and Tribute", {
     skip: LIVE_ENGINE_DIR.length === 0 ? "PoB2 live engine not installed" : false,
   }, async () => {
     // 1. WeGame CN item (被抑制 + rich link + plain CN override name) -> translated PoB2 text

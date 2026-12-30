@@ -224,7 +224,7 @@ function readOverride(
 }
 
 describe("PoE2 Timeless Jewel Lua kernel integration (notable_batch_eval, tree_topology, node_power, compare_slots)", () => {
-  it("preserves recipe/originalName/conquered/desecrated in notable_batch_eval and tree_topology_kernel, and refreshes Timeless sockets in node_power_kernel", {
+  it("[engine] preserves recipe/originalName/conquered/desecrated in notable_batch_eval and tree_topology_kernel, and refreshes Timeless sockets in node_power_kernel", {
     skip: LIVE_ENGINE_DIR.length === 0 ? "PoB2 live engine not installed" : false,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-timeless-kernels-uh-"));
@@ -309,7 +309,7 @@ describe("PoE2 Timeless Jewel Lua kernel integration (notable_batch_eval, tree_t
     }
   });
 
-  it("evaluates Timeless socket delta in eval_isolated_node and routes compare_slots_kernel through CoW with zero baseline drift", {
+  it("[engine] evaluates Timeless socket delta in eval_isolated_node and routes compare_slots_kernel through CoW with zero baseline drift", {
     skip: LIVE_ENGINE_DIR.length === 0 ? "PoB2 live engine not installed" : false,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-timeless-kernels-ht-"));
@@ -379,7 +379,7 @@ describe("PoE2 Timeless Jewel Lua kernel integration (notable_batch_eval, tree_t
     }
   });
 
-  it("preserves Historic limitDisabled, conquered nodes, and mainOutput across repeated unallocated Timeless socket eval_isolated_node calls and injected errors", {
+  it("[engine] preserves Historic limitDisabled, conquered nodes, and mainOutput across repeated unallocated Timeless socket eval_isolated_node calls and injected errors", {
     skip: LIVE_ENGINE_DIR.length === 0 ? "PoB2 live engine not installed" : false,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-timeless-iso-limit-"));

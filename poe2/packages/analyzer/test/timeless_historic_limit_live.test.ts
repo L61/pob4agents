@@ -154,7 +154,7 @@ function collectConqueringSocketIds(overrides: Readonly<Record<string, unknown>>
 }
 
 describe("Limited to: 1 Historic timeless jewel synchronization on live PoB2 engine", () => {
-  it("enforces single Historic conquest on load, prevents dual-jewel stacking in what-if equip, and restores sole jewel after removing the earlier socket", {
+  it("[engine] enforces single Historic conquest on load, prevents dual-jewel stacking in what-if equip, and restores sole jewel after removing the earlier socket", {
     skip: LIVE_ENGINE_DIR.length === 0 ? "PoB2 live engine not installed" : false,
   }, async () => {
     const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), "pob2-historic-limit-"));

@@ -100,7 +100,7 @@ function parseJsonRecord(raw: string): Record<string, unknown> {
 }
 
 describe("Live CLI tree view & tree jewel-radar Timeless Jewel visualization", () => {
-  it("renders conquered notables & [亵渎] badges across tree view, jewel-radar --viz, and --jewel --target while preserving R-01 on unequipped/cross-family queries", {
+  it("[engine] renders conquered notables & [亵渎] badges across tree view, jewel-radar --viz, and --jewel --target while preserving R-01 on unequipped/cross-family queries", {
     skip: LIVE_ENGINE_DIR.length === 0 ? "PoB2 live engine not installed" : false,
   }, async () => {
     const assets = locatePoe2Assets();

@@ -296,6 +296,23 @@ function runSelfTest() {
   });
   assert.equal(gem.length, 1);
   assert.equal(gem[0].cases, 1);
+  // The upstream shield suite mixes two real builds and one standalone Lua case.
+  // Check each tier so an untagged file cannot silently leave the live gate.
+  const shield = "timeless_zero_lut_shield.test.js";
+  const timeless = discoverLiveEngineTests(DEFAULT_POE2_ROOT, {
+    tier: "engine",
+    include: [
+      "timeless_tree_viz_cli_live.test.js",
+      "timeless_tree_viz_live.test.js",
+      "timeless_historic_limit_live.test.js",
+      "timeless_import_live_engine.test.js",
+      "timeless_kernels_live.test.js",
+      shield,
+    ],
+  });
+  assert.ok(timeless.reduce((n, entry) => n + entry.cases, 0) >= 9);
+  const guard = discoverLiveEngineTests(DEFAULT_POE2_ROOT, { tier: "lua", include: [shield] });
+  assert.ok(guard[0].cases >= 1);
   const rels = new Set(all.map((entry) => entry.relJs));
   for (const required of [
     "packages/lua-bridge/dist/test/live_engine_rpcs.test.js",
