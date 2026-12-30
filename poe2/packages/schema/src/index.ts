@@ -373,6 +373,9 @@ export {
   toJsonSchema,
 } from "./json_schema.js";
 export {
+  POE2_GROUND_PACK_POE2DB_URL_RE,
+  type Poe2GroundReferencePack,
+  Poe2GroundReferencePackSchema,
   type Poe2ReferenceBundle,
   Poe2ReferenceBundleSchema,
   type Poe2ReferenceEntry,
