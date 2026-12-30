@@ -57,7 +57,7 @@ local function validate_socket(build, p)
 		if spec.allocNodes[id] then
 			local old = build.itemsTab.items[other.selItemId]
 			if old and ((old.base and old.base.subType == "Timeless") or (old.jewelData and old.jewelData.conqueredBy)) then
-				return "Remove the existing Historic jewel before ranking. Its base result may lack seed replacements."
+				return "Remove the existing Historic jewel before ranking. Only one Historic jewel can be active."
 			end
 			if id == p.socketId and old and (old.jewelRadiusIndex or
 				(old.jewelData and (old.jewelData.intuitiveLeapLike or old.jewelData.fromNothingKeystone))) then
@@ -67,16 +67,16 @@ local function validate_socket(build, p)
 	end
 	local in_radius = node.nodesInRadius and node.nodesInRadius[4]
 	if not in_radius then return "The live socket has no Very Large radius." end
-	local indexes = {}
-	for i, id in ipairs(p.nodeIds) do
+	local seen = {}
+	for _, id in ipairs(p.nodeIds) do
 		local original = in_radius[id]
-		if not original or original.type ~= "Notable" then return "Timeless notable list disagrees with the live tree." end
-		indexes[id] = i
+		if seen[id] or not original or original.type ~= "Notable" then return "Timeless notable list disagrees with the live tree." end
+		seen[id] = true
 	end
 	local selected, allocated = {}, {}
 	local granted = build.calcsTab.mainEnv and build.calcsTab.mainEnv.grantedPassives or {}
 	for id, original in pairs(in_radius) do
-		if original.type == "Notable" and not original.ascendancyName and not indexes[id] then return "Timeless radius has changed." end
+		if original.type == "Notable" and not original.ascendancyName and not seen[id] then return "Timeless radius has changed." end
 		local n = spec.allocNodes[id]
 		-- CalcSetup re-adds item-granted passives from spec.nodes after addNodes.
 		-- A trial would silently score the pre-conquest mod list for such a node.
@@ -89,10 +89,39 @@ local function validate_socket(build, p)
 		end
 	end
 	table.sort(allocated)
-	return nil, slot, indexes, selected, allocated
+	return nil, slot, selected, allocated
 end
 
-local function evaluate(build, p, candidate, slot, indexes, selected, effects, calc, key)
+-- Replay through the same guarded lookup functions as an equipped jewel. Check
+-- even unallocated notables so a stale offline prediction cannot be displayed.
+local function verify_roll(legion, p, candidate, item, leader)
+	local kind = leader.type == "kalguur" and 6 or (leader.type == "abyss" and 7)
+	local ids, names = p.overrideIds, item.jewelData.conqueredNotableOverrides or {}
+	if #names ~= #ids then error("Engine did not parse the desecrated notables", 0) end
+	local first, second
+	if #ids > 0 then
+		for i, name in ipairs(names) do
+			if legion.overrideIdsByName[name:lower()] ~= ids[i] then
+				error("Desecrated notable order differs from the engine", 0)
+			end
+		end
+		first, second = data.readOverrideLUT(candidate.seed, p.socketId, ids[1], ids[2], kind)
+		if not first or (ids[2] and not second) then error("Missing live override position", 0) end
+	end
+	local by_node = {}
+	for i, id in ipairs(p.nodeIds) do
+		local rolled = data.readLUT(candidate.seed, p.socketId, id, kind)
+		if not rolled then error("Timeless lookup unavailable for live node #" .. id, 0) end
+		local effect = id == first and ids[1] or (id == second and ids[2]) or rolled
+		if effect ~= candidate.replacements[i] then
+			error("Timeless prediction disagrees with the engine at node #" .. id, 0)
+		end
+		by_node[id] = effect
+	end
+	return by_node
+end
+
+local function evaluate(build, p, candidate, slot, selected, calc, key)
 	local item = H.make_obj("Item", candidate.itemText)
 	local conquest = item and item.jewelData and item.jewelData.conqueredBy
 	local leader = conquest and conquest.conqueror
@@ -101,20 +130,22 @@ local function evaluate(build, p, candidate, slot, indexes, selected, effects, c
 		not build.itemsTab:IsItemValidForSlot(item, slot.slotName) then
 		error("Engine did not parse this Timeless Jewel or conqueror", 0)
 	end
+	local legion = build.spec.tree.legion
+	local replacements = verify_roll(legion, p, candidate, item, leader)
 	local add, remove = {}, {}
 	for _, node in ipairs(selected) do
 		local id
 		if node.type == "Notable" then
-			id = candidate.replacements[indexes[node.id]]
+			id = replacements[node.id]
 			if not id then error("Missing notable replacement", 0) end
 		elseif node.type == "Keystone" then
 			id = p.keystoneId
 		elseif leader.type == "abyss" and not attributes[node.dn] then
 			id = "abyss_small_tribute"
 		end
-		if id and not effects[id] then error("Missing engine passive: " .. id, 0) end
+		if id and not legion.nodesById[id] then error("Missing engine passive: " .. id, 0) end
 		remove[node] = true
-		add[shadow_node(build.spec, node, effects[id], conquest)] = true
+		add[shadow_node(build.spec, node, legion.nodesById[id], conquest)] = true
 	end
 	local out = calc({ repSlotName = slot.slotName, repItem = item, addNodes = add, removeNodes = remove }, key == "FullDPS")
 	if item.jewelData.limitDisabled then error("Historic limit exceeded", 0) end
@@ -123,18 +154,18 @@ end
 
 local function run(p, tick)
 	local build = H.get_build()
-	local problem, slot, indexes, selected, allocated = validate_socket(build, p)
+	local problem, slot, selected, allocated = validate_socket(build, p)
 	if problem then return { unsupported = problem } end
-	local effects = {}
-	for _, effect in ipairs(build.spec.tree.legion.nodes) do effects[effect.id] = effect end
-	for _, override in ipairs(p.overrides or {}) do
-		effects[override.id] = { dn = override.name, sd = override.stats }
+	local legion = build.spec.tree.legion
+	if type(data) ~= "table" or type(data.readLUT) ~= "function" or not (legion and legion.nodesById)
+		or (#p.overrideIds > 0 and (type(data.readOverrideLUT) ~= "function" or not legion.overrideIdsByName)) then
+		return { unsupported = "The live engine has no compatible Timeless Jewel lookup." }
 	end
 	local calc, base = build.calcsTab:GetMiscCalculator()
 	local key = (finite(base.FullDPS) or 0) > 0 and "FullDPS" or (finite(base.CombinedDPS) and "CombinedDPS" or "TotalDPS")
 	local rows = {}
 	for _, candidate in ipairs(p.candidates) do
-		local ok, result = pcall(evaluate, build, p, candidate, slot, indexes, selected, effects, calc, key)
+		local ok, result = pcall(evaluate, build, p, candidate, slot, selected, calc, key)
 		if ok then
 			result.seed = candidate.seed
 			table.insert(rows, result)

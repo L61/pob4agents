@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { it } from "node:test";
 import { createBridgeClientWorkerAdapter, rankTimelessSeeds } from "@pob4agents/analyzer";
-import { xmlToShareCode } from "@pob4agents/core";
+import { isRecord, xmlToShareCode } from "@pob4agents/core";
 import { loadTimelessCatalog } from "@pob4agents/game-store";
 import { BridgeClient, isValidEngineDir } from "@pob4agents/lua-bridge";
 import { canonicalizePob2XmlDocument } from "../src/xml_canonical.js";
@@ -16,7 +16,7 @@ const witch = `<?xml version="1.0" encoding="UTF-8"?>
 <PathOfBuilding2>
 <Build level="90" targetVersion="0_1" className="Witch" ascendClassName="None" mainSocketGroup="1"/>
 <Tree activeSpec="1">
-  <Spec treeVersion="1_0" classId="1" ascendClassId="0" nodes="3251,4059,4203,4810,7782,8569,8938,9485,10382,21984,25557,41029,42736,44871,46034,48736,48805,49046,54447,56216,60685,61905"/>
+  <Spec treeVersion="1_0" classId="1" ascendClassId="0" nodes="3251,4059,4203,4810,7782,8569,8938,9485,10382,21984,25557,41029,42736,44871,46034,48736,48805,49046,54447,56216,60685,61905"><Sockets/></Spec>
 </Tree>
 <Skills activeSkillSet="1"><SkillSet id="1">
   <Skill enabled="true" mainActiveSkill="1"><Gem nameSpec="Spark" level="20" quality="20" enabled="true"/></Skill>
@@ -26,6 +26,24 @@ const witch = `<?xml version="1.0" encoding="UTF-8"?>
   <Input name="enemyPhysicalDamage" number="1000"/>
 </ConfigSet></Config>
 </PathOfBuilding2>`;
+
+function equippedWitch(seed: number) {
+  const item = `Rarity: UNIQUE
+Heroic Tragedy
+Timeless Jewel
+Limited to: 1 Historic
+Radius: Very Large
+Implicits: 0
+Remembrancing ${seed} songworthy deeds by the line of Vorana
+Passives in radius are Conquered by the Kalguur
+Historic`;
+  return witch
+    .replace("<Sockets/>", '<Sockets><Socket nodeId="21984" itemId="1"/></Sockets>')
+    .replace(
+      '<ItemSet id="1"/>',
+      `<Item id="1">\n${item}\n</Item><ItemSet id="1"><Slot name="Jewel 21984" itemId="1"/></ItemSet>`,
+    );
+}
 
 const liveEngineDir = process.env.POB2_ENGINE_DIR ?? process.env.POB2_ROOT ?? "";
 it("[engine] uses real PoB2 stats for differing seeds and restores the build", async (t) => {
@@ -61,6 +79,34 @@ it("[engine] uses real PoB2 stats for differing seeds and restores the build", a
     const [best, other] = out.results;
     assert.ok(best && other && best.score > other.score);
     assert.deepEqual(await snapshot(), before);
+    const dual = await rankTimelessSeeds(worker, loadTimelessCatalog(), {
+      family: "undying",
+      conqueror: "Amanamu",
+      socketId: 21984,
+      seeds: [82],
+      overrides: ["Calloused Marrow", "Diabolical Opportunity"],
+      metric: "ehp",
+    });
+    assert.deepEqual(
+      dual.results[0]?.notables.map((n) => [n.nodeId, n.replacement, n.overrideLine]),
+      [
+        [7782, "Calloused Marrow", 1],
+        [4810, "Diabolical Opportunity", 2],
+      ],
+    );
+    assert.deepEqual(await snapshot(), before);
+    // Independently load each jewel through the equipped-item path. A second
+    // application of the same notable would preserve rank order but skew EHP.
+    for (const row of out.results) {
+      await client.call("import_code", {
+        code: xmlToShareCode(equippedWitch(row.seed)),
+        mode: "replace",
+      });
+      const { stats: equipped } = await client.call("get_stats", {});
+      assert.ok(isRecord(equipped) && row.dps !== undefined && row.ehp !== undefined);
+      assert.equal(row.ehp, equipped.TotalEHP);
+      assert.equal(row.dps, equipped[out.dpsKey]);
+    }
   } finally {
     await client.close();
     fs.rmSync(runtimeDir, { recursive: true, force: true });

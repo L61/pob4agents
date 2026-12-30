@@ -52,13 +52,15 @@ pob2 timeless rank heroic --socket 60735 --conqueror Medved --seeds 6309,2722,39
 
 如果试算出错但恢复成功，命令会报告原来的计算错误。如果恢复或构筑校验也失败，命令会返回 `POE2-BRIDGE-ERROR`（退出码 5），保留两次错误的内部记录，输出中不包含引擎诊断细节。
 
-结果只覆盖给定候选和指定的大点覆盖，额外物品属性不参与试算。`timeless predict` 和 `search` 的命中数不能用于推算 DPS 或 EHP。普通 `summary`、`tree jewel-radar` 和 `tree view` 不自动应用这套种子计算。
+结果只覆盖给定候选和指定的大点覆盖，额外物品属性不参与试算。`timeless predict` 和 `search` 的命中数不能用于推算 DPS 或 EHP。排名使用与已装备珠宝相同的引擎接口，先核对亵渎词缀顺序和范围内每个大点的替换，再试算已分配节点。查表不可用时无法排名，预测不一致的候选会被排除。
+
+已装备的史实珠宝由引擎按当前树和 Historic 限制计算。`summary` 显示已装备构筑的面板，`tree view` 可显示匹配插槽和珠宝类型的实际替换。看到大点名称只说明落点已确定。例如 PoB2 0.28.1 能显示 `Grand Tribute` 的位置，但无法解析其拾取范围效果，若已分配该大点，排名将排除这个候选。
 
 ## 数据与复核
 
 两类珠宝的编号范围分别是 100–8000 和 79–30977。求解器使用游戏的 TinyMT32 变体，先按编号、类型、修订号和插槽原始行号生成 16 位值，再按原天赋 ID 独立进行加权抽样。只有生成亵渎覆盖时才需要额外的位置顺序和插槽参数。`--nodes` 在确定落点后才筛选命中。
 
-实现依据和版本见 [ATTRIBUTION.md](../../ATTRIBUTION.md)。[数据生成步骤](../../tools/data-pipeline/README.md#timeless-jewels)固定上游输入。`packages/analyzer/test/timeless.test.ts` 包含公开的游戏观察记录和跨全部插槽的 11,000 个参考值。更新珠宝或天赋树数据时应重新检查孔位、候选顺序和权重。`timeless_live.test.ts` 在指定本地 PoB2 引擎时核对试算结果和构筑恢复。
+实现依据和版本见 [ATTRIBUTION.md](../../ATTRIBUTION.md)。[数据生成步骤](../../tools/data-pipeline/README.md#timeless-jewels)固定上游输入。`packages/analyzer/test/timeless.test.ts` 包含公开的游戏观察记录和跨全部插槽的 11,000 个参考值。更新珠宝或天赋树数据时应重新检查孔位、候选顺序和权重。`timeless_live.test.ts` 在指定本地 PoB2 引擎时核对构筑恢复，并逐个实装珠宝对比 DPS 和 EHP。
 
 开发者可在 `poe2/` 运行以下命令，把所有编号的计算结果与社区参考表的摘要进行比对。校验涵盖英雄的悲歌 4,938,125 项、不朽之恨 19,311,875 项和第一条亵渎覆盖 46,348,500 项。第二条覆盖由第一条的位置和两条词缀的标识计算，另用双词缀观察记录验证。这个比对不代表在游戏客户端逐一实测。
 

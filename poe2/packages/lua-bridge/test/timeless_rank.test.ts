@@ -27,7 +27,25 @@ local leg={
   {id="abyss_keystone_1",dn="Flesh",sd={"keystone line"}},
   {id="abyss_small_tribute",dn="Tribute",sd={"+5 to Tribute"}}
 }
-local tree={jewelSlots={100,12},legion={nodes=leg}}
+local byId={
+  override={id="override",dn="Overridden",sd={"override line"}},
+  red={id="red",dn="Red",sd={"red"}}
+}
+for _,nd in ipairs(leg) do byId[nd.id]=nd end
+local tree={jewelSlots={100,12},legion={nodes=leg,nodesById=byId,overrideIdsByName={overridden="override",red="red"}}}
+-- Positions 31 and 32 are anoint-only and must never affect these trials.
+data={
+  readLUT=function(seed,sock,id,kind)
+    assert(sock==12 and (id==21 or id==25) and kind==7)
+    return "abyss_notable_1"
+  end,
+  readOverrideLUT=function(seed,sock,a,b,kind)
+    assert(sock==12 and a=="override" and b=="red" and kind==7)
+    if seed==79 then return 31,32 end
+    if seed==81 then return 31,21 end
+    return 21,31
+  end
+}
 function tree:ProcessStats(n)
   n.modList={unpack(n.sd)}
   n.unknown=n.sd[1]=="red"
@@ -63,7 +81,8 @@ package.loaded.pob_host={
   with_batch_gc=function(f) return f(function() end) end,
   make_obj=function(kind,text)
     assert(kind=="Item")
-    return {jewelRadiusIndex=4,jewelData={conqueredBy={id=tonumber(text),conqueror={type="abyss",id=1}}}}
+    return {jewelRadiusIndex=4,jewelData={conqueredBy={id=tonumber(text),conqueror={type="abyss",id=1}},
+      conqueredNotableOverrides={"Overridden","Red"}}}
   end
 }
 local run=require("timeless_rank").rpc_handlers.eval_timeless
@@ -71,7 +90,7 @@ local function candidate(seed,effect)
   return {seed=seed,itemText=tostring(seed),replacements={effect,"abyss_notable_1"}}
 end
 local p={socketId=12,socketIndex=1,treeVersion="1_0",nodeIds={21,25},keystoneId="abyss_keystone_1",
-  overrides={{id="override",name="Overridden",stats={"override line"}},{id="red",name="Red",stats={"red"}}},
+  overrideIds={"override","red"},
   candidates={candidate(79,"abyss_notable_1"),candidate(80,"override"),candidate(81,"red"),candidate(82,"override")}}
 local response=run(p)
 assert(response.baseline.dps==100 and response.replacedItem=="Old Jewel")
@@ -80,6 +99,19 @@ assert(response.rows[3].reason:find("Unmodelled") and response.rows[4].reason:fi
 assert(#response.allocatedNotables==1 and response.allocatedNotables[1]==21)
 assert(spec.allocNodes[21]==nodes[21] and nodes[21].dn=="Original" and not nodes[21].conqueredBy)
 assert(#nodes[22].sd==1 and not nodes[22].checked and #leg[1].sd==1 and slot.selItemId==1)
+p.candidates={candidate(80,"override")}
+p.candidates[1].replacements[2]="wrong"
+assert(run(p).rows[1].reason:find("disagrees with the engine at node #25"))
+p.candidates[1].replacements[2]="abyss_notable_1"
+p.overrideIds={"red","override"}
+assert(run(p).rows[1].reason:find("order differs"))
+p.overrideIds={"override","red"}
+local read=data.readLUT
+data.readLUT=function() return nil end
+assert(run(p).rows[1].reason:find("lookup unavailable"))
+data.readLUT=nil
+assert(run(p).unsupported:find("no compatible"))
+data.readLUT=read
 itemsTab.items[1].jewelData={conqueredBy={}}
 assert(run(p).unsupported:find("Historic"))
 itemsTab.items[1].jewelData=nil

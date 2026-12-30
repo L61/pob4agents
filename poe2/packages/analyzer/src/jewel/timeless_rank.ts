@@ -19,8 +19,8 @@ function engineError(message: string): never {
   });
 }
 
-// All displayed strings come from the pinned catalog. Desecrated notables are
-// applied by the kernel after rolling, not parsed as free-form item modifiers.
+// Only emit canonical names from the catalog. Use the same item parser as an
+// equipped jewel so the engine can verify both desecrated lines in order.
 function jewelText(roller: TimelessRoller, leader: string, seed: number) {
   return [
     "Rarity: UNIQUE",
@@ -37,6 +37,9 @@ function jewelText(roller: TimelessRoller, leader: string, seed: number) {
       : [
           `Glorifying the defilement of ${seed} souls in tribute to ${leader}`,
           "Passives in radius are Conquered by the Abyssals",
+          ...roller.overrides.map(
+            (o) => `{desecrated}One Conquered Notable Passive Skill becomes ${o.name}`,
+          ),
         ]),
     "Historic",
   ].join("\n");
@@ -129,7 +132,7 @@ export function prepareTimelessRank(catalog: TimelessCatalog, request: TimelessR
       socketIndex: socket.index,
       nodeIds,
       keystoneId: conqueror.keystone.id,
-      overrides: roller.overrides,
+      overrideIds: roller.overrides.map((o) => o.id),
       candidates: request.seeds.map((seed) => ({
         seed,
         itemText: jewelText(roller, conqueror.leader, seed),
